@@ -27,7 +27,17 @@ TOKEN = os.getenv("BOT_TOKEN", "")
 
 
 def json_response(data, status=200):
-    return web.json_response(data, status=status)
+    # asyncpg returns NUMERIC columns as Decimal; JSON's default encoder
+    # cannot serialize Decimal values. Convert them to strings to preserve
+    # exact financial values, and serialize date/time objects as ISO-8601.
+    def json_default(value):
+        if isinstance(value, Decimal):
+            return str(value)
+        if hasattr(value, "isoformat"):
+            return value.isoformat()
+        raise TypeError(f"Object of type {value.__class__.__name__} is not JSON serializable")
+
+    return web.json_response(data, status=status, dumps=lambda obj: json.dumps(obj, default=json_default))
 
 
 def parse_amount(value):
