@@ -35,9 +35,21 @@ def parse_amount(value):
         amount = Decimal(str(value))
     except (InvalidOperation, ValueError):
         raise web.HTTPBadRequest(text="Invalid amount")
-    if not amount.is_finite() or amount <= 0 or amount.as_tuple().exponent < -8:
-        raise web.HTTPBadRequest(text="Amount must be positive, max 8 decimals")
+    # NUMERIC(20,8) supports at most 12 integer digits and 8 decimals.
+    if (not amount.is_finite() or amount <= 0 or amount.as_tuple().exponent < -8
+            or amount > Decimal("999999999999.99999999")):
+        raise web.HTTPBadRequest(text="Amount must be positive, max 12 integer digits and 8 decimals")
     return amount.quantize(Decimal("0.00000001"))
+
+
+def path_integer(request, key):
+    try:
+        value = int(request.match_info[key])
+    except (KeyError, TypeError, ValueError):
+        raise web.HTTPBadRequest(text="Invalid ID")
+    if value <= 0:
+        raise web.HTTPBadRequest(text="Invalid ID")
+    return value
 
 
 def telegram_user_from_init_data(init_data):
@@ -276,7 +288,7 @@ async def api_my_campaigns(request):
 
 
 async def api_join_campaign(request):
-    uid=request["tg_user"]["id"]; cid=int(request.match_info["cid"])
+    uid=request["tg_user"]["id"]; cid=path_integer(request, "cid")
     async with core.db_pool.acquire() as c:
         camp=await c.fetchrow("SELECT campaign_id,title,channel_link,target_members,verified_joins FROM campaigns WHERE campaign_id=$1 AND status='active'",cid)
         if not camp: raise web.HTTPNotFound(text="Campaign not found")
@@ -287,7 +299,7 @@ async def api_join_campaign(request):
 
 
 async def api_verify_campaign(request):
-    uid=request["tg_user"]["id"]; cid=int(request.match_info["cid"])
+    uid=request["tg_user"]["id"]; cid=path_integer(request, "cid")
     async with core.db_pool.acquire() as c:
         camp=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active'",cid)
         join=await c.fetchrow("SELECT * FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
@@ -352,7 +364,7 @@ async def api_withdraw(request):
     uid=request["tg_user"]["id"]; data=await body_json(request)
     try: amount=int(data.get("points")); network=str(data.get("network","")).upper(); wallet=str(data.get("wallet","")).strip()
     except Exception: raise web.HTTPBadRequest(text="Invalid withdrawal details")
-    if amount<=0 or network not in {"TRC20","BEP20"} or not core.valid_wallet(network,wallet): raise web.HTTPBadRequest(text="Invalid network or wallet address")
+    if amount<=0 or amount>9223372036854775807 or network not in {"TRC20","BEP20"} or not core.valid_wallet(network,wallet): raise web.HTTPBadRequest(text="Invalid withdrawal amount, network or wallet address")
     minimum=max(5000,int(await core.get_setting("min_withdraw",core.MIN_WITHDRAWAL)))
     if amount<minimum: raise web.HTTPBadRequest(text=f"Minimum withdrawal is {minimum} points")
     async with core.db_pool.acquire() as c:
@@ -446,7 +458,9 @@ async def admin_action(request):
                 note = str(data.get("note", "Admin adjustment")).strip()[:250] or "Admin adjustment"
                 user = await c.fetchrow("SELECT points FROM users WHERE user_id=$1 FOR UPDATE", item_id)
                 if not user: raise web.HTTPNotFound(text="User not found")
-                if user["points"] + delta < 0: raise web.HTTPBadRequest(text="Adjustment would make the balance negative")
+                new_balance = user["points"] + delta
+                if new_balance < 0: raise web.HTTPBadRequest(text="Adjustment would make the balance negative")
+                if new_balance > 9223372036854775807: raise web.HTTPBadRequest(text="Adjustment exceeds the maximum points balance")
                 await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2", delta, item_id)
                 await c.execute("""INSERT INTO admin_point_adjustments(admin_id,user_id,delta,note)
                   VALUES($1,$2,$3,$4)""", request["tg_user"]["id"], item_id, delta, note)
@@ -491,7 +505,12 @@ async def admin_deposit_action(request):
         row=await c.fetchrow("SELECT * FROM advertiser_transactions WHERE tx_id=$1 AND tx_type='deposit' AND status='pending'",tid)
     if not row: raise web.HTTPNotFound(text="Pending deposit not found")
     if data.get("action")=="reject":
-        async with core.db_pool.acquire() as c: await c.execute("UPDATE advertiser_transactions SET status='rejected' WHERE tx_id=$1 AND status='pending'",tid)
+        async with core.db_pool.acquire() as c:
+            async with c.transaction():
+                current = await c.fetchrow("SELECT tx_id FROM advertiser_transactions WHERE tx_id=$1 AND tx_type='deposit' AND status='pending' FOR UPDATE", tid)
+                if not current:
+                    raise web.HTTPConflict(text="Deposit already processed")
+                await c.execute("UPDATE advertiser_transactions SET status='rejected' WHERE tx_id=$1", tid)
         return json_response({"ok":True,"message":"Deposit rejected."})
     try:
         verified=await core.verify_deposit_on_blockchain(row["network"],row["reference"],row["amount"])
@@ -538,7 +557,7 @@ async def admin_add_task(request):
     await require_admin(request); data=await body_json(request)
     try: reward=int(data.get("reward")); title=str(data.get("title","")).strip()
     except Exception: raise web.HTTPBadRequest(text="Invalid task")
-    if reward<=0 or not title or len(title)>250: raise web.HTTPBadRequest(text="Enter a valid title and reward")
+    if reward<=0 or reward>9223372036854775807 or not title or len(title)>250: raise web.HTTPBadRequest(text="Enter a valid title and reward")
     async with core.db_pool.acquire() as c: tid=await c.fetchval("INSERT INTO tasks(title,reward) VALUES($1,$2) RETURNING task_id",title,reward)
     return json_response({"ok":True,"id":tid})
 
