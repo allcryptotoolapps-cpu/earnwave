@@ -256,6 +256,25 @@ async def api_create_campaign(request):
     })
 
 
+async def api_my_campaigns(request):
+    """Return campaigns owned by the signed-in advertiser, including terminal states."""
+    uid = request["tg_user"]["id"]
+    async with core.db_pool.acquire() as c:
+        rows = await c.fetch("""SELECT campaign_id,title,channel_link,target_members,verified_joins,
+          reward_per_join,total_budget,spent,status,budget_reserved,created_at,updated_at
+          FROM campaigns WHERE advertiser_id=$1 ORDER BY campaign_id DESC LIMIT 100""", uid)
+    items=[]
+    for r in rows:
+        remaining = max(Decimal("0"), r["total_budget"] - r["spent"])
+        items.append({"id":r["campaign_id"],"title":r["title"],"link":r["channel_link"],
+          "target":r["target_members"],"joined":r["verified_joins"],
+          "reward":str(r["reward_per_join"]),"budget":str(r["total_budget"]),
+          "spent":str(r["spent"]),"remaining":str(remaining),"status":r["status"],
+          "budget_reserved":bool(r["budget_reserved"]),
+          "created_at":r["created_at"].isoformat() if r["created_at"] else ""})
+    return json_response({"campaigns":items})
+
+
 async def api_join_campaign(request):
     uid=request["tg_user"]["id"]; cid=int(request.match_info["cid"])
     async with core.db_pool.acquire() as c:
@@ -411,7 +430,27 @@ async def admin_action(request):
     except Exception: raise web.HTTPBadRequest(text="Invalid ID")
     async with core.db_pool.acquire() as c:
         async with c.transaction():
-            if action in ("approve-submission","reject-submission"):
+            if action in ("ban-user", "unban-user"):
+                if item_id in core.ADMIN_IDS:
+                    raise web.HTTPForbidden(text="Administrator accounts cannot be changed here")
+                r = await c.fetchrow("UPDATE users SET is_banned=$1 WHERE user_id=$2 RETURNING user_id,is_banned",
+                                     action == "ban-user", item_id)
+                if not r: raise web.HTTPNotFound(text="User not found")
+            elif action == "adjust-user-points":
+                if item_id in core.ADMIN_IDS:
+                    raise web.HTTPForbidden(text="Administrator balances cannot be changed here")
+                try: delta = int(data.get("points"))
+                except Exception: raise web.HTTPBadRequest(text="Points adjustment must be an integer")
+                if delta == 0 or abs(delta) > 1000000000:
+                    raise web.HTTPBadRequest(text="Enter a non-zero adjustment up to 1 billion points")
+                note = str(data.get("note", "Admin adjustment")).strip()[:250] or "Admin adjustment"
+                user = await c.fetchrow("SELECT points FROM users WHERE user_id=$1 FOR UPDATE", item_id)
+                if not user: raise web.HTTPNotFound(text="User not found")
+                if user["points"] + delta < 0: raise web.HTTPBadRequest(text="Adjustment would make the balance negative")
+                await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2", delta, item_id)
+                await c.execute("""INSERT INTO admin_point_adjustments(admin_id,user_id,delta,note)
+                  VALUES($1,$2,$3,$4)""", request["tg_user"]["id"], item_id, delta, note)
+            elif action in ("approve-submission","reject-submission"):
                 r=await c.fetchrow("SELECT s.user_id,t.reward FROM submissions s JOIN tasks t USING(task_id) WHERE s.submission_id=$1 AND s.status='pending' FOR UPDATE OF s",item_id)
                 if not r: raise web.HTTPNotFound(text="Pending submission not found")
                 status="approved" if action.startswith("approve") else "rejected"
@@ -528,6 +567,7 @@ async def create_web_app():
     app.router.add_get("/api/tasks", api_tasks)
     app.router.add_post("/api/tasks/submit", api_submit_task)
     app.router.add_get("/api/campaigns", api_campaigns)
+    app.router.add_get("/api/my-campaigns", api_my_campaigns)
     app.router.add_post("/api/campaigns/create", api_create_campaign)
     app.router.add_post("/api/campaigns/{cid}/join", api_join_campaign)
     app.router.add_post("/api/campaigns/{cid}/verify", api_verify_campaign)
@@ -550,6 +590,10 @@ async def main():
     if not MINI_APP_URL:
         raise RuntimeError("Set MINI_APP_URL to the public HTTPS URL of this Render service, e.g. https://your-service.onrender.com/app")
     await core.setup_database()
+    async with core.db_pool.acquire() as c:
+        await c.execute("""CREATE TABLE IF NOT EXISTS admin_point_adjustments(
+          adjustment_id BIGSERIAL PRIMARY KEY, admin_id BIGINT NOT NULL, user_id BIGINT NOT NULL,
+          delta BIGINT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
     # The Telegram bot already runs in the separate earnwave-1 service.
     # Do not start polling here: two services polling one bot token cause
     # TelegramConflictError and can disconnect the existing bot.
