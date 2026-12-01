@@ -129,7 +129,47 @@ async function adminDeposit(id,action){if(!confirm(action==="approve"?"Verify th
 async function adminAdvWithdraw(id,action){if(!confirm("Confirm advertiser withdrawal "+action+"?"))return;try{const d=await api("/api/admin/advwithdraw-action",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Action completed.");await loadAdminList();await loadAdminSummary()}catch(e){toast(e.message,true)}}
 async function addAdminTask(){const title=document.getElementById("newTaskTitle").value.trim(),reward=Number(document.getElementById("newTaskReward").value);if(!title||!Number.isInteger(reward)||reward<=0)return toast("Enter a valid task title and reward.",true);try{const d=await api("/api/admin/tasks",{method:"POST",body:JSON.stringify({title,reward})});toast("Task added. ID: "+d.id);document.getElementById("newTaskTitle").value="";document.getElementById("newTaskReward").value="";loadAdminSummary()}catch(e){toast(e.message,true)}}
 async function deactivateTask(){const id=Number(document.getElementById("deactivateTaskId").value);if(!Number.isInteger(id)||id<=0)return toast("Enter a valid task ID.",true);if(!confirm("Deactivate task #"+id+"?"))return;try{await api("/api/admin/tasks/deactivate",{method:"POST",body:JSON.stringify({id})});toast("Task deactivated.");document.getElementById("deactivateTaskId").value="";loadAdminSummary()}catch(e){toast(e.message,true)}}
-async function startApp(){if(!tg||!tg.initData){document.getElementById("connection").textContent="Not connected";document.getElementById("greeting").textContent="Open from Telegram";document.querySelector("main").innerHTML='<div class="card"><h2>Telegram Login Required</h2><p class="muted">Please open EarnWave using the Telegram bot Mini App button.</p></div>';return}try{await loadMe();await loadTasks();await loadCampaigns();await refreshWallet();await loadHomeHistory()}catch(e){document.getElementById("connection").textContent="Error";toast(e.message,true)}}
+async function startApp(){
+  const isPreview=!tg||!tg.initData;
+  if(isPreview){
+    // Browser / AdsGram Preview Mode — full UI visible, no auth, no real data, no API mutations
+    document.getElementById("connection").textContent="Preview Mode";
+    document.getElementById("greeting").textContent="EarnWave Preview";
+    document.getElementById("balance").textContent="0 Points";
+    document.getElementById("usdtValue").textContent="$0.000";
+    document.getElementById("minWithdraw").textContent="5,000 Points";
+    document.getElementById("refCount").textContent="0";
+    document.getElementById("paidRefCount").textContent="0";
+    document.getElementById("taskCount").textContent="0";
+    document.getElementById("campaignCount").textContent="0";
+    // Empty states for lists (UI structure only)
+    const emptyMsg='<div class="empty">Open from Telegram to load live data.</div>';
+    const ids=["homeHistory","taskList","campaignList","myCampaignList","historyList","adminList"];
+    ids.forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=emptyMsg;});
+    // Profile placeholders
+    const profileMap={profileName:"—",profileUsername:"—",profileId:"—",profileLanguage:"—",profileRole:"User"};
+    Object.entries(profileMap).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=v;});
+    // Wallet placeholders already zero in HTML
+    // Referral
+    const refBonus=document.getElementById("refBonus");if(refBonus)refBonus.textContent="0 Points";
+    const refLink=document.getElementById("refLink");if(refLink)refLink.value="";
+    // Hide admin nav if present (admin only after real auth)
+    const adminBtn=document.querySelector('.nav-btn[data-page="admin"]');
+    if(adminBtn)adminBtn.style.display="none";
+    // Keep full navigation + all sections intact for moderation review
+    return;
+  }
+  try{
+    await loadMe();
+    await loadTasks();
+    await loadCampaigns();
+    await refreshWallet();
+    await loadHomeHistory();
+  }catch(e){
+    document.getElementById("connection").textContent="Error";
+    toast(e.message,true);
+  }
+}
 startApp();
 </script>
 </body>
