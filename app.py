@@ -8,6 +8,7 @@ import json
 import os
 import re
 import time
+import secrets
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.parse import parse_qsl
@@ -115,6 +116,73 @@ async def body_json(request):
     except Exception:
         raise web.HTTPBadRequest(text="Invalid JSON body")
 
+
+async def api_monetag_session(request):
+    uid = request["tg_user"]["id"]
+    ymid = secrets.token_hex(16)
+
+    async with core.db_pool.acquire() as c:
+        await c.execute(
+            """INSERT INTO monetag_ad_sessions(ymid,user_id)
+               VALUES($1,$2)""",
+            ymid, uid
+        )
+
+    return json_response({"ok": True, "ymid": ymid})
+
+
+async def monetag_postback(request):
+    expected = os.getenv("MONETAG_POSTBACK_SECRET", "")
+    supplied = request.query.get("secret", "")
+
+    if not expected or not supplied or not hmac.compare_digest(supplied, expected):
+        raise web.HTTPForbidden(text="Invalid postback secret")
+
+    q = request.query
+    ymid = q.get("ymid", "")
+    zone_id = q.get("zone_id", "")
+    event_type = q.get("event_type", "")
+    reward_type = q.get("reward_event_type", "")
+
+    if not re.fullmatch(r"[a-f0-9]{32}", ymid):
+        return web.Response(text="Ignored")
+
+    if zone_id != "12401546" or event_type != "impression":
+        return web.Response(text="Ignored")
+
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            session = await c.fetchrow(
+                "SELECT user_id,status FROM monetag_ad_sessions WHERE ymid=$1 FOR UPDATE",
+                ymid
+            )
+
+            if not session or session["status"] != "pending":
+                return web.Response(text="Already processed or unknown session")
+
+            if reward_type == "valued":
+                await c.execute(
+                    "UPDATE users SET points=points+10 WHERE user_id=$1",
+                    session["user_id"]
+                )
+                await c.execute(
+                    """UPDATE monetag_ad_sessions
+                       SET status='rewarded',processed_at=NOW()
+                       WHERE ymid=$1""",
+                    ymid
+                )
+                print(f"Monetag reward: user={session['user_id']} points=10 ymid={ymid}")
+
+            elif reward_type == "non_valued":
+                await c.execute(
+                    """UPDATE monetag_ad_sessions
+                       SET status='non_valued',processed_at=NOW()
+                       WHERE ymid=$1""",
+                    ymid
+                )
+
+    return web.Response(text="OK")
+    
 
 async def api_me(request):
     u = request["tg_user"]
@@ -612,6 +680,8 @@ async def create_web_app():
     app.router.add_post("/api/admin/advwithdraw-action", admin_advwithdraw_action)
     app.router.add_post("/api/admin/tasks", admin_add_task)
     app.router.add_post("/api/admin/tasks/deactivate", admin_task_action)
+    app.router.add_post("/api/monetag/session", api_monetag_session)
+    app.router.add_get("/monetag/postback", monetag_postback)
     return app
 
 
@@ -619,6 +689,14 @@ async def main():
     if not MINI_APP_URL:
         raise RuntimeError("Set MINI_APP_URL to the public HTTPS URL of this Render service, e.g. https://your-service.onrender.com/app")
     await core.setup_database()
+        async with core.db_pool.acquire() as c:
+        await c.execute("""CREATE TABLE IF NOT EXISTS monetag_ad_sessions(
+            ymid TEXT PRIMARY KEY,
+            user_id BIGINT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            processed_at TIMESTAMPTZ
+        )""")
     async with core.db_pool.acquire() as c:
         await c.execute("""CREATE TABLE IF NOT EXISTS admin_point_adjustments(
           adjustment_id BIGSERIAL PRIMARY KEY, admin_id BIGINT NOT NULL, user_id BIGINT NOT NULL,
