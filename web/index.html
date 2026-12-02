@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#080d1b">
 <title>EarnWave</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src='//libtl.com/sdk.js' data-zone='12401546' data-sdk='show_12401546'></script>
 <style>
 :root{--bg:#080d1b;--panel:#111a2d;--panel2:#17243b;--border:#263653;--text:#f4f7ff;--muted:#91a1bd;--blue:#6387ff;--violet:#9270ff;--green:#27d6a0;--red:#ff6d87;--yellow:#ffd071}
 *{box-sizing:border-box}
@@ -50,6 +51,14 @@ input,textarea,select{width:100%;padding:13px 14px;border:1px solid #2b3d5b;bord
   <section id="home" class="section active">
     <h2 class="page-title">Dashboard</h2>
     <div class="card"><div class="eyebrow">Welcome aboard</div><h3 style="font-size:18px;margin-top:7px">Make every task count 🚀</h3><p class="muted small">Complete tasks, join verified campaigns and build your rewards balance.</p><div class="actions"><button class="btn" onclick="navigate('tasks')">Explore Tasks</button><button class="btn secondary" onclick="navigate('campaigns')">View Campaigns</button></div></div>
+       <div class="card">
+      <div class="row">
+        <h3>Watch Ads & Earn</h3>
+        <span class="badge green">+10 Points</span>
+      </div>
+      <p class="muted small">Watch a rewarded ad and earn 10 points when the ad is verified.</p>
+      <button id="watchAdBtn" class="btn success full" onclick="watchRewardedAd()">▶ Watch Ad & Earn 10 Points</button>
+    </div>
     <div class="card"><div class="row"><h3>Quick Access</h3><span class="badge">EarnWave</span></div><div class="quick-grid"><button class="quick" onclick="navigate('wallet')"><span class="qicon">▣</span><strong>My Wallet</strong><span>Withdraw & deposits</span></button><button class="quick" onclick="navigate('referral')"><span class="qicon">♧</span><strong>Invite Friends</strong><span>Referral rewards</span></button></div></div>
     <div class="card"><div class="row"><h3>Recent Activity</h3><button class="btn smallbtn secondary" onclick="navigate('wallet')">View All</button></div><div id="homeHistory" class="muted small">Loading activity...</div></div>
   </section>
@@ -130,6 +139,45 @@ async function adminAdvWithdraw(id,action){if(!confirm("Confirm advertiser withd
 async function addAdminTask(){const title=document.getElementById("newTaskTitle").value.trim(),reward=Number(document.getElementById("newTaskReward").value);if(!title||!Number.isInteger(reward)||reward<=0)return toast("Enter a valid task title and reward.",true);try{const d=await api("/api/admin/tasks",{method:"POST",body:JSON.stringify({title,reward})});toast("Task added. ID: "+d.id);document.getElementById("newTaskTitle").value="";document.getElementById("newTaskReward").value="";loadAdminSummary()}catch(e){toast(e.message,true)}}
 async function deactivateTask(){const id=Number(document.getElementById("deactivateTaskId").value);if(!Number.isInteger(id)||id<=0)return toast("Enter a valid task ID.",true);if(!confirm("Deactivate task #"+id+"?"))return;try{await api("/api/admin/tasks/deactivate",{method:"POST",body:JSON.stringify({id})});toast("Task deactivated.");document.getElementById("deactivateTaskId").value="";loadAdminSummary()}catch(e){toast(e.message,true)}}
 async function startApp(){
+  async function watchRewardedAd(){
+  const btn=document.getElementById("watchAdBtn");
+
+  if(!tg||!tg.initData){
+    return toast("Open EarnWave from Telegram to watch ads.",true);
+  }
+
+  if(typeof window.show_12401546!=="function"){
+    return toast("Ad is not ready. Please try again.",true);
+  }
+
+  btn.disabled=true;
+  btn.textContent="Loading Ad...";
+
+  try{
+    const session=await api("/api/monetag/session",{
+      method:"POST",
+      body:"{}"
+    });
+
+    const result=await window.show_12401546({
+      ymid:session.ymid,
+      requestVar:"watch_ad"
+    });
+
+    if(result?.reward_event_type==="valued"){
+      toast("Ad verified! Your 10 points are being processed.");
+      setTimeout(()=>loadMe().catch(()=>{}),3000);
+    }else{
+      toast("This ad was not eligible for a reward.",true);
+    }
+
+  }catch(e){
+    toast("Ad unavailable or verification failed. Please try again.",true);
+  }finally{
+    btn.disabled=false;
+    btn.textContent="▶ Watch Ad & Earn 10 Points";
+  }
+}
   const isPreview=!tg||!tg.initData;
   if(isPreview){
     // Browser / AdsGram Preview Mode — full UI visible, no auth, no real data, no API mutations
