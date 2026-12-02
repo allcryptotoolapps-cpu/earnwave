@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#080d1b">
 <title>EarnWave</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src='//libtl.com/sdk.js' data-zone='12401546' data-sdk='show_12401546'></script>
 <style>
 :root{--bg:#080d1b;--panel:#111a2d;--panel2:#17243b;--border:#263653;--text:#f4f7ff;--muted:#91a1bd;--blue:#6387ff;--violet:#9270ff;--green:#27d6a0;--red:#ff6d87;--yellow:#ffd071}
 *{box-sizing:border-box}
@@ -51,7 +50,6 @@ input,textarea,select{width:100%;padding:13px 14px;border:1px solid #2b3d5b;bord
   <section id="home" class="section active">
     <h2 class="page-title">Dashboard</h2>
     <div class="card"><div class="eyebrow">Welcome aboard</div><h3 style="font-size:18px;margin-top:7px">Make every task count 🚀</h3><p class="muted small">Complete tasks, join verified campaigns and build your rewards balance.</p><div class="actions"><button class="btn" onclick="navigate('tasks')">Explore Tasks</button><button class="btn secondary" onclick="navigate('campaigns')">View Campaigns</button></div></div>
-    <div class="card"><div class="row"><h3>Watch Ads &amp; Earn</h3><span class="badge green">+10 Points</span></div><p class="muted small">Watch a rewarded ad and earn 10 points when the ad is verified.</p><button id="watchAdBtn" class="btn success full" onclick="watchRewardedAd()">▶ Watch Ad &amp; Earn 10 Points</button></div>
     <div class="card"><div class="row"><h3>Quick Access</h3><span class="badge">EarnWave</span></div><div class="quick-grid"><button class="quick" onclick="navigate('wallet')"><span class="qicon">▣</span><strong>My Wallet</strong><span>Withdraw & deposits</span></button><button class="quick" onclick="navigate('referral')"><span class="qicon">♧</span><strong>Invite Friends</strong><span>Referral rewards</span></button></div></div>
     <div class="card"><div class="row"><h3>Recent Activity</h3><button class="btn smallbtn secondary" onclick="navigate('wallet')">View All</button></div><div id="homeHistory" class="muted small">Loading activity...</div></div>
   </section>
@@ -68,6 +66,8 @@ input,textarea,select{width:100%;padding:13px 14px;border:1px solid #2b3d5b;bord
       <p class="muted tiny">You must make the EarnWave bot an administrator in the public channel/group. Minimum campaign budget: 1 USDT. Campaigns require admin approval.</p>
     </div>
     <div id="campaignList"><div class="empty">Loading campaigns...</div></div>
+    <div class="divider"></div><h3>My Advertiser Campaigns</h3><p class="muted small">Track your campaign review status, verified joins and remaining budget.</p>
+    <div id="myCampaignList"><div class="empty">Loading your campaigns...</div></div>
   </section>
   <section id="wallet" class="section">
     <h2 class="page-title">My Wallet</h2>
@@ -107,7 +107,8 @@ async function submitTask(id){const proof=document.getElementById("proof-"+id)?.
 document.getElementById("campaignTarget").addEventListener("input",updateCampaignEstimate);document.getElementById("campaignReward").addEventListener("input",updateCampaignEstimate);
 function updateCampaignEstimate(){const t=Number(document.getElementById("campaignTarget").value),r=Number(document.getElementById("campaignReward").value);document.getElementById("campaignEstimate").textContent="Estimated budget: "+money(t*r)+" USDT"}
 async function createCampaign(){const title=document.getElementById("campaignTitle").value.trim(),link=document.getElementById("campaignLink").value.trim(),target=Number(document.getElementById("campaignTarget").value),reward=document.getElementById("campaignReward").value.trim();if(!title||!/^https:\/\/t\.me\/[A-Za-z0-9_]+\/?$/.test(link))return toast("Enter a title and a valid public t.me channel/group link.",true);if(!Number.isInteger(target)||target<1||target>100000)return toast("Target must be between 1 and 100,000.",true);if(!reward||!Number.isFinite(Number(reward))||Number(reward)<=0)return toast("Enter a valid reward per join.",true);if(target*Number(reward)<1)return toast("Minimum campaign budget is 1 USDT.",true);if(!confirm("Create this campaign and reserve "+money(target*Number(reward))+" USDT from your advertiser wallet?"))return;try{const d=await api("/api/campaigns/create",{method:"POST",body:JSON.stringify({title,channel_link:link,target_members:target,reward_per_join:reward})});toast(d.message||"Campaign submitted for admin approval.");["campaignTitle","campaignLink","campaignTarget","campaignReward"].forEach(id=>document.getElementById(id).value="");updateCampaignEstimate();await refreshWallet();await loadCampaigns()}catch(e){toast(e.message,true)}}
-async function loadCampaigns(){const box=document.getElementById("campaignList");box.innerHTML='<div class="empty">Loading campaigns...</div>';try{const d=await api("/api/campaigns");if(!d.campaigns?.length)return showError("campaignList","No active campaigns available.");box.innerHTML=d.campaigns.map(c=>{const id=Number(c.id),s=c.status||"",p=c.target?Math.min(100,Number(c.joined)/Number(c.target)*100):0;return `<div class="card"><div class="card-head"><h3>${esc(c.title)}</h3><span class="badge">${c.is_test?"TEST":money(c.reward,4)+" USDT"}</span></div><p class="muted small">Campaign #${id}</p><div class="row small"><span class="muted">Verified members</span><strong>${Number(c.joined||0)} / ${Number(c.target||0)}</strong></div><div class="progress"><span style="width:${p}%"></span></div>${s?`<span class="badge ${s==="active"?"green":"yellow"}">${esc(s.toUpperCase())}</span>`:""}<div class="actions"><button class="btn secondary" onclick="joinCampaign(${id})">Join Channel / Group</button><button class="btn success" onclick="verifyCampaign(${id})">Verify</button></div><p class="muted small">Join first, then return here and tap Verify.</p></div>`}).join("")}catch(e){showError("campaignList",e.message)}}
+async function loadCampaigns(){const box=document.getElementById("campaignList");box.innerHTML='<div class="empty">Loading campaigns...</div>';try{const d=await api("/api/campaigns");if(!d.campaigns?.length)showError("campaignList","No active campaigns available.");else box.innerHTML=d.campaigns.map(c=>{const id=Number(c.id),s=c.status||"",p=c.target?Math.min(100,Number(c.joined)/Number(c.target)*100):0;return `<div class="card"><div class="card-head"><h3>${esc(c.title)}</h3><span class="badge">${c.is_test?"TEST":money(c.reward,4)+" USDT"}</span></div><p class="muted small">Campaign #${id}</p><div class="row small"><span class="muted">Verified members</span><strong>${Number(c.joined||0)} / ${Number(c.target||0)}</strong></div><div class="progress"><span style="width:${p}%"></span></div>${s?`<span class="badge ${s==="active"?"green":"yellow"}">${esc(s.toUpperCase())}</span>`:""}<div class="actions"><button class="btn secondary" onclick="joinCampaign(${id})">Join Channel / Group</button><button class="btn success" onclick="verifyCampaign(${id})">Verify</button></div><p class="muted small">Join first, then return here and tap Verify.</p></div>`}).join("");await loadMyCampaigns()}catch(e){showError("campaignList",e.message)}}
+async function loadMyCampaigns(){const box=document.getElementById("myCampaignList");if(!box)return;box.innerHTML='<div class="empty">Loading your campaigns...</div>';try{const d=await api("/api/my-campaigns");if(!d.campaigns?.length)return showError("myCampaignList","You have not created any campaigns yet.");box.innerHTML=d.campaigns.map(c=>`<div class="card"><div class="row"><h3>${esc(c.title)}</h3><span class="badge ${c.status==="active"||c.status==="completed"?"green":c.status==="rejected"?"red":"yellow"}">${esc(String(c.status).replaceAll("_"," ").toUpperCase())}</span></div><p class="muted small">Campaign #${Number(c.id)} · ${esc(c.created_at)}</p><div class="row small"><span class="muted">Verified joins</span><strong>${Number(c.joined)} / ${Number(c.target)}</strong></div><div class="progress"><span style="width:${c.target?Math.min(100,Number(c.joined)/Number(c.target)*100):0}%"></span></div><div class="row small"><span class="muted">Budget / Spent</span><strong>${money(c.budget,4)} / ${money(c.spent,4)} USDT</strong></div><div class="row small"><span class="muted">Remaining budget</span><strong>${money(c.remaining,4)} USDT</strong></div><p class="muted tiny">${c.budget_reserved?"Budget is reserved":"No budget currently reserved"}</p></div>`).join("")}catch(e){showError("myCampaignList",e.message)}}
 async function joinCampaign(id){try{const d=await api("/api/campaigns/"+id+"/join",{method:"POST",body:"{}"});if(d.link){if(tg?.openLink)tg.openLink(d.link);else window.open(d.link,"_blank")}toast(d.message||"Join the channel, then verify.");loadCampaigns()}catch(e){toast(e.message,true)}}
 async function verifyCampaign(id){try{const d=await api("/api/campaigns/"+id+"/verify",{method:"POST",body:"{}"});toast(d.message||"Membership verified.");await loadMe();loadCampaigns()}catch(e){toast(e.message,true)}}
 async function refreshWallet(){try{const d=await api("/api/wallet");walletData=d;document.getElementById("advAvailable").textContent=money(d.available)+" USDT";document.getElementById("advReserved").textContent=money(d.reserved)+" USDT";document.getElementById("trcAddress").textContent=d.trc20||"Not configured";document.getElementById("bepAddress").textContent=d.bep20||"Not configured";document.getElementById("advMinText").textContent="Minimum advertiser withdrawal: "+d.min_withdraw+" USDT";await loadHistory()}catch(e){toast(e.message,true)}}
@@ -120,55 +121,55 @@ async function copyText(id){const v=document.getElementById(id)?.textContent||""
 async function copyReferral(){const v=document.getElementById("refLink").value;if(!v)return toast("Referral link unavailable.",true);try{await navigator.clipboard.writeText(v);toast("Referral link copied.")}catch(e){if(tg?.openTelegramLink)tg.openTelegramLink("https://t.me/share/url?url="+encodeURIComponent(v));else toast("Could not copy referral link.",true)}}
 async function loadAdminSummary(){if(!isAdmin)return;try{const d=await api("/api/admin/summary");document.getElementById("adminUsers").textContent=Number(d.users||0).toLocaleString();document.getElementById("adminPoints").textContent=Number(d.points||0).toLocaleString();document.getElementById("adminWithdrawals").textContent=d.pending_withdrawals||0;document.getElementById("adminDeposits").textContent=d.pending_deposits||0;document.getElementById("adminSubmissions").textContent=d.pending_submissions||0;document.getElementById("adminCampaigns").textContent=d.pending_campaigns||0}catch(e){toast(e.message,true)}}
 async function loadAdminList(){if(!isAdmin)return;const k=document.getElementById("adminKind").value,b=document.getElementById("adminList");b.innerHTML='<div class="empty">Loading...</div>';try{const d=await api("/api/admin/"+k);if(!d.items?.length)return showError("adminList","No records found.");b.innerHTML=d.items.map(i=>adminItemHTML(k,i)).join("")}catch(e){showError("adminList",e.message)}}
-function adminItemHTML(k,i){const id=Number(i.submission_id??i.withdrawal_id??i.tx_id??i.campaign_id??i.user_id),title=k==="submissions"?"Task Submission #"+id:k==="withdrawals"?"Points Withdrawal #"+id:k==="deposits"?"Deposit #"+id:k==="advwithdrawals"?"Advertiser Withdrawal #"+id:k==="campaigns"?"Campaign #"+id:"User #"+id;let details="";if(k==="submissions")details=`User: ${esc(i.user_id)}<br>Task ID: ${esc(i.task_id)}<br>Proof: ${esc(i.proof)}`;if(k==="withdrawals")details=`User: ${esc(i.user_id)}<br>Amount: ${esc(i.amount)} points<br>Wallet: ${esc(i.wallet)}<br>Status: ${esc(i.status)}`;if(k==="deposits")details=`User: ${esc(i.user_id)}<br>Amount: ${esc(i.amount)} USDT<br>Network: ${esc(i.network)}<br>TXID: ${esc(i.reference)}`;if(k==="advwithdrawals")details=`User: ${esc(i.user_id)}<br>Amount: ${esc(i.amount)} USDT<br>Network: ${esc(i.network)}<br>Wallet: ${esc(i.wallet)}<br>Status: ${esc(i.status)}`;if(k==="campaigns")details=`${esc(i.title)}<br>Advertiser: ${esc(i.advertiser_id)}<br>Budget: ${esc(i.total_budget)} USDT<br>Status: ${esc(i.status)}<br><span class="small link">${esc(i.channel_link)}</span>`;if(k==="users")details=`Points: ${esc(i.points)}<br>Banned: ${esc(i.is_banned)}`;let a="";if(k==="submissions")a=`<button class="btn success smallbtn" onclick="adminAction('approve-submission',${id})">Approve</button><button class="btn danger smallbtn" onclick="adminAction('reject-submission',${id})">Reject</button>`;if(k==="withdrawals"){if(i.status==="pending")a=`<button class="btn success smallbtn" onclick="adminAction('approve-withdrawal',${id})">Approve</button><button class="btn danger smallbtn" onclick="adminAction('reject-withdrawal',${id})">Reject</button>`;if(i.status==="approved")a=`<button class="btn success smallbtn" onclick="adminMarkPaid(${id},false)">Mark Paid</button>`}if(k==="deposits")a=`<button class="btn success smallbtn" onclick="adminDeposit(${id},'approve')">Verify & Credit</button><button class="btn danger smallbtn" onclick="adminDeposit(${id},'reject')">Reject</button>`;if(k==="advwithdrawals"){if(i.status==="pending")a=`<button class="btn success smallbtn" onclick="adminAdvWithdraw(${id},'approve')">Approve</button><button class="btn danger smallbtn" onclick="adminAdvWithdraw(${id},'reject')">Reject</button>`;if(i.status==="approved")a=`<button class="btn success smallbtn" onclick="adminMarkPaid(${id},true)">Mark Paid</button>`}if(k==="campaigns"){if(i.status==="pending_payment"||i.status==="pending_review")a=`<button class="btn success smallbtn" onclick="adminAction('approve-campaign',${id})">Approve</button><button class="btn danger smallbtn" onclick="adminAction('reject-campaign',${id})">Reject</button>`}return `<div class="card"><h3>${title}</h3><p class="small muted">${details}</p>${a?`<div class="actions">${a}</div>`:""}</div>`}
+function adminItemHTML(k,i){const id=Number(i.submission_id??i.withdrawal_id??i.tx_id??i.campaign_id??i.user_id),title=k==="submissions"?"Task Submission #"+id:k==="withdrawals"?"Points Withdrawal #"+id:k==="deposits"?"Deposit #"+id:k==="advwithdrawals"?"Advertiser Withdrawal #"+id:k==="campaigns"?"Campaign #"+id:"User #"+id;let details="";if(k==="submissions")details=`User: ${esc(i.user_id)}<br>Task ID: ${esc(i.task_id)}<br>Proof: ${esc(i.proof)}`;if(k==="withdrawals")details=`User: ${esc(i.user_id)}<br>Amount: ${esc(i.amount)} points<br>Wallet: ${esc(i.wallet)}<br>Status: ${esc(i.status)}`;if(k==="deposits")details=`User: ${esc(i.user_id)}<br>Amount: ${esc(i.amount)} USDT<br>Network: ${esc(i.network)}<br>TXID: ${esc(i.reference)}`;if(k==="advwithdrawals")details=`User: ${esc(i.user_id)}<br>Amount: ${esc(i.amount)} USDT<br>Network: ${esc(i.network)}<br>Wallet: ${esc(i.wallet)}<br>Status: ${esc(i.status)}`;if(k==="campaigns")details=`${esc(i.title)}<br>Advertiser: ${esc(i.advertiser_id)}<br>Budget: ${esc(i.total_budget)} USDT<br>Status: ${esc(i.status)}<br><span class="small link">${esc(i.channel_link)}</span>`;if(k==="users")details=`Points: ${esc(i.points)}<br>Banned: ${esc(i.is_banned)}`;let a="";if(k==="submissions")a=`<button class="btn success smallbtn" onclick="adminAction('approve-submission',${id})">Approve</button><button class="btn danger smallbtn" onclick="adminAction('reject-submission',${id})">Reject</button>`;if(k==="withdrawals"){if(i.status==="pending")a=`<button class="btn success smallbtn" onclick="adminAction('approve-withdrawal',${id})">Approve</button><button class="btn danger smallbtn" onclick="adminAction('reject-withdrawal',${id})">Reject</button>`;if(i.status==="approved")a=`<button class="btn success smallbtn" onclick="adminMarkPaid(${id},false)">Mark Paid</button>`}if(k==="deposits")a=`<button class="btn success smallbtn" onclick="adminDeposit(${id},'approve')">Verify & Credit</button><button class="btn danger smallbtn" onclick="adminDeposit(${id},'reject')">Reject</button>`;if(k==="advwithdrawals"){if(i.status==="pending")a=`<button class="btn success smallbtn" onclick="adminAdvWithdraw(${id},'approve')">Approve</button><button class="btn danger smallbtn" onclick="adminAdvWithdraw(${id},'reject')">Reject</button>`;if(i.status==="approved")a=`<button class="btn success smallbtn" onclick="adminMarkPaid(${id},true)">Mark Paid</button>`}if(k==="campaigns"){if(i.status==="pending_payment"||i.status==="pending_review")a=`<button class="btn success smallbtn" onclick="adminAction('approve-campaign',${id})">Approve</button><button class="btn danger smallbtn" onclick="adminAction('reject-campaign',${id})">Reject</button>`}if(k==="users"){a=`<button class="btn ${i.is_banned?"success":"danger"} smallbtn" onclick="adminAction('${i.is_banned?"unban-user":"ban-user"}',${id})">${i.is_banned?"Unban":"Ban"}</button><button class="btn secondary smallbtn" onclick="adminAdjustPoints(${id},${Number(i.points)||0})">Adjust Points</button>`}return `<div class="card"><h3>${title}</h3><p class="small muted">${details}</p>${a?`<div class="actions">${a}</div>`:""}</div>`}
 async function adminAction(action,id,extra={}){if(!confirm("Are you sure you want to perform this action?"))return;try{const d=await api("/api/admin/action/"+action,{method:"POST",body:JSON.stringify({id,...extra})});toast(d.message||"Action completed.");await loadAdminList();await loadAdminSummary()}catch(e){toast(e.message,true)}}
+async function adminAdjustPoints(id,current){const raw=prompt("Enter points adjustment (+ to add, - to deduct). Current: "+current);if(raw===null)return;const delta=Number(raw);if(!Number.isInteger(delta)||delta===0)return toast("Enter a non-zero whole number of points.",true);const note=prompt("Reason for adjustment (optional):")||"Admin adjustment";if(!confirm("Apply "+(delta>0?"+":"")+delta+" points to user #"+id+"?"))return;try{await api("/api/admin/action/adjust-user-points",{method:"POST",body:JSON.stringify({id,points:delta,note})});toast("User points updated.");await loadAdminList();await loadAdminSummary()}catch(e){toast(e.message,true)}}
 async function adminMarkPaid(id,isAdv){const txid=prompt("Enter the transaction hash (TXID):");if(!txid)return;try{if(isAdv)await api("/api/admin/advwithdraw-action",{method:"POST",body:JSON.stringify({id,action:"paid",txid})});else await api("/api/admin/action/mark-withdrawal-paid",{method:"POST",body:JSON.stringify({id,txid})});toast("Payment marked as paid.");await loadAdminList();await loadAdminSummary()}catch(e){toast(e.message,true)}}
 async function adminDeposit(id,action){if(!confirm(action==="approve"?"Verify this deposit on the blockchain and credit the wallet?":"Reject this deposit?"))return;try{const d=await api("/api/admin/deposit-action",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Deposit action completed.");await loadAdminList();await loadAdminSummary()}catch(e){toast(e.message,true)}}
 async function adminAdvWithdraw(id,action){if(!confirm("Confirm advertiser withdrawal "+action+"?"))return;try{const d=await api("/api/admin/advwithdraw-action",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Action completed.");await loadAdminList();await loadAdminSummary()}catch(e){toast(e.message,true)}}
 async function addAdminTask(){const title=document.getElementById("newTaskTitle").value.trim(),reward=Number(document.getElementById("newTaskReward").value);if(!title||!Number.isInteger(reward)||reward<=0)return toast("Enter a valid task title and reward.",true);try{const d=await api("/api/admin/tasks",{method:"POST",body:JSON.stringify({title,reward})});toast("Task added. ID: "+d.id);document.getElementById("newTaskTitle").value="";document.getElementById("newTaskReward").value="";loadAdminSummary()}catch(e){toast(e.message,true)}}
 async function deactivateTask(){const id=Number(document.getElementById("deactivateTaskId").value);if(!Number.isInteger(id)||id<=0)return toast("Enter a valid task ID.",true);if(!confirm("Deactivate task #"+id+"?"))return;try{await api("/api/admin/tasks/deactivate",{method:"POST",body:JSON.stringify({id})});toast("Task deactivated.");document.getElementById("deactivateTaskId").value="";loadAdminSummary()}catch(e){toast(e.message,true)}}
-async function watchRewardedAd(){
-  const btn=document.getElementById("watchAdBtn");
-
-  if(!tg||!tg.initData){
-    return toast("Open EarnWave from Telegram to watch ads.",true);
+async function startApp(){
+  const isPreview=!tg||!tg.initData;
+  if(isPreview){
+    // Browser / AdsGram Preview Mode — full UI visible, no auth, no real data, no API mutations
+    document.getElementById("connection").textContent="Preview Mode";
+    document.getElementById("greeting").textContent="EarnWave Preview";
+    document.getElementById("balance").textContent="0 Points";
+    document.getElementById("usdtValue").textContent="$0.000";
+    document.getElementById("minWithdraw").textContent="5,000 Points";
+    document.getElementById("refCount").textContent="0";
+    document.getElementById("paidRefCount").textContent="0";
+    document.getElementById("taskCount").textContent="0";
+    document.getElementById("campaignCount").textContent="0";
+    // Empty states for lists (UI structure only)
+    const emptyMsg='<div class="empty">Open from Telegram to load live data.</div>';
+    const ids=["homeHistory","taskList","campaignList","myCampaignList","historyList","adminList"];
+    ids.forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=emptyMsg;});
+    // Profile placeholders
+    const profileMap={profileName:"—",profileUsername:"—",profileId:"—",profileLanguage:"—",profileRole:"User"};
+    Object.entries(profileMap).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=v;});
+    // Wallet placeholders already zero in HTML
+    // Referral
+    const refBonus=document.getElementById("refBonus");if(refBonus)refBonus.textContent="0 Points";
+    const refLink=document.getElementById("refLink");if(refLink)refLink.value="";
+    // Hide admin nav if present (admin only after real auth)
+    const adminBtn=document.querySelector('.nav-btn[data-page="admin"]');
+    if(adminBtn)adminBtn.style.display="none";
+    // Keep full navigation + all sections intact for moderation review
+    return;
   }
-
-  if(typeof window.show_12401546!=="function"){
-    return toast("Ad is not ready. Please try again.",true);
-  }
-
-  btn.disabled=true;
-  btn.textContent="Loading Ad...";
-
   try{
-    const session=await api("/api/monetag/session",{
-      method:"POST",
-      body:"{}"
-    });
-
-    const result=await window.show_12401546({
-      ymid:session.ymid,
-      requestVar:"watch_ad"
-    });
-
-    if(result?.reward_event_type==="valued"){
-      toast("Ad verified! Your 10 points are being processed.");
-      setTimeout(()=>loadMe().catch(()=>{}),3000);
-    }else{
-      toast("This ad was not eligible for a reward.",true);
-    }
-
+    await loadMe();
+    await loadTasks();
+    await loadCampaigns();
+    await refreshWallet();
+    await loadHomeHistory();
   }catch(e){
-    console.error("Monetag error:",e);
-    toast("Ad unavailable or verification failed. Please try again.",true);
-  }finally{
-    btn.disabled=false;
-    btn.textContent="▶ Watch Ad & Earn 10 Points";
+    document.getElementById("connection").textContent="Error";
+    toast(e.message,true);
   }
 }
-
-async function startApp(){if(!tg||!tg.initData){document.getElementById("connection").textContent="Preview Mode";document.getElementById("greeting").textContent="Welcome to EarnWave";const notice=document.createElement("div");notice.className="card";notice.style.cssText="margin:0 15px 14px;border-color:#6387ff;background:#17243b";notice.innerHTML='<strong>Preview Mode</strong><p class="muted small" style="margin:6px 0 0">You are viewing the EarnWave preview. Open this Mini App from Telegram to access your account, balance, tasks and wallet.</p>';const main=document.querySelector("main");main.innerHTML="";main.appendChild(notice);return}try{await loadMe();await loadTasks();await loadCampaigns();await refreshWallet();await loadHomeHistory()}catch(e){document.getElementById("connection").textContent="Error";toast(e.message,true)}}
 startApp();
 </script>
 </body>
