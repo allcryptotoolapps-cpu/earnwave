@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#080d1b">
 <title>EarnWave</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://api.adsun.io/sdk.js"></script>
 <script src="//libtl.com/sdk.js" data-zone="12401546" data-sdk="show_12401546"></script>
 <style>
 :root{--bg:#080d1b;--panel:#111a2d;--panel2:#17243b;--border:#263653;--text:#f4f7ff;--muted:#91a1bd;--blue:#6387ff;--violet:#9270ff;--green:#27d6a0;--red:#ff6d87;--yellow:#ffd071}
@@ -56,10 +57,17 @@ input,textarea,select{width:100%;padding:13px 14px;border:1px solid #2b3d5b;bord
     <div class="card"><div class="eyebrow">Welcome aboard</div><h3 style="font-size:18px;margin-top:7px">Make every task count 🚀</h3><p class="muted small">Complete tasks, join verified campaigns and build your rewards balance.</p><div class="actions"><button class="btn" onclick="navigate('tasks')">Explore Tasks</button><button class="btn secondary" onclick="navigate('campaigns')">View Campaigns</button></div></div>
 
     <div class="card ad-card">
-      <div class="row"><div><div class="eyebrow">Earn more points</div><h3 style="font-size:18px;margin:7px 0">Watch Ads & Earn</h3></div><span class="badge green">+10 Points</span></div>
-      <p class="muted small">Watch a rewarded ad completely to earn 10 points. Rewards are verified automatically.</p>
-      <button class="btn success full" id="watchAdButton" onclick="watchRewardedAd()">▶ Watch Ad & Earn 10 Points</button>
-      <p class="muted tiny" style="margin-bottom:0">Reward is credited only after verified completion.</p>
+      <div class="row"><div><div class="eyebrow">Monetag Ads</div><h3 style="font-size:18px;margin:7px 0">Watch & Earn</h3></div><span class="badge green">+10 Points</span></div>
+      <p class="muted small">Watch a Monetag rewarded ad completely to earn 10 points.</p>
+      <button class="btn success full" id="watchAdButton" onclick="watchRewardedAd()">▶ Watch Monetag & Earn 10 Points</button>
+      <p class="muted tiny" style="margin-bottom:0">Reward is credited after server verification.</p>
+    </div>
+
+    <div class="card ad-card">
+      <div class="row"><div><div class="eyebrow">AdSun Ads</div><h3 style="font-size:18px;margin:7px 0">Watch & Earn</h3></div><span class="badge green">+10 Points</span></div>
+      <p class="muted small">Watch an AdSun rewarded ad completely to earn 10 points.</p>
+      <button class="btn full" id="watchAdsunButton" onclick="watchAdsunRewardedAd()">▶ Watch AdSun & Earn 10 Points</button>
+      <p class="muted tiny" style="margin-bottom:0">Reward is credited after server verification.</p>
     </div>
 
     <div class="card"><div class="row"><h3>Quick Access</h3><span class="badge">EarnWave</span></div><div class="quick-grid"><button class="quick" onclick="navigate('wallet')"><span class="qicon">▣</span><strong>My Wallet</strong><span>Withdraw & deposits</span></button><button class="quick" onclick="navigate('referral')"><span class="qicon">♧</span><strong>Invite Friends</strong><span>Referral rewards</span></button></div></div>
@@ -114,45 +122,110 @@ function money(v,d=2){const n=Number(v||0);return Number.isFinite(n)?n.toFixed(d
 function navigate(page){document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===page));const s=document.getElementById(page);if(s)s.classList.add("active");if(page==="wallet")refreshWallet();if(page==="tasks")loadTasks();if(page==="campaigns")loadCampaigns();if(page==="admin"){loadAdminSummary();loadAdminList()}if(page==="home")loadHomeHistory();window.scrollTo({top:0,behavior:"smooth"})}
 function showError(id,m){document.getElementById(id).innerHTML=`<div class="empty">${esc(m)}</div>`}
 
-/* Monetag rewarded ad: points are credited only by the verified server postback. */
+/* Monetag rewarded ad: server postback is authoritative. */
 async function watchRewardedAd(){
   if(adBusy)return;
   if(!tg||!tg.initData)return toast("Open EarnWave from Telegram to watch ads.",true);
   if(typeof window.show_12401546!=="function")return toast("Ad is not ready. Please try again later.",true);
+
   const button=document.getElementById("watchAdButton");
+  const beforePoints=Number(me?.points||0);
   adBusy=true;
   button.disabled=true;
   button.textContent="Preparing ad...";
+
   try{
     const session=await api("/api/monetag/session",{method:"POST",body:JSON.stringify({})});
     const ymid=session.ymid;
     if(!ymid)throw Error("Could not create ad session. Please try again.");
+
     button.textContent="Loading ad...";
     const result=await window.show_12401546({ymid:ymid,requestVar:"watch_ad"});
+
     if(result&&result.reward_event_type==="valued"){
       toast("Ad completed. Verifying your reward...");
       button.textContent="Checking reward...";
       let credited=false;
-      for(let i=0;i<5;i++){
+
+      for(let i=0;i<10;i++){
         await new Promise(resolve=>setTimeout(resolve,2000));
         await loadMe();
-        if(me&&Number(me.points)>0){
-          // The server balance is authoritative; the postback may take a moment.
+        if(me&&Number(me.points)>beforePoints){
           credited=true;
           break;
         }
       }
-      if(credited)toast("Your balance has been refreshed.");
+
+      if(credited)toast("Monetag reward received! 10 points credited.");
       else toast("Ad completed. Reward verification is still processing.");
     }else{
-      toast("Ad was not completed. No points awarded.",true);
+      toast("Ad was not completed or was not valued. No points awarded.",true);
     }
   }catch(e){
     toast(e.message||"Ad could not be completed.",true);
   }finally{
     adBusy=false;
     button.disabled=false;
-    button.textContent="▶ Watch Ad & Earn 10 Points";
+    button.textContent="▶ Watch Monetag & Earn 10 Points";
+  }
+}
+
+/* AdSun rewarded ad: server Reward URL verifies and credits points. */
+async function watchAdsunRewardedAd(){
+  if(adBusy)return;
+  if(!tg||!tg.initData)return toast("Open EarnWave from Telegram to watch ads.",true);
+  if(!window.Adsun||typeof window.Adsun.init!=="function"){
+    return toast("AdSun SDK is not ready. Please try again.",true);
+  }
+
+  const button=document.getElementById("watchAdsunButton");
+  const beforePoints=Number(me?.points||0);
+
+  adBusy=true;
+  button.disabled=true;
+  button.textContent="Loading AdSun...";
+
+  try{
+    const AdController=window.Adsun.init({
+      blockId:"50410",
+      debug:false
+    });
+
+    button.textContent="Watching Ad...";
+    const result=await AdController.show();
+
+    if(!result||result.done!==true){
+      throw Error("Ad was not completed. No points awarded.");
+    }
+
+    toast("Ad completed. Verifying your reward...");
+    button.textContent="Verifying reward...";
+
+    let credited=false;
+
+    for(let i=0;i<15;i++){
+      await new Promise(resolve=>setTimeout(resolve,2000));
+
+      try{
+        await loadMe();
+        if(me&&Number(me.points)>=beforePoints+10){
+          credited=true;
+          break;
+        }
+      }catch(e){}
+    }
+
+    if(credited){
+      toast("AdSun reward received! 10 points credited.");
+    }else{
+      toast("Ad completed. Reward verification is still processing.");
+    }
+  }catch(e){
+    toast(e.description||e.message||"AdSun ad could not be completed.",true);
+  }finally{
+    adBusy=false;
+    button.disabled=false;
+    button.textContent="▶ Watch AdSun & Earn 10 Points";
   }
 }
 
