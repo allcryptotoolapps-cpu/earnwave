@@ -98,7 +98,7 @@ input,textarea,select{width:100%;padding:13px 14px;border:1px solid #2b3d5b;bord
   <button class="nav-btn active" data-page="home" onclick="navigate('home')"><span>⌂</span><span>Home</span></button><button class="nav-btn" data-page="tasks" onclick="navigate('tasks')"><span>✓</span><span>Tasks</span></button><button class="nav-btn" data-page="campaigns" onclick="navigate('campaigns')"><span>◈</span><span>Campaigns</span></button><button class="nav-btn" data-page="wallet" onclick="navigate('wallet')"><span>▣</span><span>Wallet</span></button><button class="nav-btn" data-page="referral" onclick="navigate('referral')"><span>♧</span><span>Invite</span></button><button class="nav-btn" data-page="profile" onclick="navigate('profile')"><span>●</span><span>Profile</span></button>
 </nav>
 <div id="toast" class="toast"></div>
-<script>
+
 "use strict";
 const tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#080d1b");tg.setBackgroundColor("#080d1b")}catch(e){}}
@@ -138,8 +138,9 @@ async function adminDeposit(id,action){if(!confirm(action==="approve"?"Verify th
 async function adminAdvWithdraw(id,action){if(!confirm("Confirm advertiser withdrawal "+action+"?"))return;try{const d=await api("/api/admin/advwithdraw-action",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Action completed.");await loadAdminList();await loadAdminSummary()}catch(e){toast(e.message,true)}}
 async function addAdminTask(){const title=document.getElementById("newTaskTitle").value.trim(),reward=Number(document.getElementById("newTaskReward").value);if(!title||!Number.isInteger(reward)||reward<=0)return toast("Enter a valid task title and reward.",true);try{const d=await api("/api/admin/tasks",{method:"POST",body:JSON.stringify({title,reward})});toast("Task added. ID: "+d.id);document.getElementById("newTaskTitle").value="";document.getElementById("newTaskReward").value="";loadAdminSummary()}catch(e){toast(e.message,true)}}
 async function deactivateTask(){const id=Number(document.getElementById("deactivateTaskId").value);if(!Number.isInteger(id)||id<=0)return toast("Enter a valid task ID.",true);if(!confirm("Deactivate task #"+id+"?"))return;try{await api("/api/admin/tasks/deactivate",{method:"POST",body:JSON.stringify({id})});toast("Task deactivated.");document.getElementById("deactivateTaskId").value="";loadAdminSummary()}catch(e){toast(e.message,true)}}
-async function startApp(){
-  async function watchRewardedAd(){
+
+/* Monetag rewarded ad function: globally accessible to the HTML button */
+async function watchRewardedAd(){
   const btn=document.getElementById("watchAdBtn");
 
   if(!tg||!tg.initData){
@@ -172,15 +173,17 @@ async function startApp(){
     }
 
   }catch(e){
+    console.error("Monetag error:",e);
     toast("Ad unavailable or verification failed. Please try again.",true);
   }finally{
     btn.disabled=false;
     btn.textContent="▶ Watch Ad & Earn 10 Points";
   }
 }
+
+async function startApp(){
   const isPreview=!tg||!tg.initData;
   if(isPreview){
-    // Browser / AdsGram Preview Mode — full UI visible, no auth, no real data, no API mutations
     document.getElementById("connection").textContent="Preview Mode";
     document.getElementById("greeting").textContent="EarnWave Preview";
     document.getElementById("balance").textContent="0 Points";
@@ -190,21 +193,15 @@ async function startApp(){
     document.getElementById("paidRefCount").textContent="0";
     document.getElementById("taskCount").textContent="0";
     document.getElementById("campaignCount").textContent="0";
-    // Empty states for lists (UI structure only)
     const emptyMsg='<div class="empty">Open from Telegram to load live data.</div>';
     const ids=["homeHistory","taskList","campaignList","myCampaignList","historyList","adminList"];
     ids.forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=emptyMsg;});
-    // Profile placeholders
     const profileMap={profileName:"—",profileUsername:"—",profileId:"—",profileLanguage:"—",profileRole:"User"};
     Object.entries(profileMap).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=v;});
-    // Wallet placeholders already zero in HTML
-    // Referral
     const refBonus=document.getElementById("refBonus");if(refBonus)refBonus.textContent="0 Points";
     const refLink=document.getElementById("refLink");if(refLink)refLink.value="";
-    // Hide admin nav if present (admin only after real auth)
     const adminBtn=document.querySelector('.nav-btn[data-page="admin"]');
     if(adminBtn)adminBtn.style.display="none";
-    // Keep full navigation + all sections intact for moderation review
     return;
   }
   try{
@@ -220,5 +217,6 @@ async function startApp(){
 }
 startApp();
 </script>
+
 </body>
 </html>
