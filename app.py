@@ -689,7 +689,9 @@ async def main():
     if not MINI_APP_URL:
         raise RuntimeError("Set MINI_APP_URL to the public HTTPS URL of this Render service, e.g. https://your-service.onrender.com/app")
     await core.setup_database()
-        async with core.db_pool.acquire() as c:
+    await core.setup_database()
+
+    async with core.db_pool.acquire() as c:
         await c.execute("""CREATE TABLE IF NOT EXISTS monetag_ad_sessions(
             ymid TEXT PRIMARY KEY,
             user_id BIGINT NOT NULL,
@@ -697,8 +699,12 @@ async def main():
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             processed_at TIMESTAMPTZ
         )""")
+
     async with core.db_pool.acquire() as c:
         await c.execute("""CREATE TABLE IF NOT EXISTS admin_point_adjustments(
+          adjustment_id BIGSERIAL PRIMARY KEY, admin_id BIGINT NOT NULL, user_id BIGINT NOT NULL,
+          delta BIGINT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        (
           adjustment_id BIGSERIAL PRIMARY KEY, admin_id BIGINT NOT NULL, user_id BIGINT NOT NULL,
           delta BIGINT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
     # The Telegram bot already runs in the separate earnwave-1 service.
