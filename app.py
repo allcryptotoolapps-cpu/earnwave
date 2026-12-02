@@ -705,11 +705,13 @@ async def index(request):
 
 
 async def privacy_page(request):
-    return web.FileResponse(WEB_DIR / "privacy.html")
+    content = (WEB_DIR / "privacy.html").read_text(encoding="utf-8")
+    return web.Response(text=content, content_type="text/html", charset="utf-8")
 
 
 async def terms_page(request):
-    return web.FileResponse(WEB_DIR / "terms.html")
+    content = (WEB_DIR / "terms.html").read_text(encoding="utf-8")
+    return web.Response(text=content, content_type="text/html", charset="utf-8")
     
 
 async def create_web_app():
