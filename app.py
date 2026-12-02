@@ -685,10 +685,11 @@ async def create_web_app():
     return app
 
 
+
 async def main():
     if not MINI_APP_URL:
-        raise RuntimeError("Set MINI_APP_URL to the public HTTPS URL of this Render service, e.g. https://your-service.onrender.com/app")
-    await core.setup_database()
+        raise RuntimeError("Set MINI_APP_URL to the public HTTPS URL of this Render service")
+
     await core.setup_database()
 
     async with core.db_pool.acquire() as c:
@@ -700,16 +701,15 @@ async def main():
             processed_at TIMESTAMPTZ
         )""")
 
-    async with core.db_pool.acquire() as c:
         await c.execute("""CREATE TABLE IF NOT EXISTS admin_point_adjustments(
-          adjustment_id BIGSERIAL PRIMARY KEY, admin_id BIGINT NOT NULL, user_id BIGINT NOT NULL,
-          delta BIGINT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
-        (
-          adjustment_id BIGSERIAL PRIMARY KEY, admin_id BIGINT NOT NULL, user_id BIGINT NOT NULL,
-          delta BIGINT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
-    # The Telegram bot already runs in the separate earnwave-1 service.
-    # Do not start polling here: two services polling one bot token cause
-    # TelegramConflictError and can disconnect the existing bot.
+            adjustment_id BIGSERIAL PRIMARY KEY,
+            admin_id BIGINT NOT NULL,
+            user_id BIGINT NOT NULL,
+            delta BIGINT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )""")
+
     await core.bot.set_chat_menu_button(
         menu_button=MenuButtonWebApp(
             text="Open EarnWave",
@@ -719,13 +719,14 @@ async def main():
 
     runner = web.AppRunner(await create_web_app())
     await runner.setup()
+
     port = int(os.getenv("PORT", "10000"))
     site = web.TCPSite(runner, "0.0.0.0", port)
     await site.start()
+
     print(f"EarnWave Mini App listening on port {port}")
 
     try:
-        # Keep only the HTTP API alive; main.py's separate service owns polling.
         await asyncio.Event().wait()
     finally:
         await runner.cleanup()
@@ -733,5 +734,5 @@ async def main():
         await core.db_pool.close()
 
 
-if __name__=="__main__":
+if __name__ == "__main__":
     asyncio.run(main())
