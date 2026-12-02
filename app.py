@@ -733,9 +733,8 @@ async def create_web_app():
     app.router.add_post("/api/admin/tasks/deactivate", admin_task_action)
     app.router.add_post("/api/monetag/session", api_monetag_session)
     app.router.add_get("/monetag/postback", monetag_postback)
-   app.router.add_get("/adsun/reward", adsun_reward)
+    app.router.add_get("/adsun/reward", adsun_reward)
     return app
-
 
 
 async def main():
@@ -745,21 +744,21 @@ async def main():
     await core.setup_database()
 
     async with core.db_pool.acquire() as c:
-        await c.execute("""CREATE TABLE IF NOT EXISTS monetag_ad_sessions)
-        await c.execute("""CREATE TABLE IF NOT EXISTS adsun_reward_events(
-    event_id BIGSERIAL PRIMARY KEY,
-    user_id BIGINT NOT NULL,
-    block_id TEXT NOT NULL,
-    reward_timestamp BIGINT NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE(user_id,block_id,reward_timestamp)
-)""")
-
+        await c.execute("""CREATE TABLE IF NOT EXISTS monetag_ad_sessions(
             ymid TEXT PRIMARY KEY,
             user_id BIGINT NOT NULL,
             status TEXT NOT NULL DEFAULT 'pending',
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             processed_at TIMESTAMPTZ
+        )""")
+
+        await c.execute("""CREATE TABLE IF NOT EXISTS adsun_reward_events(
+            event_id BIGSERIAL PRIMARY KEY,
+            user_id BIGINT NOT NULL,
+            block_id TEXT NOT NULL,
+            reward_timestamp BIGINT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            UNIQUE(user_id,block_id,reward_timestamp)
         )""")
 
         await c.execute("""CREATE TABLE IF NOT EXISTS admin_point_adjustments(
