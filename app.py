@@ -184,6 +184,57 @@ async def monetag_postback(request):
     return web.Response(text="OK")
     
 
+
+async def adsun_reward(request):
+    expected = os.getenv("ADSUN_REWARD_SECRET", "")
+    supplied = request.query.get("secret", "")
+
+    if not expected or not supplied or not hmac.compare_digest(supplied, expected):
+        raise web.HTTPForbidden(text="Invalid reward secret")
+
+    q = request.query
+    raw_uid = q.get("userid") or q.get("userId") or q.get("user", "")
+    raw_block = q.get("block") or q.get("blockId", "")
+    raw_timestamp = q.get("timestamp", "")
+
+    if not raw_uid.isdigit() or not raw_timestamp.isdigit():
+        raise web.HTTPBadRequest(text="Invalid callback parameters")
+
+    uid = int(raw_uid)
+    timestamp = int(raw_timestamp)
+
+    if uid <= 0 or timestamp <= 0 or raw_block != "50410":
+        raise web.HTTPBadRequest(text="Invalid user, timestamp or block")
+
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            user = await c.fetchval(
+                "SELECT user_id FROM users WHERE user_id=$1 FOR UPDATE",
+                uid
+            )
+            if not user:
+                raise web.HTTPNotFound(text="Unknown user")
+
+            event_id = await c.fetchval(
+                """INSERT INTO adsun_reward_events
+                   (user_id, block_id, reward_timestamp)
+                   VALUES($1,$2,$3)
+                   ON CONFLICT(user_id,block_id,reward_timestamp)
+                   DO NOTHING
+                   RETURNING event_id""",
+                uid, raw_block, timestamp
+            )
+
+            if event_id:
+                await c.execute(
+                    "UPDATE users SET points=points+10 WHERE user_id=$1",
+                    uid
+                )
+                print(f"AdSun reward: user={uid} points=10 event={event_id}")
+
+    return web.Response(text="OK")
+
+
 async def api_me(request):
     u = request["tg_user"]
     uid = u["id"]
@@ -682,6 +733,7 @@ async def create_web_app():
     app.router.add_post("/api/admin/tasks/deactivate", admin_task_action)
     app.router.add_post("/api/monetag/session", api_monetag_session)
     app.router.add_get("/monetag/postback", monetag_postback)
+   app.router.add_get("/adsun/reward", adsun_reward)
     return app
 
 
@@ -693,7 +745,16 @@ async def main():
     await core.setup_database()
 
     async with core.db_pool.acquire() as c:
-        await c.execute("""CREATE TABLE IF NOT EXISTS monetag_ad_sessions(
+        await c.execute("""CREATE TABLE IF NOT EXISTS monetag_ad_sessions)
+        await c.execute("""CREATE TABLE IF NOT EXISTS adsun_reward_events(
+    event_id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    block_id TEXT NOT NULL,
+    reward_timestamp BIGINT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE(user_id,block_id,reward_timestamp)
+)""")
+
             ymid TEXT PRIMARY KEY,
             user_id BIGINT NOT NULL,
             status TEXT NOT NULL DEFAULT 'pending',
