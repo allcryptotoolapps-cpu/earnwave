@@ -704,15 +704,32 @@ async def index(request):
     return web.FileResponse(WEB_DIR / "index.html")
 
 
+
 async def privacy_page(request):
-    content = (WEB_DIR / "privacy.html").read_text(encoding="utf-8")
-    return web.Response(text=content, content_type="text/html", charset="utf-8")
+    file_path = WEB_DIR / "privacy.html"
+
+    if not file_path.is_file():
+        raise web.HTTPNotFound(text="Privacy Policy file not found")
+
+    return web.Response(
+        body=file_path.read_bytes(),
+        content_type="text/html",
+        charset="utf-8"
+    )
 
 
 async def terms_page(request):
-    content = (WEB_DIR / "terms.html").read_text(encoding="utf-8")
-    return web.Response(text=content, content_type="text/html", charset="utf-8")
-    
+    file_path = WEB_DIR / "terms.html"
+
+    if not file_path.is_file():
+        raise web.HTTPNotFound(text="Terms & Conditions file not found")
+
+    return web.Response(
+        body=file_path.read_bytes(),
+        content_type="text/html",
+        charset="utf-8"
+    )
+
 
 async def create_web_app():
     app=web.Application(middlewares=[auth_middleware], client_max_size=1024*1024)
