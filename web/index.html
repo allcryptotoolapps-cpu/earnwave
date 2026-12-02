@@ -103,6 +103,16 @@ input,textarea,select{width:100%;padding:13px 14px;border:1px solid #2b3d5b;bord
     <div class="card"><h3>Admin Management</h3><label>Select management section</label><select id="adminKind" onchange="loadAdminList()"><option value="submissions">Task Submissions</option><option value="withdrawals">Points Withdrawals</option><option value="deposits">Advertiser Deposits</option><option value="advwithdrawals">Advertiser Withdrawals</option><option value="campaigns">Campaigns</option><option value="users">Users</option></select><div id="adminList"><div class="empty">Select a section.</div></div></div>
     <div class="card"><h3>Add New Task</h3><label>Task title</label><input id="newTaskTitle" maxlength="250" placeholder="Enter task title"><label>Reward (points)</label><input id="newTaskReward" type="number" min="1" placeholder="Enter reward"><button class="btn full" onclick="addAdminTask()">Add Task</button></div>
     <div class="card"><h3>Deactivate Task</h3><label>Task ID</label><input id="deactivateTaskId" type="number" min="1" placeholder="Enter task ID"><button class="btn danger full" onclick="deactivateTask()">Deactivate Task</button></div>
+  
+  <div class="card" style="margin-top:18px">
+    <h3>Legal & Information</h3>
+    <div class="actions">
+      <a class="link" href="/privacy.html" target="_blank">Privacy Policy</a>
+      <a class="link" href="/terms.html" target="_blank">Terms & Conditions</a>
+    </div>
+  </div>
+</section>
+</main>
   </section>
 </main>
 <nav class="bottom-nav">
