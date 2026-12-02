@@ -704,11 +704,21 @@ async def index(request):
     return web.FileResponse(WEB_DIR / "index.html")
 
 
+async def privacy_page(request):
+    return web.FileResponse(WEB_DIR / "privacy.html")
+
+
+async def terms_page(request):
+    return web.FileResponse(WEB_DIR / "terms.html")
+    
+
 async def create_web_app():
     app=web.Application(middlewares=[auth_middleware], client_max_size=1024*1024)
     app.router.add_get("/", index)
     app.router.add_get("/app", index)
     app.router.add_get("/app/", index)
+    app.router.add_get("/privacy.html", privacy_page)
+    app.router.add_get("/terms.html", terms_page)
     app.router.add_static("/assets/", WEB_DIR, show_index=False)
     app.router.add_get("/health", lambda r: web.Response(text="EarnWave Mini App is running"))
     app.router.add_get("/api/me", api_me)
