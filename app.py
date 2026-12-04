@@ -3,6 +3,7 @@ Keep the existing main.py in the same directory. Start with: python app.py
 """
 import asyncio
 import hashlib
+import gzip
 import hmac
 import json
 import os
@@ -543,6 +544,45 @@ async def require_admin(request):
     if request["tg_user"]["id"] not in core.ADMIN_IDS: raise web.HTTPForbidden(text="Admin access required")
     return request["tg_user"]["id"]
 
+
+
+async def admin_database_backup(request):
+    """Admin-only, read-only full logical JSON export for the Free Postgres instance."""
+    await require_admin(request)
+    export = {
+        "format": "earnwave-json-backup-v1",
+        "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "tables": {},
+    }
+    async with core.db_pool.acquire() as c:
+        export["database"] = await c.fetchval("SELECT current_database()")
+        tables = await c.fetch(
+            """SELECT tablename FROM pg_tables
+               WHERE schemaname='public' ORDER BY tablename"""
+        )
+        for item in tables:
+            table = item["tablename"]
+            safe_table = table.replace('"', '""')
+            rows = await c.fetchval(
+                f'''SELECT COALESCE(jsonb_agg(to_jsonb(t)), '[]'::jsonb)
+                    FROM "public"."{safe_table}" AS t'''
+            )
+            export["tables"][table] = json.loads(rows) if isinstance(rows, str) else (rows or [])
+    raw = json.dumps(export, default=str, separators=(",", ":")).encode("utf-8")
+    if len(raw) > 50 * 1024 * 1024:
+        raise web.HTTPRequestEntityTooLarge(
+            max_size=50 * 1024 * 1024, actual_size=len(raw),
+            text="Backup is larger than the in-app export limit. Use pg_dump from a computer."
+        )
+    compressed = gzip.compress(raw, compresslevel=6)
+    filename = time.strftime("earnwave-backup-%Y%m%d-%H%M%S.json.gz", time.gmtime())
+    return web.Response(
+        body=compressed,
+        content_type="application/gzip",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
+
+
 async def admin_summary(request):
     await require_admin(request)
     async with core.db_pool.acquire() as c:
@@ -755,6 +795,7 @@ async def create_web_app():
     app.router.add_post("/api/withdraw", api_withdraw)
     app.router.add_post("/api/advwithdraw", api_advwithdraw)
     app.router.add_post("/api/deposit-proof", api_deposit_proof)
+    app.router.add_get("/api/admin/backup", admin_database_backup)
     app.router.add_get("/api/admin/summary", admin_summary)
     app.router.add_get("/api/admin/{kind}", admin_list)
     app.router.add_post("/api/admin/action/{action}", admin_action)
