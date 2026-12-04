@@ -6,190 +6,131 @@
 <meta name="theme-color" content="#13131A">
 <title>EarnWave — Rewards & Community</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>
-:root{--bg:#080d1b;--panel:#111a2d;--panel2:#17243b;--border:#263653;--text:#f4f7ff;--muted:#91a1bd;--blue:#6387ff;--violet:#9270ff;--green:#27d6a0;--red:#ff6d87;--yellow:#ffd071}
+
+:root{color-scheme:dark;--bg:#13131a;--surface:#1b1b22;--surface-2:#22212a;--surface-3:#292832;--line:#393742;--text:#f0edf5;--muted:#aaa5b7;--violet:#8a72e8;--violet-soft:#cbbdff;--gold:#e9c349;--green:#6ddc9e;--red:#ff8c91;--radius:20px}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 50% -15%,#1c2d55 0%,var(--bg) 48%);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;padding:0 0 calc(92px + env(safe-area-inset-bottom));min-height:100vh}
-button,input,textarea,select{font:inherit}button{border:0;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
-header{padding:22px 18px 13px}.brand{font-size:12px;font-weight:900;letter-spacing:4px;color:#a9baff}.header-row{display:flex;justify-content:space-between;align-items:center;margin-top:15px;gap:12px}
-h1{font-size:25px;margin:0;font-weight:800;letter-spacing:-.6px}h2{font-size:19px;margin:12px 0 15px;letter-spacing:-.3px}h3{font-size:15px;margin:0 0 10px;font-weight:750}p{line-height:1.55}
-main{padding:0 15px;max-width:680px;margin:auto}.muted{color:var(--muted)}.small{font-size:12px}.tiny{font-size:10px}
-.balance{position:relative;overflow:hidden;padding:22px;border:1px solid #526fc0;border-radius:23px;background:linear-gradient(130deg,#345fca 0%,#273c82 48%,#382c78 100%);margin:13px 0 17px;box-shadow:0 14px 35px #0005}
-.balance:after{content:"";position:absolute;width:190px;height:190px;border:1px solid #ffffff20;border-radius:50%;right:-65px;top:-90px;box-shadow:0 0 0 22px #ffffff08,0 0 0 45px #ffffff06}
-.balance .amount{font-size:33px;font-weight:850;margin:9px 0;letter-spacing:-1px}.balance-grid{display:flex;justify-content:space-between;gap:12px;margin-top:18px;position:relative;z-index:1}.balance-grid div{font-size:11px;color:#d5defd}.balance-grid strong{display:block;font-size:16px;color:white;margin-top:5px}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:13px 0}.stat{background:linear-gradient(145deg,#15223a,#101a2c);border:1px solid var(--border);border-radius:16px;padding:14px;min-width:0}.stat strong{display:block;font-size:20px;margin-top:7px;letter-spacing:-.4px}
-.card{background:linear-gradient(145deg,#141f34,#10192a);border:1px solid #263650;border-radius:17px;padding:16px;margin:11px 0;box-shadow:0 7px 20px #0002}.card-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.badge{display:inline-flex;align-items:center;padding:5px 9px;border-radius:30px;background:#26395d;color:#cbd9ff;font-size:10px;font-weight:750;white-space:nowrap}.badge.green{background:#123e36;color:#79ebc7}.badge.red{background:#492331;color:#ff9bad}.badge.yellow{background:#493b1e;color:#ffdc8b}
-.btn{padding:12px 15px;border-radius:12px;background:linear-gradient(135deg,var(--blue),#765fff);color:white;font-weight:750;font-size:13px;box-shadow:0 5px 13px #496dff30}.btn.secondary{background:#263754;box-shadow:none}.btn.success{background:linear-gradient(135deg,#159c79,#16b88c);box-shadow:none}.btn.danger{background:#8c3046;box-shadow:none}.btn.full{width:100%;margin-top:9px}.btn.smallbtn{padding:8px 10px;font-size:11px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-input,textarea,select{width:100%;padding:13px 14px;border:1px solid #2b3d5b;border-radius:12px;background:#0b1425;color:white;outline:none;margin:6px 0 12px;font-size:13px}input:focus,textarea:focus,select:focus{border-color:#6688ff;box-shadow:0 0 0 3px #6387ff1b}textarea{min-height:85px;resize:vertical}label{display:block;font-size:11px;color:#a9b8d1;margin-top:9px;font-weight:650}
-.section{display:none}.section.active{display:block;animation:fade .18s ease}@keyframes fade{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
-.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#0c1526ed;backdrop-filter:blur(18px);border-top:1px solid #263653;display:flex;justify-content:space-around;padding:8px 3px calc(8px + env(safe-area-inset-bottom));z-index:10}
-.nav-btn{background:transparent;color:#8292ae;font-size:9px;padding:6px 2px;min-width:0;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;white-space:nowrap}.nav-btn span:first-child{font-size:19px;line-height:20px}.nav-btn.active{color:#a8bbff}.nav-btn.active span:first-child{filter:drop-shadow(0 0 7px #6d8cff)}
-.page-title{margin:12px 0 15px}.row{display:flex;justify-content:space-between;gap:10px;align-items:center}.value{font-weight:750;overflow-wrap:anywhere}.divider{height:1px;background:var(--border);margin:13px 0}.empty{text-align:center;padding:25px 12px;color:var(--muted);font-size:12px}
-.toast{position:fixed;left:16px;right:16px;bottom:calc(83px + env(safe-area-inset-bottom));padding:13px 15px;background:#243754;color:white;border:1px solid #47638d;border-radius:13px;z-index:30;display:none;box-shadow:0 8px 30px #0008;font-size:13px}.toast.error{background:#512638;border-color:#a64c66}.toast.show{display:block}
-.progress{height:7px;background:#263653;border-radius:10px;overflow:hidden;margin:12px 0}.progress span{display:block;height:100%;background:linear-gradient(90deg,#26d5a0,#66e4c0);border-radius:10px}.link{color:#9bb4ff;overflow-wrap:anywhere}.hidden{display:none!important}.admin-label{color:var(--yellow);font-weight:850;font-size:10px;letter-spacing:1px}
-.section-intro{margin:-5px 0 13px}.eyebrow{font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:#9eafff;font-weight:800}.quick-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.quick{border:1px solid #2a3b59;background:#15223a;border-radius:14px;padding:13px;text-align:left;color:white}.quick .qicon{font-size:19px}.quick strong{display:block;font-size:12px;margin-top:7px}.quick span:last-child{font-size:10px;color:var(--muted)}
-.ad-card{border:1px solid #4b65a5;background:linear-gradient(135deg,#1b2d50,#18213b);position:relative;overflow:hidden}
-.ad-card:after{content:"";position:absolute;width:130px;height:130px;border:1px solid #ffffff15;border-radius:50%;right:-45px;top:-55px;box-shadow:0 0 0 18px #ffffff08,0 0 0 36px #ffffff05}
-.ad-reward{color:#7cf0c7;font-size:13px;font-weight:850}
-@media(min-width:600px){main{padding:0 20px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.bottom-nav{max-width:680px;left:50%;transform:translateX(-50%);border:1px solid #263653;border-bottom:0;border-radius:17px 17px 0 0}}
-
-/* EarnWave interface refresh */
-:root{--bg:#070b16;--panel:#101a2c;--panel2:#172641;--border:#263957;--text:#f5f7ff;--muted:#9aa9c2;--blue:#668cff;--violet:#9b7cff;--green:#35d6a5}
-body{background:radial-gradient(ellipse at 12% -8%,#263b70 0%,transparent 36%),radial-gradient(ellipse at 95% 12%,#251d54 0%,transparent 32%),#070b16;letter-spacing:.01em}
-header{max-width:720px;margin:auto;padding:24px 18px 12px}
-.brand{display:flex;align-items:center;gap:9px;font-size:11px;letter-spacing:3px}
-.brand:before{content:"";width:25px;height:25px;border-radius:9px;background:linear-gradient(145deg,#70a0ff,#8b65ff);box-shadow:0 5px 18px #668cff55;display:inline-block}
-.header-row{margin-top:18px}
-h1{font-size:27px;letter-spacing:-.9px}
-main{max-width:720px;padding:0 16px}
-.balance{padding:23px 21px;border-radius:25px;background:linear-gradient(125deg,#315fca 0%,#30458f 52%,#50368c 100%);border-color:#7897ee66;box-shadow:0 18px 45px #172e6a55}
-.balance .amount{font-size:36px}
-.stats{gap:9px}
-.stat{border-radius:17px;background:linear-gradient(145deg,#16243d,#101a2c);padding:15px;border-color:#2b3d5a}
-.card{border-radius:19px;background:linear-gradient(150deg,#15223a,#101827);border-color:#293a57;padding:17px;box-shadow:0 10px 28px #0002}
-.card h3{letter-spacing:-.2px}
-.btn{border-radius:13px;min-height:42px}
-input,textarea,select{border-radius:13px;background:#0a1323;border-color:#304361}
-.section{padding-bottom:12px}
-.page-title{font-size:21px;margin:17px 0}
-.bottom-nav{max-width:720px;left:50%;transform:translateX(-50%);border:1px solid #293957;border-bottom:0;border-radius:20px 20px 0 0;background:#0b1425f2;padding:9px 8px calc(9px + env(safe-area-inset-bottom));box-shadow:0 -12px 35px #0003}
-.nav-btn{font-size:10px;font-weight:700;gap:5px;padding:7px 2px}
-.nav-btn span:first-child{width:30px;height:26px;display:grid;place-items:center;font-size:18px;border-radius:9px}
-.nav-btn.active{color:#c2ceff}
-.nav-btn.active span:first-child{background:#263b68;filter:none}
-.toast{border-radius:15px}
-.eyebrow{letter-spacing:1.6px}
-.quick{border-radius:15px;transition:transform .15s ease}
-.quick:active,.btn:active{transform:scale(.98)}
-@media(min-width:760px){body{padding-bottom:110px}main,header{max-width:760px}.bottom-nav{max-width:760px}}
-
-
-.faq{border-top:1px solid var(--border);padding:13px 0}
-.faq:first-of-type{border-top:0}
-.faq summary{cursor:pointer;list-style:none;font-size:13px;font-weight:750;padding-right:24px;position:relative}
-.faq summary::-webkit-details-marker{display:none}
-.faq summary:after{content:"+";position:absolute;right:2px;top:-3px;font-size:20px;color:#a9bbff}
-.faq[open] summary:after{content:"−"}
-.faq p{margin:9px 0 0}
-
-
-/* Telegram Mini App: lock the layout to the actual viewport and prevent horizontal overflow. */
-html,body{width:100%;max-width:100%;overflow-x:hidden}
-body{min-width:0;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
-main{width:100%;min-width:0}
-.bottom-nav{
-  position:fixed!important;
-  left:0!important;right:0!important;bottom:0!important;
-  width:100%!important;max-width:100%!important;
-  min-width:0!important;box-sizing:border-box!important;
-  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
-  gap:0!important;justify-content:stretch!important;
-  padding:8px 4px calc(8px + env(safe-area-inset-bottom))!important;
-  transform:none!important;margin:0!important;
-  z-index:1000!important;
-}
-.bottom-nav .nav-btn{
-  display:flex!important;flex:initial!important;
-  width:100%!important;min-width:0!important;max-width:none!important;
-  margin:0!important;padding:6px 0!important;
-  align-items:center!important;justify-content:center!important;
-  flex-direction:column!important;gap:4px!important;
-  overflow:hidden!important;white-space:nowrap!important;
-  font-size:10px!important;line-height:1.1!important;
-}
-.bottom-nav .nav-btn span{display:block!important;max-width:100%!important;text-align:center!important}
-.bottom-nav .nav-btn span:first-child{font-size:19px!important;line-height:20px!important}
-.bottom-nav .nav-btn span:last-child{font-size:10px!important;line-height:12px!important;white-space:nowrap!important;overflow:hidden!important}
-@media(max-width:360px){
-  .bottom-nav .nav-btn span:last-child{font-size:9px!important}
-  .bottom-nav .nav-btn span:first-child{font-size:17px!important}
-}
-
-/* EarnWave premium design system refinement — shared across all five screens */
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Jost:wght@500;600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap');
-:root{--bg:#13131A;--panel:#1B1B22;--panel2:#1F1F26;--border:#484553;--text:#E4E1EB;--muted:#AAA5B7;--blue:#CBBEFF;--violet:#6E56CF;--green:#6DDC9E;--yellow:#E9C349;--red:#FF8C91}
-html,body{background:#13131A;color:var(--text);font-family:"Instrument Sans",-apple-system,BlinkMacSystemFont,sans-serif}
-body{background:radial-gradient(ellipse at 50% -18%,#30264d 0%,transparent 42%),#13131A}
-header{padding-top:max(22px,env(safe-area-inset-top))}
-.brand{color:#E9C349;letter-spacing:2.6px}
-.brand:before{background:linear-gradient(145deg,#E9C349,#8C6A1A);box-shadow:0 5px 18px #E9C34935}
-h1,h2,.page-title{font-family:"Jost","Instrument Sans",sans-serif}
-.balance{background:linear-gradient(125deg,#33285A 0%,#28213D 54%,#4B3A22 100%);border:1px solid #CBBEFF55;box-shadow:0 18px 45px #0005}
-.balance .amount{font-family:"Spline Sans Mono",monospace;letter-spacing:-1.4px}
-.card,.stat{background:linear-gradient(150deg,#202029,#191920);border-color:#393742;box-shadow:0 10px 28px #0003}
-.card{border-radius:19px}.stat{border-radius:16px}
-.btn{background:linear-gradient(135deg,#6E56CF,#5842B1);color:#F5F0FF;box-shadow:0 5px 16px #6E56CF30}
-.btn.secondary{background:#292832;color:#E4E1EB;border:1px solid #484553}
-.btn.success{background:linear-gradient(135deg,#176D4B,#21875E);color:#D7FFE8}
-.btn.danger{background:#642B36;color:#FFE4E5}
-.badge{background:#302A46;color:#D8CCFF;border:1px solid #6E56CF45}
-.badge.green{background:#123B2B;color:#8AF8B9;border-color:#277A50}
-.badge.yellow{background:#493A16;color:#FFDF8A;border-color:#8E7124}
-.badge.red{background:#4A252D;color:#FFC1C3;border-color:#85404A}
-input,textarea,select{background:#111117;border-color:#45414F;color:#E4E1EB}
-input:focus,textarea:focus,select:focus{border-color:#CBBEFF;box-shadow:0 0 0 3px #CBBEFF20}
-label{color:#CAC4D5}.eyebrow{color:#CBBEFF}
-.progress{background:#34313D}.progress span{background:linear-gradient(90deg,#6E56CF,#E9C349)}
-.link{color:#CBBEFF}
-.bottom-nav{background:#1B1B22F2;border-color:#484553;box-shadow:0 -12px 35px #0005}
-.nav-btn{color:#AAA5B7;font-family:"Instrument Sans",sans-serif;font-weight:600}
-.nav-btn.active{color:#E9C349}.nav-btn.active span:first-child{background:#3A3020;color:#E9C349;filter:none}
-.nav-btn[data-page="profile"]{color:#E9C349}.nav-btn[data-page="profile"] span:first-child{color:#E9C349}
-.nav-btn[data-page="profile"].active span:first-child{background:#3A3020}
-.toast{background:#292832;border-color:#625A70}.toast.error{background:#512B35;border-color:#A34B5B}
-.faq{border-color:#393742}.quick{background:#202029;border-color:#45414F;color:#E4E1EB}
-.ad-card{background:linear-gradient(135deg,#29233C,#1E1D29);border-color:#6E56CF70}
-.ad-card:after{border-color:#CBBEFF20}.ad-reward{color:#8AF8B9}
-@media(max-width:360px){h1{font-size:24px}.balance .amount{font-size:30px}}
-
-/* VIP profile identity studio; theme effects are scoped to Profile only. */
-.profile-showcase{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;padding:20px 16px;margin:10px 0 14px;border:1px solid #E9C34966;border-radius:22px;background:linear-gradient(125deg,#29243A,#1B1B22 65%,#40331D);min-height:132px}
-.profile-orbit{position:absolute;width:170px;height:170px;border:1px solid #E9C34922;border-radius:50%;right:-65px;top:-70px;box-shadow:0 0 0 18px #E9C34908,0 0 0 38px #E9C34906;pointer-events:none}
-.profile-avatar{position:relative;flex:0 0 62px;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#6E56CF,#332A51);border:2px solid #E9C349;box-shadow:0 0 0 5px #E9C34918;color:#fff;font:600 25px Jost,sans-serif}
-.profile-crown{position:absolute;right:-5px;top:-8px;color:#E9C349;font-size:18px}
-.profile-identity{position:relative;min-width:0;flex:1}
-.profile-kicker{font-size:9px;letter-spacing:1.7px;color:#E9C349;font-weight:700}
-.profile-identity h3{font:600 19px Jost,sans-serif;margin:4px 0 1px;overflow-wrap:anywhere}
-.profile-identity p{font-size:12px;color:#BDB7C9;margin:0}
-.profile-tier{position:absolute;right:13px;bottom:12px;font-size:8px;letter-spacing:1px;color:#E9C349;border:1px solid #E9C34955;border-radius:20px;padding:4px 7px}
-.profile-theme-card{transition:background .2s,border-color .2s}
+html,body{width:100%;min-height:100%;margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:0 0 calc(86px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% -18%,#30264d 0%,transparent 43%),var(--bg);letter-spacing:-.01em}
+body.sheet-open{overflow:hidden}
+button,input,textarea,select{font:inherit}
+button{border:0;cursor:pointer}
+button:disabled{opacity:.42;cursor:not-allowed}
+header{max-width:720px;margin:auto;padding:max(24px,env(safe-area-inset-top)) 20px 15px}
+.brand{display:flex;align-items:center;gap:9px;color:var(--gold);font-size:11px;font-weight:850;letter-spacing:2.8px}
+.brand:before{content:"";width:24px;height:24px;border-radius:8px;background:linear-gradient(145deg,#f0d36b,#8c6a1a);box-shadow:0 4px 17px #e9c34938}
+.header-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+h1,h2,h3,p{margin-top:0}
+h1{font-size:26px;line-height:1.15;letter-spacing:-.8px;margin:0;font-weight:760}
+h2{font-size:22px;letter-spacing:-.55px;font-weight:730;margin:15px 0}
+h3{font-size:15px;letter-spacing:-.2px;font-weight:700;margin:0 0 8px}
+p{line-height:1.55;margin-bottom:10px}
+main{width:100%;max-width:720px;margin:auto;padding:0 17px}
+.muted{color:var(--muted)}.small{font-size:12px}.tiny{font-size:10px}.value{font-weight:700;overflow-wrap:anywhere}
+.page-title{margin:12px 0 8px}.section-intro{margin:0 0 16px;color:var(--muted);font-size:12px}
+.section{display:none;padding-bottom:16px}.section.active{display:block;animation:ew-screen-in .24s cubic-bezier(.2,.75,.25,1) both}
+.eyebrow{font-size:9px;letter-spacing:1.7px;text-transform:uppercase;color:var(--violet-soft);font-weight:800}
+.card{position:relative;margin:11px 0;padding:17px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(150deg,#22212a,#191920);box-shadow:0 10px 28px #0002}
+.card-head,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card-head{align-items:flex-start}
+.divider{height:1px;background:var(--line);margin:14px 0}
+.badge{display:inline-flex;align-items:center;justify-content:center;padding:5px 9px;border-radius:30px;border:1px solid #6e56cf45;background:#302a46;color:#d8ccff;font-size:9px;font-weight:750;white-space:nowrap}
+.badge.green{background:#123b2b;color:#8af8b9;border-color:#277a50}
+.badge.red{background:#4a252d;color:#ffc1c3;border-color:#85404a}
+.badge.yellow{background:#493a16;color:#ffdf8a;border-color:#8e7124}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:11px 15px;border-radius:13px;background:linear-gradient(135deg,#8068df,#5c46b8);color:#fff;font-size:13px;font-weight:730;box-shadow:0 5px 16px #6e56cf30}
+.btn.secondary{background:#292832;color:var(--text);border:1px solid #484553;box-shadow:none}
+.btn.success{background:linear-gradient(135deg,#176d4b,#21875e);color:#d7ffe8;box-shadow:none}
+.btn.danger{background:#642b36;color:#ffe4e5;box-shadow:none}
+.btn.full{width:100%;margin-top:9px}
+.btn.smallbtn{min-height:34px;padding:7px 10px;font-size:11px}
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+input,textarea,select{display:block;width:100%;margin:6px 0 13px;padding:13px 14px;border:1px solid #45414f;border-radius:13px;background:#111117;color:var(--text);font-size:13px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--violet-soft);box-shadow:0 0 0 3px #cbbdff20}
+textarea{min-height:86px;resize:vertical}
+label{display:block;margin:10px 0 4px;color:#cac4d5;font-size:11px;font-weight:650}
+.balance{position:relative;overflow:hidden;margin:12px 0 18px;padding:22px 20px;border:1px solid #cbbdff55;border-radius:25px;background:linear-gradient(125deg,#33285a 0%,#28213d 54%,#4b3a22 100%);box-shadow:0 18px 45px #0005}
+.balance:after{content:"";position:absolute;right:-70px;top:-105px;width:210px;height:210px;border:1px solid #e9c34925;border-radius:50%;box-shadow:0 0 0 23px #e9c34908,0 0 0 48px #e9c34906;pointer-events:none}
+.balance .amount{position:relative;z-index:1;margin:9px 0 3px;font:750 34px/1.15 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-1.6px}
+.balance .balance-grid{position:relative;z-index:1;display:flex;justify-content:space-between;gap:14px;margin-top:17px}
+.balance-grid div{color:#d4ccdf;font-size:10px}.balance-grid strong{display:block;margin-top:5px;color:#fff;font-size:15px}
+.balance-actions{position:relative;z-index:1;display:flex;gap:9px;margin-top:17px}.balance-actions .btn{flex:1}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 18px}
+.stat{min-width:0;padding:14px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#202029,#191920)}
+.stat strong{display:block;margin-top:7px;font-size:19px;letter-spacing:-.5px}
+.ad-card{overflow:hidden;border-color:#6e56cf70;background:linear-gradient(145deg,#29233c,#1e1d29)}
+.home-earn-card{padding:20px;border-color:#8069d477;background:linear-gradient(145deg,#29233c,#1c1b25)}
+.home-earn-card .btn{min-height:49px;font-size:14px}
+.ad-card:after{content:"";position:absolute;right:-50px;top:-62px;width:145px;height:145px;border:1px solid #cbbdff20;border-radius:50%;box-shadow:0 0 0 19px #cbbdff08;pointer-events:none}
+.ad-card>*{position:relative;z-index:1}
+.ad-reward{color:#8af8b9;font-size:13px;font-weight:800}
+.empty{text-align:center;padding:24px 13px;color:var(--muted);font-size:12px;line-height:1.55}
+.progress{height:6px;margin:12px 0;border-radius:9px;background:#34313d;overflow:hidden}.progress span{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#6e56cf,#e9c349)}
+.link{color:var(--violet-soft);overflow-wrap:anywhere}
+.hidden{display:none!important}
+.admin-label{color:var(--gold);font-size:10px;font-weight:850;letter-spacing:1px}
+.toast{position:fixed;z-index:1200;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));display:none;padding:13px 15px;border:1px solid #625a70;border-radius:15px;background:#292832;color:white;box-shadow:0 8px 30px #0008;font-size:13px}
+.toast.error{background:#512b35;border-color:#a34b5b}.toast.show{display:block}
+.bottom-nav{position:fixed;z-index:1000;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;width:100%;padding:8px 4px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #484553;background:#1b1b22f2;backdrop-filter:blur(20px);box-shadow:0 -12px 35px #0005}
+.nav-btn{display:flex;min-width:0;width:100%;margin:0;padding:6px 0;align-items:center;justify-content:center;flex-direction:column;gap:4px;background:transparent;color:var(--muted);font-size:10px;font-weight:650;line-height:1.1}
+.nav-btn span:first-child{display:grid;width:30px;height:26px;place-items:center;border-radius:9px;font-size:19px;line-height:20px}
+.nav-btn span:last-child{font-size:10px;line-height:12px;white-space:nowrap}
+.nav-btn.active{color:#cbbdff}.nav-btn.active span:first-child{background:#302a46;color:#cbbdff}
+.nav-btn[data-page="profile"]{color:var(--gold)}.nav-btn[data-page="profile"] span:first-child{color:var(--gold)}
+.nav-btn[data-page="profile"].active span:first-child{background:#3a3020}
+.faq{padding:13px 0;border-top:1px solid var(--line)}.faq:first-of-type{border-top:0}.faq summary{position:relative;padding-right:24px;list-style:none;cursor:pointer;font-size:13px;font-weight:700}.faq summary::-webkit-details-marker{display:none}.faq summary:after{content:"+";position:absolute;right:2px;top:-3px;color:var(--violet-soft);font-size:20px}.faq[open] summary:after{content:"−"}.faq p{margin:9px 0 0}
+.profile-showcase{position:relative;display:flex;min-height:138px;align-items:center;gap:15px;overflow:hidden;margin:11px 0 14px;padding:20px 16px;border:1px solid #e9c34966;border-radius:23px;background:linear-gradient(125deg,#29243a,#1b1b22 65%,#40331d)}
+.profile-orbit{position:absolute;right:-65px;top:-70px;width:170px;height:170px;border:1px solid #e9c34922;border-radius:50%;box-shadow:0 0 0 18px #e9c34908,0 0 0 38px #e9c34906;pointer-events:none}
+.profile-avatar{position:relative;display:grid;flex:0 0 66px;width:66px;height:66px;place-items:center;overflow:hidden;border:2px solid var(--gold);border-radius:50%;background:linear-gradient(145deg,#6e56cf,#332a51);box-shadow:0 0 0 5px #e9c34918;color:white;font-size:25px;font-weight:700}
+.profile-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.profile-crown{position:absolute;right:-5px;top:-8px;color:var(--gold);font-size:18px}
+.profile-identity{position:relative;flex:1;min-width:0}.profile-kicker{color:var(--gold);font-size:9px;font-weight:800;letter-spacing:1.7px}
+.profile-identity h3{margin:5px 0 2px;font-size:19px;overflow-wrap:anywhere}.profile-identity p{margin:0;color:#bdb7c9;font-size:12px}
+.profile-tier{position:absolute;right:13px;bottom:12px;padding:4px 7px;border:1px solid #e9c34955;border-radius:20px;color:var(--gold);font-size:8px;letter-spacing:1px}
+.profile-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;margin:12px 0;border:1px solid var(--line);border-radius:14px;background:#191920}
+.profile-tab{min-height:39px;border-radius:10px;background:transparent;color:var(--muted);font-size:12px;font-weight:700}
+.profile-tab.active{background:#302a46;color:#e5dcff;box-shadow:0 2px 8px #0003}
+.profile-pane{display:none}.profile-pane.active{display:block;animation:ew-card-in .2s ease both}
 .profile-theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
-.profile-theme-choice{min-width:0;border:1px solid #484553;background:#15151C;border-radius:13px;padding:9px 5px;color:#E4E1EB;display:flex;flex-direction:column;align-items:center;gap:5px}
-.profile-theme-choice strong{font-size:11px}.profile-theme-choice small{font-size:9px;color:#AAA5B7}
-.profile-theme-choice.selected{border-color:#E9C349;box-shadow:0 0 0 1px #E9C34930;background:#29251C}
-.theme-swatch{width:100%;height:26px;border-radius:8px;border:1px solid #FFFFFF20}
-.obsidian-swatch{background:linear-gradient(110deg,#13131A 50%,#8C6A1A)}
-.imperial-swatch{background:linear-gradient(110deg,#241A42 50%,#9B7CFF)}
-.jade-swatch{background:linear-gradient(110deg,#102B25 50%,#36B58A)}
-#profile[data-theme="imperial"] .profile-showcase{background:linear-gradient(125deg,#30204E,#1B1B22 65%,#493276);border-color:#9B7CFF88}
-#profile[data-theme="imperial"] .profile-avatar{background:linear-gradient(145deg,#9B7CFF,#38245D);border-color:#BFAAFF}
-#profile[data-theme="imperial"] .profile-kicker,#profile[data-theme="imperial"] .profile-tier{color:#CBBEFF;border-color:#9B7CFF88}
-#profile[data-theme="imperial"] .profile-theme-choice.selected{border-color:#9B7CFF;background:#251D35}
-#profile[data-theme="jade"] .profile-showcase{background:linear-gradient(125deg,#173B32,#1B1B22 65%,#1D4B3D);border-color:#48C79B88}
-#profile[data-theme="jade"] .profile-avatar{background:linear-gradient(145deg,#2C9B76,#164A3B);border-color:#48C79B}
-#profile[data-theme="jade"] .profile-kicker,#profile[data-theme="jade"] .profile-tier{color:#7DE2BB;border-color:#48C79B88}
-#profile[data-theme="jade"] .profile-theme-choice.selected{border-color:#48C79B;background:#172D26}
-#profile .profile-theme-choice:focus-visible{outline:2px solid #CBBEFF;outline-offset:2px}
-.campaign-search-label{margin-top:15px}
-.campaign-result[hidden]{display:none!important}
-
-/* Quiet, tactile motion system; respects iOS Reduce Motion. */
-@keyframes ew-screen-in{from{opacity:0;transform:translate3d(0,9px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.profile-theme-choice{display:flex;min-width:0;flex-direction:column;align-items:center;gap:5px;padding:9px 5px;border:1px solid #484553;border-radius:13px;background:#15151c;color:var(--text)}
+.profile-theme-choice strong{font-size:11px}.profile-theme-choice small{color:var(--muted);font-size:9px}
+.profile-theme-choice.selected{border-color:var(--violet-soft);background:#29243a;box-shadow:0 0 0 1px #cbbdff30}
+.theme-swatch{width:100%;height:27px;border:1px solid #ffffff20;border-radius:8px}
+.obsidian-swatch{background:linear-gradient(110deg,#13131a 50%,#8c6a1a)}.imperial-swatch{background:linear-gradient(110deg,#241a42 50%,#9b7cff)}.jade-swatch{background:linear-gradient(110deg,#102b25 50%,#36b58a)}
+#profile[data-theme="imperial"] .profile-showcase{background:linear-gradient(125deg,#30204e,#1b1b22 65%,#493276);border-color:#9b7cff88}
+#profile[data-theme="imperial"] .profile-avatar{background:linear-gradient(145deg,#9b7cff,#38245d);border-color:#bfaaff}
+#profile[data-theme="imperial"] .profile-kicker,#profile[data-theme="imperial"] .profile-tier{color:#cbbdff;border-color:#9b7cff88}
+#profile[data-theme="jade"] .profile-showcase{background:linear-gradient(125deg,#173b32,#1b1b22 65%,#1d4b3d);border-color:#48c79b88}
+#profile[data-theme="jade"] .profile-avatar{background:linear-gradient(145deg,#2c9b76,#164a3b);border-color:#48c79b}
+#profile[data-theme="jade"] .profile-kicker,#profile[data-theme="jade"] .profile-tier{color:#7de2bb;border-color:#48c79b88}
+.cosmetic-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cosmetic-item{min-width:0;padding:14px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#24232c,#191920)}
+.cosmetic-art{display:grid;height:76px;place-items:center;margin-bottom:11px;border:1px solid #ffffff12;border-radius:12px;background:radial-gradient(circle at 50% 35%,#56477d,#211e2c 72%);color:#e9c349;font-size:29px}
+.cosmetic-item:nth-child(2) .cosmetic-art{background:radial-gradient(circle at 50% 35%,#59438c,#211e2c 72%);color:#cbbdff}
+.cosmetic-item:nth-child(3) .cosmetic-art{background:radial-gradient(circle at 50% 35%,#735b32,#211e2c 72%);color:#f3d477}
+.cosmetic-item:nth-child(4) .cosmetic-art{background:radial-gradient(circle at 50% 35%,#225c49,#17241f 72%);color:#7de2bb}
+.cosmetic-item h3{font-size:12px;margin-bottom:4px}.cosmetic-item p{margin:0;color:var(--muted);font-size:10px}
+.campaign-search-label{margin-top:15px}.campaign-result[hidden]{display:none!important}
+.sheet-overlay{position:fixed;z-index:1100;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:20px 12px calc(12px + env(safe-area-inset-bottom));background:#0009;backdrop-filter:blur(7px)}
+.sheet-overlay.hidden{display:none!important}
+.sheet{width:100%;max-width:560px;max-height:min(86dvh,760px);overflow:auto;padding:19px 18px 22px;border:1px solid #514d5e;border-radius:24px 24px 19px 19px;background:#1d1c24;box-shadow:0 20px 70px #0009;animation:ew-sheet-in .22s cubic-bezier(.2,.75,.25,1) both}
+.sheet-handle{width:38px;height:4px;margin:0 auto 17px;border-radius:5px;background:#625d6d}
+.sheet-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sheet-close{width:34px;height:34px;border-radius:50%;background:#302e38;color:#e9e4f0;font-size:18px}
+.sheet-note{padding:11px 12px;border:1px solid #514b66;border-radius:12px;background:#282433;color:#c7bedb;font-size:11px;line-height:1.5}
+.sheet-actions{display:flex;gap:9px;margin-top:12px}.sheet-actions .btn{flex:1}
+#campaignDetailSheet .sheet{padding-bottom:24px}
+.toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+@keyframes ew-screen-in{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @keyframes ew-card-in{from{opacity:0;transform:translate3d(0,7px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
-@keyframes ew-balance-glow{0%,100%{box-shadow:0 18px 45px #0005}50%{box-shadow:0 20px 48px #6E56CF22}}
-.section.active{animation:ew-screen-in .26s cubic-bezier(.2,.75,.25,1) both}
-.section.active>.card,.section.active>.stats,.section.active>.balance{animation:ew-card-in .32s cubic-bezier(.2,.75,.25,1) both}
-.section.active>.card:nth-of-type(2){animation-delay:.035s}
-.section.active>.card:nth-of-type(3){animation-delay:.07s}
-.balance{animation:ew-balance-glow 7s ease-in-out infinite}
-.btn,.nav-btn,.profile-theme-choice{transition:transform .16s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease,opacity .18s ease}
-.btn:active,.profile-theme-choice:active{transform:scale(.975)}
-.nav-btn:active{transform:translateY(1px)}
-button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #CBBEFF;outline-offset:3px}
-.home-earn-card{border-color:#8069D477;background:linear-gradient(145deg,#29233C,#1C1B25)}
-.home-earn-card .btn{min-height:48px;font-size:14px}
-.future-feature{opacity:.78}
-@media(hover:hover){.btn:not(:disabled):hover{filter:brightness(1.08)}.card{transition:border-color .2s ease,transform .2s ease}.card:hover{border-color:#625A70}}
+@keyframes ew-sheet-in{from{opacity:.5;transform:translate3d(0,18px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.balance{animation:ew-balance-glow 8s ease-in-out infinite}
+@keyframes ew-balance-glow{0%,100%{box-shadow:0 18px 45px #0005}50%{box-shadow:0 20px 48px #6e56cf22}}
+.btn,.nav-btn,.profile-theme-choice,.profile-tab{transition:transform .16s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease,opacity .18s ease}
+.btn:active,.profile-theme-choice:active,.profile-tab:active{transform:scale(.975)}.nav-btn:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--violet-soft);outline-offset:3px}
+@media(hover:hover){.btn:not(:disabled):hover{filter:brightness(1.08)}.card{transition:border-color .2s ease}.card:hover{border-color:#625a70}}
+@media(min-width:620px){main{padding:0 22px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.bottom-nav{left:50%;right:auto;width:min(100%,720px);transform:translateX(-50%);border:1px solid #484553;border-bottom:0;border-radius:19px 19px 0 0}}
+@media(max-width:360px){h1{font-size:23px}.balance .amount{font-size:29px}.bottom-nav .nav-btn span:last-child{font-size:9px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 </style>
@@ -200,48 +141,100 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   <div class="header-row"><div><h1 id="greeting">Welcome!</h1><div class="muted small">Your rewards, all in one place</div></div><span class="badge" id="connection">Connecting...</span></div>
 </header>
 <main>
-  <section id="home" class="section active">
+<section id="home" class="section active">
   <div class="balance">
-    <div class="small">YOUR POINTS BALANCE</div><div class="amount" id="balance">0 Points</div><div class="small">1,000 Points = 1 USDT</div>
+    <div class="eyebrow">YOUR POINTS BALANCE</div>
+    <div class="amount" id="balance">0 Points</div>
+    <div class="small muted">1,000 Points = 1 USDT</div>
     <div class="balance-grid"><div>USDT Equivalent<strong id="usdtValue">$0.000</strong></div><div>Minimum Withdrawal<strong id="minWithdraw">5,000 Points</strong></div></div>
+    <div class="balance-actions"><button class="btn" type="button" onclick="openSheet('withdrawSheet')">Withdraw</button><button class="btn secondary" type="button" onclick="navigate('wallet')">History</button></div>
   </div>
+  <div class="row"><h2 class="page-title">Your Activity</h2><span class="muted tiny">Live account data</span></div>
   <div class="stats">
     <div class="stat"><span class="muted small">Total Referrals</span><strong id="refCount">0</strong></div>
     <div class="stat"><span class="muted small">Paid Referrals</span><strong id="paidRefCount">0</strong></div>
     <div class="stat"><span class="muted small">Available Tasks</span><strong id="taskCount">0</strong></div>
     <div class="stat"><span class="muted small">Active Campaigns</span><strong id="campaignCount">0</strong></div>
   </div>
-
-    <h2 class="page-title">Your earning space</h2>
-    <div class="card ad-card home-earn-card"><div class="eyebrow">EARN CENTER</div><h3 style="font-size:20px;margin:9px 0 6px">Ready to earn?</h3><p class="muted small">Open your earning center to see available rewarded ads and verified tasks. Rewards appear only when confirmed by EarnWave.</p><button class="btn success full" type="button" onclick="navigate('tasks')">Watch Ads &amp; Earn <span aria-hidden="true">→</span></button></div>
-
-    
-    <div class="card"><div class="row"><h3>Recent Activity</h3><button class="btn smallbtn secondary" onclick="navigate('wallet')">View All</button></div><div id="homeHistory" class="muted small">Loading activity...</div></div>
-  </section>
-  <section id="tasks" class="section"><h2 class="page-title">Earn</h2><p class="muted small section-intro">Your EarnWave earning center. Complete available tasks and check rewarded-ad availability.</p><div class="card ad-card"><div class="eyebrow">REWARDED ADS</div><h3 style="margin:8px 0">Watch &amp; earn</h3><p class="muted small">Rewarded ads will appear here when an approved advertising provider is active. No ad reward is available unless the provider confirms completion.</p><span class="badge red">Currently unavailable</span></div><h3 style="margin:20px 2px 10px">EarnWave Tasks</h3><div id="taskList"><div class="empty">Loading tasks...</div></div><div class="card future-feature"><div class="eyebrow">COMING SOON</div><h3 style="margin:7px 0">Daily Check-in</h3><p class="muted small">A simple daily reward experience is planned. It is not active yet.</p><span class="badge">Coming soon</span></div></section>
+  <div class="card home-earn-card">
+    <div class="eyebrow">EARN CENTER</div><h3 style="font-size:20px;margin:9px 0 6px">Make your next move</h3>
+    <p class="muted small">See available rewarded ads and verified tasks. Rewards are added only after EarnWave confirms completion.</p>
+    <button class="btn success full" type="button" onclick="navigate('tasks')">Watch Ads &amp; Earn <span aria-hidden="true">→</span></button>
+  </div>
+  <div class="card"><div class="row"><h3>Recent Activity</h3><button class="btn smallbtn secondary" type="button" onclick="navigate('wallet')">View All</button></div><div id="homeHistory" class="muted small">Loading activity...</div></div>
+</section>
+  <section id="tasks" class="section">
+  <h2 class="page-title">Earn</h2><p class="section-intro">Your EarnWave earning center.</p>
+  <div class="card ad-card"><div class="eyebrow">REWARDED ADS</div><h3 style="margin:9px 0 6px;font-size:18px">Watch &amp; earn</h3><p class="muted small">Rewarded ads will appear here when an approved advertising provider is active. No reward is promised until a provider confirms completion.</p><span class="badge red">Currently unavailable</span></div>
+  <div class="row" style="margin:22px 2px 8px"><h3>EarnWave Tasks</h3><span class="muted tiny">Verified by EarnWave</span></div>
+  <div id="taskList"><div class="empty">Loading tasks...</div></div>
+  <div class="card future-feature"><div class="eyebrow">COMING SOON</div><h3 style="margin:8px 0 5px">Daily Check-in</h3><p class="muted small">A daily reward experience is planned. It is not active yet.</p><span class="badge">Not available yet</span></div>
+  <div class="card future-feature"><div class="eyebrow">COMING SOON</div><h3 style="margin:8px 0 5px">Platform Bonuses</h3><p class="muted small">New platform-managed earning opportunities will appear here after launch.</p><span class="badge">Not available yet</span></div>
+</section>
   <section id="campaigns" class="section">
-    <h2 class="page-title">Campaigns</h2><p class="muted small section-intro">Discover sponsored opportunities from public Telegram channels.</p>
-    <div class="card"><div class="row"><h3>Advertise with EarnWave</h3><span class="badge green">Advertisers</span></div><p class="muted small">Promote your public Telegram channel. Your campaign budget is reserved from your advertiser wallet and sent for admin review.</p>
-      <label>Campaign title</label><input id="campaignTitle" maxlength="120" placeholder="e.g. Join our community">
-      <label>Public Telegram channel link</label><input id="campaignLink" placeholder="https://t.me/yourchannel">
-      <label>Target members</label><input id="campaignTarget" type="number" min="1" max="100000" placeholder="e.g. 100">
-      <label>Reward per verified join (USDT)</label><input id="campaignReward" type="number" min="0.001" step="0.001" placeholder="e.g. 0.01">
+  <h2 class="page-title">Campaigns</h2><p class="section-intro">Discover sponsored opportunities from public Telegram channels.</p>
+  <div class="card"><div class="row"><div><div class="eyebrow">ADVERTISER SPACE</div><h3 style="margin:6px 0">Promote your channel</h3></div><span class="badge green">Advertisers</span></div><p class="muted small">Create a sponsored public Telegram channel campaign. Your budget is reserved from your advertiser wallet and submitted for admin review.</p>
+    <details class="faq"><summary>Create a campaign</summary>
+      <label for="campaignTitle">Campaign title</label><input id="campaignTitle" maxlength="120" placeholder="e.g. Join our channel">
+      <label for="campaignLink">Public Telegram channel link</label><input id="campaignLink" placeholder="https://t.me/yourchannel" autocomplete="url">
+      <label for="campaignTarget">Target members</label><input id="campaignTarget" type="number" min="1" max="100000" placeholder="e.g. 100">
+      <label for="campaignReward">Reward per verified join (USDT)</label><input id="campaignReward" type="number" min="0.001" step="0.001" placeholder="e.g. 0.01">
       <div class="muted tiny" id="campaignEstimate">Estimated budget: 0.00 USDT</div>
-      <button class="btn full" onclick="createCampaign()">Create Campaign</button>
-      <p class="muted tiny">You must make the EarnWave bot an administrator in the public channel. Minimum campaign budget: 1 USDT. Campaigns require admin approval.</p>
-    </div>
-    <label class="campaign-search-label" for="campaignSearch">Find a campaign</label><input id="campaignSearch" type="search" placeholder="Search campaign names..." oninput="filterCampaigns()"><div id="campaignList"><div class="empty">Loading campaigns...</div></div>
-    <div class="divider"></div><h3>My Advertiser Campaigns</h3><p class="muted small">Track your campaign review status, verified joins and remaining budget.</p>
-    <div id="myCampaignList"><div class="empty">Loading your campaigns...</div></div>
-  </section>
+      <button class="btn full" type="button" onclick="createCampaign()">Create Campaign</button>
+      <p class="muted tiny">The EarnWave bot must be an administrator of your public channel. Minimum campaign budget: 1 USDT. Campaigns require admin approval.</p>
+    </details>
+  </div>
+  <label class="campaign-search-label" for="campaignSearch">Find a campaign</label><input id="campaignSearch" type="search" placeholder="Search campaigns..." oninput="filterCampaigns()">
+  <div id="campaignList"><div class="empty">Loading campaigns...</div></div>
+  <div class="divider"></div><h3>My Advertiser Campaigns</h3><p class="muted small">Track review status, verified joins and remaining budget.</p>
+  <div id="myCampaignList"><div class="empty">Loading your campaigns...</div></div>
+</section>
   <section id="wallet" class="section">
-    <h2 class="page-title">My Wallet</h2>
-    <div class="card"><h3>Points Withdrawal</h3><div class="row"><span class="muted small">Your points</span><strong id="walletPoints">0</strong></div><label>Points to withdraw</label><input id="withdrawPoints" type="number" min="1" placeholder="Enter points"><label>Network</label><select id="withdrawNetwork"><option value="TRC20">USDT TRC20</option><option value="BEP20">USDT BEP20</option></select><label>USDT wallet address</label><input id="withdrawAddress" placeholder="Enter your wallet address"><button class="btn full" onclick="submitPointsWithdrawal()">Request Withdrawal</button><p class="muted small">Minimum withdrawal: <span id="withdrawMinText">5,000</span> points. Requests are processed manually by admin. EarnWave does not charge a withdrawal fee; blockchain network fees may apply.</p></div>
-    <div class="card"><h3>Advertiser Wallet</h3><div class="row"><span class="muted small">Available balance</span><strong id="advAvailable">0.00 USDT</strong></div><div class="row"><span class="muted small">Reserved balance</span><strong id="advReserved">0.00 USDT</strong></div></div>
-    <div class="card"><h3>Deposit USDT</h3><p class="muted small">Send USDT to a supported address, then submit the transaction hash.</p><label>TRC20 Deposit Address</label><div class="row"><div class="link small" id="trcAddress">Not available</div><button class="btn smallbtn secondary" onclick="copyText('trcAddress')">Copy</button></div><label>BEP20 Deposit Address</label><div class="row"><div class="link small" id="bepAddress">Not available</div><button class="btn smallbtn secondary" onclick="copyText('bepAddress')">Copy</button></div><label>Deposit amount (USDT)</label><input id="depositAmount" type="number" min="0.00000001" step="0.00000001" placeholder="Amount"><label>Network</label><select id="depositNetwork"><option value="TRC20">TRC20</option><option value="BEP20">BEP20</option></select><label>Transaction hash (TXID)</label><input id="depositTxid" placeholder="Paste transaction hash"><button class="btn full" onclick="submitDeposit()">Submit Deposit Proof</button></div>
-    <div class="card"><h3>Advertiser Withdrawal</h3><p class="muted small">Withdraw available advertiser funds to your USDT wallet.</p><label>Amount (USDT)</label><input id="advWithdrawAmount" type="number" min="0.00000001" step="0.00000001" placeholder="Amount"><label>Network</label><select id="advWithdrawNetwork"><option value="TRC20">TRC20</option><option value="BEP20">BEP20</option></select><label>Wallet address</label><input id="advWithdrawAddress" placeholder="USDT wallet address"><button class="btn full" onclick="submitAdvWithdrawal()">Request Advertiser Withdrawal</button><div class="muted small" id="advMinText"></div></div>
-    <div class="card"><h3>Transaction History</h3><div id="historyList"><div class="empty">Loading history...</div></div></div>
-  </section>
+  <h2 class="page-title">Wallet</h2><p class="section-intro">Manage your USDT deposits, points withdrawals and transactions.</p>
+  <div class="balance">
+    <div class="eyebrow">YOUR AVAILABLE POINTS</div><div class="amount" id="walletPoints">0</div><div class="small muted">Points · 1,000 Points = 1 USDT</div>
+    <div class="balance-grid"><div>USDT Equivalent<strong id="walletUsdt">$0.000</strong></div><div>Network<strong>TRC20 · BEP20</strong></div></div>
+  </div>
+  <div class="grid-actions"><button class="btn success" type="button" onclick="openSheet('depositSheet')">Deposit USDT</button><button class="btn" type="button" onclick="openSheet('withdrawSheet')">Withdraw Points</button></div>
+  <div class="card"><div class="eyebrow">ADVERTISER BALANCE</div><h3 style="margin:7px 0 12px">Campaign funds</h3><div class="row"><span class="muted small">Available</span><strong id="advAvailable">0.00 USDT</strong></div><div class="divider"></div><div class="row"><span class="muted small">Reserved</span><strong id="advReserved">0.00 USDT</strong></div><button class="btn secondary full" type="button" onclick="openSheet('advWithdrawSheet')">Withdraw advertiser funds</button></div>
+  <div class="card"><div class="row"><h3>Transaction History</h3><span class="badge">Latest activity</span></div><div id="historyList"><div class="empty">Loading history...</div></div></div>
+</section>
+  <section id="profile" class="section" data-theme="obsidian">
+  <h2 class="page-title">VIP Profile</h2>
+  <div class="profile-showcase"><div class="profile-orbit" aria-hidden="true"></div><div class="profile-avatar"><img id="vipAvatarImage" alt="Telegram profile photo" hidden><span id="vipAvatarInitial">E</span><span class="profile-crown">✦</span></div><div class="profile-identity"><span class="profile-kicker">EARNWAVE MEMBER</span><h3 id="vipHeroName">Your profile</h3><p id="vipHeroUsername">Telegram member</p></div><span class="profile-tier">MEMBER</span></div>
+  <div class="profile-tabs" role="tablist" aria-label="Profile settings"><button class="profile-tab active" id="profileTabCosmetics" type="button" role="tab" aria-selected="true" aria-controls="profilePaneCosmetics" onclick="showProfileTab('cosmetics')">Cosmetics</button><button class="profile-tab" id="profileTabStyle" type="button" role="tab" aria-selected="false" aria-controls="profilePaneStyle" onclick="showProfileTab('style')">Personal Style</button></div>
+  <div id="profilePaneCosmetics" class="profile-pane active" role="tabpanel" aria-labelledby="profileTabCosmetics">
+    <div class="row"><div><div class="eyebrow">THE COLLECTION</div><h3 style="margin:6px 0">Profile cosmetics</h3></div><span class="badge">Preview catalogue</span></div>
+    <p class="muted small">Build a profile identity that reflects your EarnWave journey. Cosmetics are visual only and never change earning rates or rewards.</p>
+    <div class="cosmetic-grid">
+      <div class="cosmetic-item"><div class="cosmetic-art">◉</div><h3>Obsidian Halo</h3><p>Classic avatar frame · Style preview</p></div>
+      <div class="cosmetic-item"><div class="cosmetic-art">✧</div><h3>Astral Filigree</h3><p>Violet emblem · Style preview</p></div>
+      <div class="cosmetic-item"><div class="cosmetic-art">♛</div><h3>Champagne Crown</h3><p>Gold name accent · Style preview</p></div>
+      <div class="cosmetic-item"><div class="cosmetic-art">◇</div><h3>Jade Monolith</h3><p>Emerald backdrop · Style preview</p></div>
+    </div>
+    <div class="card"><div class="eyebrow">VIP STORE</div><h3 style="margin:7px 0">A collection worth earning</h3><p class="muted small">The catalogue is a visual preview. Purchases and Telegram Stars checkout are not enabled yet.</p><button class="btn secondary full" type="button" disabled>Store coming soon</button></div>
+  </div>
+  <div id="profilePaneStyle" class="profile-pane" role="tabpanel" aria-labelledby="profileTabStyle">
+    <div class="card"><div class="eyebrow">PERSONAL STYLE</div><h3 style="margin:7px 0">Choose your profile theme</h3><p class="muted small">Your selected theme changes only your Profile screen and its navigation icon. The rest of EarnWave keeps the Obsidian design.</p>
+      <div class="profile-theme-grid">
+        <button type="button" class="profile-theme-choice selected" data-theme-choice="obsidian" aria-pressed="true" onclick="selectProfileTheme('obsidian',this)"><span class="theme-swatch obsidian-swatch"></span><strong>Obsidian</strong><small>Classic</small></button>
+        <button type="button" class="profile-theme-choice" data-theme-choice="imperial" aria-pressed="false" onclick="selectProfileTheme('imperial',this)"><span class="theme-swatch imperial-swatch"></span><strong>Imperial</strong><small>Violet</small></button>
+        <button type="button" class="profile-theme-choice" data-theme-choice="jade" aria-pressed="false" onclick="selectProfileTheme('jade',this)"><span class="theme-swatch jade-swatch"></span><strong>Jade</strong><small>Emerald</small></button>
+      </div>
+    </div>
+    <div class="card"><div class="eyebrow">ACCOUNT DETAILS</div><h3 style="margin:7px 0 12px">Your EarnWave identity</h3>
+      <div class="row"><span class="muted">Name</span><strong id="profileName">-</strong></div><div class="divider"></div>
+      <div class="row"><span class="muted">Username</span><strong id="profileUsername">-</strong></div><div class="divider"></div>
+      <div class="row"><span class="muted">Telegram ID</span><strong id="profileId">-</strong></div><div class="divider"></div>
+      <div class="row"><span class="muted">Language</span><strong id="profileLanguage">-</strong></div><div class="divider"></div>
+      <div class="row"><span class="muted">Account Type</span><strong id="profileRole">User</strong></div>
+      <div class="actions"><button id="profileAdminButton" class="btn secondary hidden" type="button" onclick="navigate('admin')">Admin Dashboard</button><button class="btn secondary" type="button" onclick="navigate('referral')">Invite Friends</button><button class="btn secondary" type="button" onclick="navigate('help')">Help &amp; FAQ</button></div>
+      <div class="actions"><button class="btn secondary smallbtn" type="button" onclick="window.open('/privacy.html','_blank')">Privacy</button><button class="btn secondary smallbtn" type="button" onclick="window.open('/terms.html','_blank')">Terms</button></div>
+    </div>
+    <div class="card"><div class="eyebrow">YOUR JOURNEY</div><h3 style="margin:7px 0">Levels &amp; achievements</h3><p class="muted small">Verified activity will power future levels, emblems and public profile achievements. Progress tracking will appear once those systems are implemented.</p><span class="badge">In development</span></div>
+  </div>
+</section>
+
   <section id="referral" class="section"><h2 class="page-title">Referral Program</h2><div class="card"><h3>Invite Friends 🎁</h3><p class="muted small">Share your referral link and earn rewards according to program rules.</p><div class="stat"><span class="muted small">Referral Bonus</span><strong id="refBonus">0 Points</strong></div><label>Your referral link</label><input id="refLink" readonly><button class="btn full" onclick="copyReferral()">Copy Referral Link</button><div class="divider"></div><div class="row"><span class="muted">Total referrals</span><strong id="refTotal">0</strong></div><div class="row"><span class="muted">Paid referrals</span><strong id="paidRefTotal">0</strong></div></div></section>
   <section id="help" class="section">
   <h2 class="page-title">Help & Support</h2>
