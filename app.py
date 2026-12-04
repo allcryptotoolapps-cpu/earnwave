@@ -502,7 +502,7 @@ async def api_points_history(request):
             uid
         )
     return json_response({"items":[
-        {"delta":int(r["delta"]),"reason":r["reason],
+        {"delta":int(r["delta"]),"reason":r["reason"],
          "reference_type":r["reference_type"],"created_at":r["created_at"].isoformat(),
          "balance_after":int(r["balance_after"])}
         for r in rows
