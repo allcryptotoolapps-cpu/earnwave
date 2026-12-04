@@ -268,14 +268,34 @@ async def api_tasks(request):
     return json_response({"tasks": [{"id":r["task_id"],"title":r["title"],"reward":r["reward"],"status":r["my_status"]} for r in rows]})
 
 
+_campaign_channel_type_cache = {}
+
+async def _campaign_is_public_channel(chat_id):
+    if chat_id in _campaign_channel_type_cache:
+        return _campaign_channel_type_cache[chat_id] == "channel"
+    try:
+        chat = await core.bot.get_chat(chat_id)
+        chat_type = chat.type
+        _campaign_channel_type_cache[chat_id] = chat_type
+        return chat_type == "channel"
+    except Exception:
+        return False
+
+
 async def api_campaigns(request):
     uid = request["tg_user"]["id"]
     async with core.db_pool.acquire() as c:
-        rows = await c.fetch("""SELECT c.campaign_id,c.title,c.channel_link,c.target_members,c.verified_joins,
+        rows = await c.fetch("""SELECT c.campaign_id,c.title,c.channel_link,c.chat_id,c.target_members,c.verified_joins,
           c.reward_per_join,c.is_test,j.status AS my_status FROM campaigns c
           LEFT JOIN campaign_joins j ON j.campaign_id=c.campaign_id AND j.user_id=$1
           WHERE c.status='active' AND c.is_test=FALSE AND c.verified_joins<c.target_members ORDER BY c.campaign_id DESC LIMIT 50""", uid)
-    return json_response({"campaigns":[{"id":r["campaign_id"],"title":r["title"],"link":r["channel_link"],"target":r["target_members"],"joined":r["verified_joins"],"reward":str(r["reward_per_join"]),"is_test":r["is_test"],"status":r["my_status"]} for r in rows]})
+    semaphore = asyncio.Semaphore(8)
+    async def check_channel(row):
+        async with semaphore:
+            return await _campaign_is_public_channel(row["chat_id"])
+    allowed = await asyncio.gather(*(check_channel(row) for row in rows))
+    campaigns = [{"id":r["campaign_id"],"title":r["title"],"link":r["channel_link"],"target":r["target_members"],"joined":r["verified_joins"],"reward":str(r["reward_per_join"]),"is_test":r["is_test"],"status":r["my_status"]} for r, is_channel in zip(rows, allowed) if is_channel]
+    return json_response({"campaigns":campaigns})
 
 
 async def api_submit_task(request):
@@ -420,9 +440,11 @@ async def api_my_campaigns(request):
 async def api_join_campaign(request):
     uid=request["tg_user"]["id"]; cid=path_integer(request, "cid")
     async with core.db_pool.acquire() as c:
-        camp=await c.fetchrow("SELECT campaign_id,title,channel_link,target_members,verified_joins FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
+        camp=await c.fetchrow("SELECT campaign_id,title,channel_link,chat_id,target_members,verified_joins FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
         if not camp: raise web.HTTPNotFound(text="Campaign not found")
         if camp["verified_joins"]>=camp["target_members"]: raise web.HTTPConflict(text="Campaign target reached")
+        if not await _campaign_is_public_channel(camp["chat_id"]):
+            raise web.HTTPForbidden(text="Only public Telegram channel campaigns are supported.")
         await c.execute("INSERT INTO campaign_joins(campaign_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",cid,uid)
         status=await c.fetchval("SELECT status FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
     return json_response({"ok":True,"status":status,"link":camp["channel_link"],"message":"Join the channel, then return and tap Verify."})
@@ -434,6 +456,8 @@ async def api_verify_campaign(request):
         camp=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
         join=await c.fetchrow("SELECT * FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
     if not camp or not join: raise web.HTTPNotFound(text="Campaign/join request not found")
+    if not await _campaign_is_public_channel(camp["chat_id"]):
+        raise web.HTTPForbidden(text="Only public Telegram channel campaigns are supported.")
     if join["status"]=="approved": return json_response({"ok":True,"message":"Already verified."})
     if join["status"]!="pending": raise web.HTTPConflict(text="Join request is not pending")
     try:
