@@ -520,6 +520,9 @@ async def create_withdrawal(message: Message):
         async with db_pool.acquire() as c:
             async with c.transaction():
                 user=await c.fetchrow("SELECT points FROM users WHERE user_id=$1 FOR UPDATE",uid)
+                pending=await c.fetchval("SELECT withdrawal_id FROM withdrawals WHERE user_id=$1 AND status IN ('pending','approved') LIMIT 1",uid)
+                if pending:
+                    await message.answer("You already have a withdrawal request being processed."); return
                 if not user or user["points"]<amount:
                     await message.answer("Insufficient points."); return
                 await c.execute("UPDATE users SET points=points-$1 WHERE user_id=$2",amount,uid)
