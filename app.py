@@ -499,6 +499,8 @@ async def api_withdraw(request):
     async with core.db_pool.acquire() as c:
         async with c.transaction():
             user=await c.fetchrow("SELECT points FROM users WHERE user_id=$1 FOR UPDATE",uid)
+            pending=await c.fetchval("SELECT withdrawal_id FROM withdrawals WHERE user_id=$1 AND status IN ('pending','approved') LIMIT 1",uid)
+            if pending: raise web.HTTPConflict(text="You already have a withdrawal request being processed.")
             if not user or user["points"]<amount: raise web.HTTPBadRequest(text="Insufficient points")
             await c.execute("UPDATE users SET points=points-$1 WHERE user_id=$2",amount,uid)
             wid=await c.fetchval("INSERT INTO withdrawals(user_id,amount,wallet) VALUES($1,$2,$3) RETURNING withdrawal_id",uid,amount,f"{network}|{wallet}")
