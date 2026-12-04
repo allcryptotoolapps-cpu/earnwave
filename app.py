@@ -492,6 +492,23 @@ async def api_history(request):
     return json_response({"items":items[:25]})
 
 
+async def api_points_history(request):
+    uid = request["tg_user"]["id"]
+    async with core.db_pool.acquire() as c:
+        rows = await c.fetch(
+            """SELECT delta,reason,reference_type,created_at,balance_after
+               FROM points_ledger WHERE user_id=$1
+               ORDER BY ledger_id DESC LIMIT 50""",
+            uid
+        )
+    return json_response({"items":[
+        {"delta":int(r["delta"]),"reason":r["reason],
+         "reference_type":r["reference_type"],"created_at":r["created_at"].isoformat(),
+         "balance_after":int(r["balance_after"])}
+        for r in rows
+    ]})
+
+
 async def api_withdraw(request):
     uid=request["tg_user"]["id"]; data=await body_json(request)
     try: amount=int(data.get("points")); network=str(data.get("network","")).upper(); wallet=str(data.get("wallet","")).strip()
@@ -769,6 +786,7 @@ async def create_web_app():
     app.router.add_post("/api/campaigns/{cid}/verify", api_verify_campaign)
     app.router.add_get("/api/wallet", api_wallet)
     app.router.add_get("/api/history", api_history)
+    app.router.add_get("/api/points/history", api_points_history)
     app.router.add_post("/api/withdraw", api_withdraw)
     app.router.add_post("/api/advwithdraw", api_advwithdraw)
     app.router.add_post("/api/deposit-proof", api_deposit_proof)
