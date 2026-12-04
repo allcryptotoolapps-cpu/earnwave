@@ -316,6 +316,7 @@ async function watchRewardedAd(){
   if(typeof window.show_12401546!=="function")return toast("Ad is not ready. Please try again later.",true);
 
   const button=document.getElementById("watchAdButton");
+  if(!button)return toast("Rewarded ads are currently unavailable.",true);
   const beforePoints=Number(me?.points||0);
   adBusy=true;
   button.disabled=true;
@@ -366,6 +367,7 @@ async function watchAdsunRewardedAd(){
   }
 
   const button=document.getElementById("watchAdsunButton");
+  if(!button)return toast("Rewarded ads are currently unavailable.",true);
   const beforePoints=Number(me?.points||0);
 
   adBusy=true;
@@ -469,7 +471,7 @@ async function startApp(){
     const emptyMsg='<div class="empty">Open from Telegram to load live data.</div>';
     const ids=["homeHistory","taskList","campaignList","myCampaignList","historyList","adminList"];
     ids.forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=emptyMsg;});
-    const profileMap={profileName:"—",profileUsername:"—",profileId:"—",profileLanguage:"—",profileRole:"User",profileDisplayName:"Preview Member",vipHeroName:"Preview Member",vipHeroUsername:"Telegram preview",vipAvatarInitial:"E"};
+    const profileMap={profileName:"—",profileUsername:"—",profileId:"—",profileLanguage:"—",profileRole:"User",vipHeroName:"Preview Member",vipHeroUsername:"Telegram preview",vipAvatarInitial:"E"};
     Object.entries(profileMap).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=v;});
     const refBonus=document.getElementById("refBonus");if(refBonus)refBonus.textContent="0 Points";
     const refLink=document.getElementById("refLink");if(refLink)refLink.value="";
