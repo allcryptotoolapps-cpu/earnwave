@@ -323,6 +323,121 @@ body{background:radial-gradient(ellipse at 50% -22%,#202b40 0,transparent 48%),#
 html,body{background:#000000!important}
 body{background:#000000!important}
 
+
+/* High-contrast color pass only: preserve pure-black canvas, geometry, layout and behavior */
+:root{
+ --text:#FFFFFF;--muted:#C2CDDF;--line:#59677F;
+ --ew-accent:#8FB5FF;--ew-accent-bright:#C4D8FF;--ew-accent-deep:#294D88;
+ --ew-surface:#171D29;--ew-surface-raised:#242F43;--ew-border:#52627D;
+}
+html,body{background:#000!important;color:#fff}
+body{color:#fff}
+.brand-word,.section-overline,.eyebrow{color:#F0D79D}
+.connection-pill{background:#172944;border-color:#648BCB;color:#D8E7FF}
+.home-avatar{background:linear-gradient(145deg,#385B91,#172A49);border-color:#A7C8FF;color:#FFE2A6}
+.home-balance-panel,.home-balance{background:linear-gradient(125deg,#244A82 0%,#172E54 48%,#111A2A 100%);border:1px solid #8FB8FF;box-shadow:0 18px 42px #000,inset 0 1px 0 #FFFFFF55,inset 0 -22px 45px #07152D}
+.balance-topline,.wallet-total-head{color:#FFE3A8}
+.live-indicator{background:#123D2C;border-color:#4BCB91;color:#B9FFDC}
+.balance-bottom{border-top-color:#FFFFFF55}
+.balance-bottom small,.wallet-value small,.advertiser-funds small{color:#E0E8F5}
+.action-primary,.btn{background:linear-gradient(135deg,#BBD3FF 0%,#6F9FF5 48%,#4776D0 100%);border:1px solid #D9E6FF;color:#07152B;box-shadow:0 6px 18px #4776D055,inset 0 1px 0 #FFFFFFB0}
+.action-quiet,.btn.secondary{background:linear-gradient(145deg,#303D55,#1B2638);border:1px solid #7185A6;color:#FFFFFF}
+.action-quiet:hover,.btn.secondary:hover{background:#3C5275}
+.activity-tile,.card,.stat,.cosmetic-item,.style-preview-card,.account-details{background:linear-gradient(145deg,#252F41 0%,#151B27 100%);border:1px solid #596B88;box-shadow:0 12px 28px #000,inset 0 1px 0 #FFFFFF16}
+.activity-tile span{color:#FFFFFF}
+.activity-tile small,.collection-count{color:#C6D2E4}
+.tile-violet,.tile-blue,.tile-green{border-top:2px solid #8FB5FF}
+.tile-gold{border-top:2px solid #F0D18C}
+.home-feature{border:1px solid #8FB5FF;background:linear-gradient(115deg,#294D80,#172A48 72%,#182233);box-shadow:inset 0 1px 0 #FFFFFF20,0 12px 28px #000}
+.home-feature p{color:#E0E9F8}
+.feature-symbol{color:#D6E5FF;text-shadow:0 2px 14px #8FB5FF55}
+.activity-feed{background:linear-gradient(145deg,#202B3C,#101722);border:1px solid #52627B}
+.page-intro{border-bottom-color:#52627B}
+.earn-intro,.campaign-intro,.wallet-intro{background:linear-gradient(120deg,#203D68,#111D31 82%);border:1px solid #658BC5}
+.intro-art,.campaign-intro .intro-art{border:1px solid #B2CEFF;background:linear-gradient(145deg,#5079B7,#203D68);color:#FFFFFF;box-shadow:0 0 0 1px #8FB5FF55}
+.earn-status-panel{border:1px solid #55C995;background:linear-gradient(140deg,#174B37,#102A24 85%);box-shadow:0 14px 30px #000,inset 0 1px 0 #FFFFFF20}
+.earn-status-panel p{color:#E1F8EC}
+.status-chip{border-color:#7185A6;color:#E5EDFA;background:#26354C}
+.status-chip.unavailable{color:#FFD9DE;border-color:#E17C8A;background:#54232E}
+.provider-track i{background:#285A45}
+.provider-track i:first-child{background:#55D49B}
+.earn-status-panel>small{color:#C0EBD5}
+.future-list,.future-row{border-color:#52627B}
+.future-row>b{background:#293C5A;color:#D9E7FF}
+.future-row small{color:#C2CDDF}
+.advertiser-feature{border:1px solid #83B7FF;background:linear-gradient(145deg,#234B78,#14283F 82%);box-shadow:0 14px 32px #000,inset 0 1px 0 #FFFFFF20}
+.advertiser-feature .section-overline{color:#D5E6FF}
+.advertiser-feature p{color:#E1ECFA}
+.campaign-create{border-top-color:#718DB8}
+.campaign-create summary b{color:#D4E4FF}
+.campaign-create label,.section label,label{color:#E3EAF5}
+.campaign-create input,.section input,.section textarea,.section select,.input{border:1px solid #61728D;background:#080D16;color:#FFFFFF}
+.campaign-create input:focus,.section input:focus,.section textarea:focus,.section select:focus{border-color:#A9C9FF;box-shadow:0 0 0 3px #6F9FF555}
+.estimate-line{color:#C8DDFF}
+.form-note{color:#C2CDDF}
+.wallet-total{border:1px solid #8CB9F5;background:linear-gradient(125deg,#254C7A,#152D4B 70%,#101A2A);box-shadow:0 16px 36px #000,inset 0 1px 0 #FFFFFF2A}
+.wallet-total-head,.wallet-points-label{color:#E2EDFF}
+.wallet-action{border:1px solid #596D8C;background:linear-gradient(145deg,#26364D,#151F2E)}
+.wallet-action>span{background:#3B5880;color:#EAF2FF}
+.wallet-action small{color:#CBD8EA}
+.deposit-action,.withdraw-action{border-top:2px solid #8FB5FF}
+.wallet-disclosure{border:1px solid #526985;background:#182638}
+.wallet-disclosure>span{color:#D5E6FF}
+.wallet-disclosure p{color:#D4DEEC}
+.advertiser-balance{border:1px solid #596B88;background:#171F2D}
+.vip-intro .section-overline,.vip-card-top,.vip-card-bottom,.vip-member-mark,.profile-kicker,.vip-store-panel .section-overline{color:#FFE0A0}
+.vip-star{border:1px solid #E7C77C;color:#FFE8B9;background:radial-gradient(circle,#E6BD5C45,transparent 72%)}
+.vip-identity-card,.vip-cover{border:1px solid #D2B36D;background:linear-gradient(125deg,#4B402D,#1C2029 58%,#3A3021);box-shadow:0 18px 40px #000,inset 0 1px 0 #FFF4D355,inset 0 -22px 40px #0008}
+.profile-avatar,.vip-avatar{border:2px solid #FFE0A0;background:linear-gradient(145deg,#E6C77E,#85652F);color:#17130B;box-shadow:0 0 0 5px #E6C77E35}
+.profile-identity p{color:#E0D7C6}
+.profile-tier{border:1px solid #E5C67F;color:#FFE7B5;background:#5A4524}
+.profile-tabs{border:1px solid #59677F;background:#111722}
+.profile-tab{color:#C8D2E1}
+.profile-tab.active{background:linear-gradient(135deg,#3C5680,#263C60);color:#FFFFFF;box-shadow:inset 0 1px 0 #FFFFFF30}
+.vip-catalog-intro p,.cosmetic-item p{color:#C6D2E4}
+.cosmetic-meta{color:#D2DCEC}
+.cosmetic-item{border:1px solid #596B88;background:linear-gradient(155deg,#283448,#141B27)}
+.cosmetic-art{border:1px solid #849ABD;background:radial-gradient(circle at 50% 42%,#91B5EC,#3C5277 66%,#17253A);color:#FFF0C8}
+.cosmetic-art:before{border-color:#FFFFFF66}
+.cosmetic-obsidian .cosmetic-art{background:radial-gradient(circle,#C0C9D7,#3B4B60 70%);color:#FFFFFF}
+.cosmetic-astral .cosmetic-art{background:radial-gradient(circle,#9AA9ED,#35436F 70%);color:#FFFFFF}
+.cosmetic-champagne .cosmetic-art{background:radial-gradient(circle,#E0B967,#57401F 70%);color:#FFF3D1}
+.cosmetic-jade .cosmetic-art{background:radial-gradient(circle,#65C99A,#174B37 70%);color:#E1FFEF}
+.vip-store-panel{border:1px solid #D1AE61;background:linear-gradient(130deg,#514126,#1E2530 78%);box-shadow:0 14px 32px #000,inset 0 1px 0 #FFF3D333}
+.vip-store-panel>p{color:#F0E5CE}
+.store-perk-list span{color:#FFF2D4}
+.store-cta{border:1px solid #E5C77D;background:#E5C77D18;color:#FFE8B5}
+.profile-theme-choice{border:1px solid #586A85;background:#101824}
+.profile-theme-choice.selected{border:1px solid #A9C9FF;background:#29466F}
+.account-row{border-bottom-color:#52627B}
+.account-row span{color:#C6D2E4}
+#profile[data-theme="imperial"] .vip-identity-card{background:linear-gradient(125deg,#51416C,#202333 64%,#483451);border-color:#C0A5EE}
+#profile[data-theme="jade"] .vip-identity-card{background:linear-gradient(125deg,#1D644A,#18272A 64%,#286A4C);border-color:#7BE0B2}
+.bottom-nav{border-top:1px solid #53627A;background:rgba(5,7,11,.99);box-shadow:0 -12px 32px #000,inset 0 1px 0 #FFFFFF12}
+.nav-btn{color:#B1BED2}
+.nav-btn.active{color:#FFFFFF}
+.nav-btn.active span:first-child{background:#29466F;color:#E3EEFF}
+.nav-btn[data-page="profile"]{color:#F0D18C}
+.nav-btn[data-page="profile"].active span:first-child{background:#594523;color:#FFE6AE}
+.badge{border:1px solid #64748D;background:#263247;color:#F0F4FA}
+.badge.green{color:#C9FFE1;border-color:#55C995;background:#174B37}
+.badge.red{color:#FFE0E4;border-color:#E17C8A;background:#54232E}
+.badge.yellow{color:#FFE9B8;border-color:#D8B35D;background:#51401F}
+.btn.success{background:linear-gradient(135deg,#65D5A0,#26875E);border-color:#A0F0C7;color:#041B11}
+.btn.danger{background:linear-gradient(135deg,#E88996,#A83E50);border-color:#FFC0C8;color:#26070C}
+.progress{background:#34445D}
+.progress span{background:linear-gradient(90deg,#5E91EC,#C1D8FF)}
+.link,.text-action,.feature-link{color:#BFD6FF}
+.divider,.faq{border-color:#52627B}
+.sheet-overlay{background:#000000E8}
+.sheet{border:1px solid #647A9A;background:linear-gradient(155deg,#293B55,#111C2B);box-shadow:0 -20px 60px #000,inset 0 1px 0 #FFFFFF20}
+.sheet-handle{background:#AAB8CC}
+.sheet-close{background:#405775;color:#FFFFFF}
+.sheet-note{border:1px solid #647A9A;background:#263A54;color:#F0F5FF}
+.address-row{border:1px solid #647A9A;background:#080E18}
+.toast{border:1px solid #7388A7;background:#26364D;color:#FFFFFF}
+.toast.error{background:#702B39;border-color:#F08B9B}
+
 </style>
 </head>
 <body data-page="home">
