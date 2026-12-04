@@ -8,7 +8,7 @@ RESTORE = (ROOT / "restore_backup.py").read_text(encoding="utf-8")
 
 class RestoreBackupContractTests(unittest.TestCase):
     def test_restore_requires_explicit_force_and_confirmation(self):
-        self.assertIn('parser.add_argument("--force"', RESTORE)
+        self.assertIn('"--force", action="store_true"', RESTORE)
         self.assertIn('if not args.force:', RESTORE)
         self.assertIn('confirmation != "RESTORE"', RESTORE)
 
