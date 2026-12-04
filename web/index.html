@@ -524,15 +524,144 @@ label{color:#c5c7cd}
  .card,.stat,.cosmetic-item,.btn,.nav-btn{transition:none!important}
 }
 
+
+
+/* EarnWave premium product redesign — shared system, distinct screen compositions */
+:root{color-scheme:dark;--bg:#0b0d12;--surface:#151922;--surface2:#1b202a;--surface3:#242b37;--line:#303846;--text:#f4f3ef;--muted:#a6acb8;--gold:#c9b47f;--violet:#9588c5;--green:#83c5a5;--blue:#8eafc5;--teal:#82bdb8}
+html,body{background:var(--bg);color:var(--text)}
+body{background:radial-gradient(ellipse at 50% -30%,#292638 0,transparent 52%),linear-gradient(180deg,#10131a,#0b0d12 72%);letter-spacing:-.018em}
+body:before{display:none!important}
+header{padding:calc(15px + env(safe-area-inset-top)) 22px 10px}
+.brand{font-size:10px;letter-spacing:3px;color:#d5c59e;text-shadow:none}
+.brand:before{width:20px;height:20px;border-radius:7px;background:linear-gradient(145deg,#e6d6ad,#a88f5c);box-shadow:0 2px 9px #c9b47f22}
+.header-row{margin-top:17px;align-items:center}
+#greeting{font-size:27px;font-weight:730;letter-spacing:-1.15px}
+.header-row .muted{font-size:13px}
+#connection{font-size:10px;padding:7px 11px;background:#252832;border-color:#414958;color:#c9c3db}
+main{padding:0 19px 14px}
+h1,h2,h3{color:#f4f3ef}
+h1{font-size:27px;font-weight:730;letter-spacing:-1.1px}
+h2{font-size:24px;font-weight:730;letter-spacing:-.9px}
+h3{font-size:16px;font-weight:690;letter-spacing:-.35px}
+p{line-height:1.55}
+.muted,.section-intro{color:#a6acb8}
+.eyebrow,.screen-kicker{font-size:9px;letter-spacing:2px;font-weight:760;color:#c6b991}
+.screen-heading{position:relative;margin:13px 1px 20px;padding:2px 0 0}
+.screen-heading h2{margin:8px 0 4px;font-size:29px;line-height:1.12;letter-spacing:-1.15px}
+.screen-heading p{margin:0;color:#a6acb8;font-size:13px;max-width:34em}
+.screen-heading:before{content:"";position:absolute;left:-19px;top:0;width:3px;height:100%;min-height:42px;border-radius:4px;background:var(--screen-accent);opacity:.95}
+#home{--screen-accent:var(--gold)}
+#tasks{--screen-accent:var(--green)}
+#campaigns{--screen-accent:var(--blue)}
+#wallet{--screen-accent:var(--teal)}
+#profile{--screen-accent:var(--gold)}
+#home .screen-heading{display:none}
+body[data-page="home"] .header-row{display:flex}
+body:not([data-page="home"]) .header-row{display:none}
+body[data-page="home"] header{padding-bottom:13px}
+#tasks>.page-title,#campaigns>.page-title,#wallet>.page-title,#profile>.page-title{display:none}
+.card,.stat,.cosmetic-item{position:relative;border:1px solid rgba(173,183,199,.13);background:linear-gradient(145deg,#1c222c,#151922 78%);box-shadow:0 8px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.035);backdrop-filter:blur(14px) saturate(1.05)}
+.card{border-radius:19px;padding:17px;margin:12px 0}
+.stat{border-radius:17px;padding:15px}
+.stat strong{font-size:21px;font-weight:730;letter-spacing:-.6px}
+.card:before,.card:after,.stat:before,.stat:after{display:none!important}
+.balance{border-radius:24px;padding:23px 21px;border:1px solid rgba(201,180,127,.28);background:radial-gradient(circle at 100% 0,rgba(201,180,127,.13),transparent 37%),linear-gradient(135deg,#272a30,#1b2028 58%,#24231f);box-shadow:0 14px 34px #0004,inset 0 1px 0 #ffffff0c;animation:none!important}
+.balance:after{border-color:#c9b47f20;box-shadow:0 0 0 24px #c9b47f07,0 0 0 48px #c9b47f04}
+.balance .amount{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Rounded","SF Pro Display",sans-serif;font-size:clamp(32px,8vw,39px);font-weight:760;letter-spacing:-1.7px;text-shadow:none}
+.balance .eyebrow{color:#d7c69f}
+.balance-grid{gap:12px}
+.balance-grid div{font-size:11px;color:#b9bec8}
+.balance-grid strong{font-size:16px;font-weight:700}
+.btn{min-height:45px;padding:11px 16px;border-radius:13px;background:linear-gradient(180deg,#8980ae,#716890);border:1px solid #a69acb55;color:#fff;font-size:13px;font-weight:700;box-shadow:0 5px 13px #5b507522,inset 0 1px 0 #ffffff24;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+.btn:before{display:none!important}
+.btn.secondary{background:linear-gradient(180deg,#292f3a,#202630);border:1px solid #3b4553;color:#e8e8e5;box-shadow:inset 0 1px 0 #ffffff08}
+.btn.success{background:linear-gradient(180deg,#397963,#2d634f);border:1px solid #63977d;color:#f5fff9;box-shadow:0 5px 14px #244f3c33,inset 0 1px 0 #ffffff22}
+.btn.danger{background:#713f49;border-color:#8b5962}
+.btn:active{transform:scale(.975)}
+.badge{background:#292b35;border-color:#454958;color:#d4cce6;box-shadow:none;font-size:10px}
+.badge.green{background:#20342c;border-color:#3e6251;color:#a9d8bd}
+.badge.red{background:#39282d;border-color:#69434b;color:#e6b8c0}
+.badge.yellow{background:#383225;border-color:#62543a;color:#dfc995}
+input,textarea,select{background:#151a22;border:1px solid #343d4b;border-radius:13px;color:#f4f3ef}
+input:focus,textarea:focus,select:focus{border-color:#9387bd;box-shadow:0 0 0 3px #9387bd20}
+label{color:#c2c5cd}
+.home-earn-card{background:linear-gradient(130deg,#29283a,#1b2029 65%,#1d2c2a);border-color:#71658f66;padding:20px}
+.home-earn-card .eyebrow{color:#c8bce3}
+.home-earn-card h3{font-size:19px!important}
+.home-earn-card p{font-size:12px}
+#tasks .ad-card{padding:21px;background:linear-gradient(135deg,#20372f,#1b2927 58%,#1b2229);border-color:#4d7967}
+#tasks .ad-card .eyebrow{color:#a7d4bb}
+#tasks .ad-card h3{font-size:21px!important;margin-top:13px!important}
+#tasks .ad-card p{font-size:13px;max-width:38em}
+#tasks .future-feature{background:linear-gradient(145deg,#1b2825,#171c23);border-style:dashed;border-color:#3d554b}
+#tasks #taskList>.card{border-left:3px solid #75b89a}
+#campaigns .screen-heading{margin-bottom:21px}
+#campaigns>.card:first-of-type{padding:21px;background:linear-gradient(135deg,#263440,#1c2731 65%,#1a2029);border-color:#4b6878}
+#campaigns>.card:first-of-type .eyebrow{color:#b0cbd8}
+#campaigns>.card:first-of-type h3{font-size:20px}
+#campaigns .faq{border-color:#3a4551}
+#campaigns .campaign-search-label{color:#b9cbd5}
+#campaignSearch{height:51px;font-size:14px;padding-left:16px}
+#campaignList>.campaign-result{border-left:3px solid #80aabd;background:linear-gradient(145deg,#222e38,#171e27)}
+#wallet .screen-heading{margin-bottom:19px}
+#wallet .balance{background:radial-gradient(circle at 100% 0,rgba(130,189,184,.16),transparent 38%),linear-gradient(135deg,#20383a,#1c2b30 62%,#1c242a);border-color:#679a95}
+#wallet .grid-actions .btn.success{background:linear-gradient(180deg,#397d72,#2d665f);border-color:#5a9a8e}
+#wallet .grid-actions .btn:not(.success){background:linear-gradient(180deg,#77709c,#5e597e);border-color:#8d86b0}
+#wallet .card:first-of-type{border-top:2px solid #75aaa5}
+#wallet #historyList>.card{background:linear-gradient(145deg,#222d32,#171e24)}
+#profile .screen-heading{margin-bottom:17px}
+#profile .profile-showcase{min-height:150px;border-radius:23px;padding:22px 19px;background:radial-gradient(circle at 100% 0,rgba(201,180,127,.15),transparent 40%),linear-gradient(125deg,#302d28,#20232a 67%,#29251f);border-color:#a38d5c88;box-shadow:0 13px 30px #0004,inset 0 1px 0 #ffffff10}
+#profile .profile-avatar{width:72px;height:72px;flex-basis:72px;border-color:#c9b47f;box-shadow:0 0 0 5px #c9b47f12}
+#profile .profile-kicker{color:#d6c59e}
+#profile .profile-identity h3{font-size:21px}
+#profile .profile-tier{border-color:#9c8759;color:#d4c398}
+#profile .profile-tabs{padding:4px;background:#171b23;border-color:#3a414d;border-radius:15px}
+#profile .profile-tab{min-height:43px;border-radius:11px}
+#profile .profile-tab.active{background:linear-gradient(180deg,#393449,#2c2939);color:#eee7ff;box-shadow:inset 0 1px 0 #ffffff12}
+#profile .cosmetic-item{padding:13px}
+#profile .cosmetic-art{height:86px;border-radius:12px;background:radial-gradient(circle at 50% 35%,#65558d,#292638 72%);border-color:#8175a855}
+#profile .cosmetic-item:nth-child(3) .cosmetic-art{background:radial-gradient(circle at 50% 35%,#79633a,#29251f 72%)}
+#profile .cosmetic-item:nth-child(4) .cosmetic-art{background:radial-gradient(circle at 50% 35%,#356a55,#1d2a25 72%)}
+#profile[data-theme="imperial"] .profile-showcase{background:linear-gradient(125deg,#302b3e,#20232a 68%,#352c45)}
+#profile[data-theme="jade"] .profile-showcase{background:linear-gradient(125deg,#243a32,#202a29 68%,#1d3730)}
+.bottom-nav{padding:8px 5px calc(9px + env(safe-area-inset-bottom));background:rgba(17,20,27,.94);border-top:1px solid #343b47;box-shadow:0 -9px 28px #0005;backdrop-filter:blur(24px) saturate(1.12)}
+.nav-btn{color:#858d9b;font-weight:650;gap:5px;transition:color .2s ease,transform .2s ease}
+.nav-btn span:first-child{width:32px;height:29px;border-radius:10px;font-size:20px}
+.nav-btn span:last-child{font-size:10px}
+.nav-btn.active{color:#e4def3}
+.nav-btn.active span:first-child{background:#302d3d;color:#d6c9ef;box-shadow:inset 0 1px 0 #ffffff12}
+.nav-btn[data-page="profile"]{color:#c8b681}
+.nav-btn[data-page="profile"].active span:first-child{background:#373126;color:#e1d0a1}
+.sheet-overlay{background:#05070bcc;backdrop-filter:blur(10px)}
+.sheet{background:linear-gradient(155deg,#282e38,#191e26 72%);border:1px solid #444d5a;border-radius:25px 25px 18px 18px;box-shadow:0 -18px 55px #0009;backdrop-filter:blur(24px) saturate(1.08)}
+.sheet-handle{background:#59616d}
+.sheet-close{background:#343c47;color:#f4f3ef}
+.sheet-note{background:#242b35;border-color:#414b58;color:#c5cad3}
+.address-row{background:#151a22;border-color:#37404d}
+.progress{background:#303846}.progress span{background:linear-gradient(90deg,#9487bd,#b4a8d3)}
+.link{color:#b8acd9}
+.toast{background:#252c36;border-color:#46515e;box-shadow:0 10px 28px #0008}
+.section.active{animation:ew-ios-page .28s cubic-bezier(.2,.75,.25,1) both}
+.section.active .screen-heading{animation:ew-ios-heading .34s cubic-bezier(.2,.75,.25,1) both}
+.section.active .card,.section.active .stat{animation:ew-ios-card .32s cubic-bezier(.2,.75,.25,1) both}
+.section.active .card:nth-of-type(2){animation-delay:.035s}.section.active .card:nth-of-type(3){animation-delay:.07s}
+@keyframes ew-ios-page{from{opacity:.75;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ew-ios-heading{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ew-ios-card{from{opacity:.85;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(hover:hover){.card:hover,.stat:hover,.cosmetic-item:hover{border-color:#596373;box-shadow:0 12px 27px #0005,inset 0 1px 0 #ffffff0b;transform:translateY(-1px)}.btn:not(:disabled):hover{filter:brightness(1.06)}}
+@media(max-width:380px){.screen-heading h2{font-size:26px}.balance{padding:20px 17px}.profile-showcase{gap:12px}}
+@media(prefers-reduced-motion:reduce){.section.active,.section.active .screen-heading,.section.active .card,.section.active .stat{animation:none!important}.card,.stat,.cosmetic-item,.btn,.nav-btn{transition:none!important}}
+
 </style>
 </head>
-<body>
+<body data-page="home">
 <header>
   <div class="brand">EARNWAVE</div>
   <div class="header-row"><div><h1 id="greeting">Welcome!</h1><div class="muted small">Your rewards, all in one place</div></div><span class="badge" id="connection">Connecting...</span></div>
 </header>
 <main>
 <section id="home" class="section active">
+  <div class="screen-heading home-heading"><span class="screen-kicker">YOUR OVERVIEW</span><h2>Today at a glance</h2><p>Balance, activity and your next opportunity.</p></div>
   <div class="balance">
     <div class="eyebrow">YOUR POINTS BALANCE</div>
     <div class="amount" id="balance">0 Points</div>
@@ -555,6 +684,7 @@ label{color:#c5c7cd}
   <div class="card"><div class="row"><h3>Recent Activity</h3><button class="btn smallbtn secondary" type="button" onclick="navigate('wallet')">View All</button></div><div id="homeHistory" class="muted small">Loading activity...</div></div>
 </section>
   <section id="tasks" class="section">
+  <div class="screen-heading earn-heading"><span class="screen-kicker">EARN CENTER</span><h2>Make progress</h2><p>Verified ways to earn on EarnWave.</p></div>
   <h2 class="page-title">Earn</h2><p class="section-intro">Your EarnWave earning center.</p>
   <div class="card ad-card"><div class="eyebrow">REWARDED ADS</div><h3 style="margin:9px 0 6px;font-size:18px">Watch &amp; earn</h3><p class="muted small">Rewarded ads will appear here when an approved advertising provider is active. No reward is promised until a provider confirms completion.</p><span class="badge red">Currently unavailable</span></div>
   <div class="row" style="margin:22px 2px 8px"><h3>EarnWave Tasks</h3><span class="muted tiny">Verified by EarnWave</span></div>
@@ -563,6 +693,7 @@ label{color:#c5c7cd}
   <div class="card future-feature"><div class="eyebrow">COMING SOON</div><h3 style="margin:8px 0 5px">Platform Bonuses</h3><p class="muted small">New platform-managed earning opportunities will appear here after launch.</p><span class="badge">Not available yet</span></div>
 </section>
   <section id="campaigns" class="section">
+  <div class="screen-heading campaigns-heading"><span class="screen-kicker">DISCOVER</span><h2>Find your next campaign</h2><p>Explore sponsored opportunities from public Telegram channels.</p></div>
   <h2 class="page-title">Campaigns</h2><p class="section-intro">Discover sponsored opportunities from public Telegram channels.</p>
   <div class="card"><div class="row"><div><div class="eyebrow">ADVERTISER SPACE</div><h3 style="margin:6px 0">Promote your channel</h3></div><span class="badge green">Advertisers</span></div><p class="muted small">Create a sponsored public Telegram channel campaign. Your budget is reserved from your advertiser wallet and submitted for admin review.</p>
     <details class="faq"><summary>Create a campaign</summary>
@@ -581,6 +712,7 @@ label{color:#c5c7cd}
   <div id="myCampaignList"><div class="empty">Loading your campaigns...</div></div>
 </section>
   <section id="wallet" class="section">
+  <div class="screen-heading wallet-heading"><span class="screen-kicker">YOUR FINANCES</span><h2>Wallet</h2><p>Manage your USDT and account activity.</p></div>
   <h2 class="page-title">Wallet</h2><p class="section-intro">Manage your USDT deposits, points withdrawals and transactions.</p>
   <div class="balance">
     <div class="eyebrow">YOUR AVAILABLE POINTS</div><div class="amount" id="walletPoints">0</div><div class="small muted">Points · 1,000 Points = 1 USDT</div>
@@ -591,6 +723,7 @@ label{color:#c5c7cd}
   <div class="card"><div class="row"><h3>Transaction History</h3><span class="badge">Latest activity</span></div><div id="historyList"><div class="empty">Loading history...</div></div></div>
 </section>
   <section id="profile" class="section" data-theme="obsidian">
+  <div class="screen-heading profile-heading"><span class="screen-kicker">YOUR IDENTITY</span><h2>VIP Profile</h2><p>Your EarnWave presence, styled your way.</p></div>
   <h2 class="page-title">VIP Profile</h2>
   <div class="profile-showcase"><div class="profile-orbit" aria-hidden="true"></div><div class="profile-avatar"><img id="vipAvatarImage" alt="Telegram profile photo" hidden><span id="vipAvatarInitial">E</span><span class="profile-crown">✦</span></div><div class="profile-identity"><span class="profile-kicker">EARNWAVE MEMBER</span><h3 id="vipHeroName">Your profile</h3><p id="vipHeroUsername">Telegram member</p></div><span class="profile-tier">MEMBER</span></div>
   <div class="profile-tabs" role="tablist" aria-label="Profile settings"><button class="profile-tab active" id="profileTabCosmetics" type="button" role="tab" aria-selected="true" aria-controls="profilePaneCosmetics" onclick="showProfileTab('cosmetics')">Cosmetics</button><button class="profile-tab" id="profileTabStyle" type="button" role="tab" aria-selected="false" aria-controls="profilePaneStyle" onclick="showProfileTab('style')">Personal Style</button></div>
@@ -696,7 +829,7 @@ function closeCampaignDetails(){closeSheet("campaignDetailSheet")}
 async function runCampaignPrimaryAction(){if(!selectedCampaign)return;const c=selectedCampaign;if(c.status==="approved")return;if(c.status==="pending")return verifyCampaign(c.id);try{const d=await joinCampaign(c.id);c.status=d.status||"pending";const button=document.getElementById("campaignPrimaryAction");button.disabled=c.status==="approved";button.textContent=c.status==="approved"?"Membership Verified":"Verify Membership";if(d.link){if(tg?.openLink)tg.openLink(d.link);else window.open(d.link,"_blank")}toast(d.message||"Join the channel, then return to verify.");}catch(e){toast(e.message,true)}}
 document.addEventListener("keydown",event=>{const active=document.querySelector(".sheet-overlay:not(.hidden)");if(!active)return;if(event.key==="Escape"){closeSheet(active.id);return}if(event.key==="Tab"){const items=[...active.querySelectorAll("button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex=\"-1\"])")].filter(x=>x.offsetParent!==null);if(!items.length)return;const first=items[0],last=items[items.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}}});
 
-function navigate(page){document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===(page==="referral"?"profile":page)));const s=document.getElementById(page);if(s)s.classList.add("active");if(page==="wallet")refreshWallet();if(page==="tasks")loadTasks();if(page==="campaigns")loadCampaigns();if(page==="admin"){loadAdminSummary();loadAdminList()}if(page==="home")loadHomeHistory();window.scrollTo({top:0,behavior:"smooth"})}
+function navigate(page){const visiblePage=page==="referral"||page==="help"||page==="admin"?"profile":page;document.body.dataset.page=visiblePage;document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===visiblePage));const s=document.getElementById(page);if(s)s.classList.add("active");if(page==="wallet")refreshWallet();if(page==="tasks")loadTasks();if(page==="campaigns")loadCampaigns();if(page==="admin"){loadAdminSummary();loadAdminList()}if(page==="home")loadHomeHistory();window.scrollTo({top:0,behavior:"smooth"})}
 function showError(id,m){document.getElementById(id).innerHTML=`<div class="empty">${esc(m)}</div>`}
 
 async function loadMe(){const d=await api("/api/me");me=d;isAdmin=!!d.is_admin;document.getElementById("greeting").textContent="Hello, "+(d.user?.first_name||"there")+"!";document.getElementById("balance").textContent=Number(d.points||0).toLocaleString()+" Points";document.getElementById("usdtValue").textContent="$"+money(d.usdt_value,3);document.getElementById("minWithdraw").textContent=Number(d.min_withdraw||5000).toLocaleString()+" Points";document.getElementById("withdrawMinText").textContent=Number(d.min_withdraw||5000).toLocaleString();document.getElementById("walletPoints").textContent=Number(d.points||0).toLocaleString();document.getElementById("walletUsdt").textContent="$"+money(d.usdt_value,3);document.getElementById("withdrawAvailable").textContent=Number(d.points||0).toLocaleString();document.getElementById("refCount").textContent=d.referrals||0;document.getElementById("paidRefCount").textContent=d.paid_referrals||0;document.getElementById("taskCount").textContent=d.task_count||0;document.getElementById("campaignCount").textContent=d.campaign_count||0;document.getElementById("refBonus").textContent=(d.referral_bonus||0)+" Points";document.getElementById("refTotal").textContent=d.referrals||0;document.getElementById("paidRefTotal").textContent=d.paid_referrals||0;document.getElementById("refLink").value=d.referral_link||"";document.getElementById("profileName").textContent=[d.user?.first_name,d.user?.last_name].filter(Boolean).join(" ")||"-";const fullName=[d.user?.first_name,d.user?.last_name].filter(Boolean).join(" ")||"EarnWave Member";const heroName=document.getElementById("vipHeroName");if(heroName)heroName.textContent=fullName;const heroUser=document.getElementById("vipHeroUsername");if(heroUser)heroUser.textContent=d.user?.username?"@"+d.user.username:"Telegram member";const avatarInitial=document.getElementById("vipAvatarInitial");const avatarImage=document.getElementById("vipAvatarImage");if(avatarInitial)avatarInitial.textContent=(d.user?.first_name||"E").slice(0,1).toUpperCase();if(avatarImage){const photo=d.user?.photo_url||tg?.initDataUnsafe?.user?.photo_url||"";if(photo){avatarImage.onerror=()=>{avatarImage.hidden=true;if(avatarInitial)avatarInitial.hidden=false};avatarImage.src=photo;avatarImage.hidden=false;if(avatarInitial)avatarInitial.hidden=true}else{avatarImage.hidden=true;if(avatarInitial)avatarInitial.hidden=false}}document.getElementById("profileUsername").textContent=d.user?.username?"@"+d.user.username:"Not set";document.getElementById("profileId").textContent=d.user?.id||"-";document.getElementById("profileLanguage").textContent=d.language||"en";document.getElementById("profileRole").textContent=isAdmin?"Administrator":"User";document.getElementById("connection").textContent="Connected";const adminButton=document.getElementById("profileAdminButton");if(adminButton)adminButton.classList.toggle("hidden",!isAdmin);}
