@@ -1044,7 +1044,7 @@ async def tasks(message: Message):
     if not await allowed(message): return
     async with db_pool.acquire() as c:
         rows=await c.fetch("SELECT task_id,title,reward FROM tasks WHERE active=TRUE ORDER BY task_id DESC")
-        camps=await c.fetch("SELECT campaign_id,title,target_members,verified_joins,reward_per_join,is_test FROM campaigns WHERE status='active' AND verified_joins<target_members ORDER BY campaign_id DESC LIMIT 15")
+        camps=await c.fetch("SELECT campaign_id,title,target_members,verified_joins,reward_per_join,is_test FROM campaigns WHERE status='active' AND is_test=FALSE AND verified_joins<target_members ORDER BY campaign_id DESC LIMIT 15")
     out="📋 AVAILABLE TASKS\n\n"+"\n\n".join(f"#{r['task_id']} {r['title']}\nReward: {r['reward']} points\n/submit {r['task_id']} YOUR_PROOF" for r in rows)
     if camps:
         out+="\n\n📢 CAMPAIGNS\n"+"\n\n".join(f"#{r['campaign_id']} {r['title']} {r['verified_joins']}/{r['target_members']}\nReward: {'TEST - no points' if r['is_test'] else str(r['reward_per_join'])+' USDT equivalent'}\n/joincampaign {r['campaign_id']}" for r in camps)
