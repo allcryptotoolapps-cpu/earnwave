@@ -19,7 +19,7 @@ body{background:radial-gradient(ellipse at 50% -28%,#2c2936 0,transparent 52%),#
 header{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:8px}
 .brand{color:#d8c49b;font-size:9px;letter-spacing:3px}
 .brand:before{width:19px;height:19px;border-radius:6px;background:linear-gradient(145deg,#e9d6ad,#9d8150);box-shadow:0 2px 12px #c9ad7833}
-body:not([data-page="home"]) .header-row{display:none}
+.header-row{display:none!important}
 body:not([data-page="home"]) header{padding-bottom:4px}
 main{padding:0 19px 24px}
 .screen-kicker{display:block;color:#c8b58c;font-size:9px;font-weight:780;letter-spacing:2px}
@@ -41,7 +41,7 @@ h3{font-size:17px;letter-spacing:-.45px;font-weight:710}
 .home-welcome h2{font-size:28px;line-height:1.08;margin:8px 0 6px;max-width:310px}
 .home-welcome p{margin:0;color:#aaaeb7;font-size:12px}
 .home-live{display:flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #3d554b;border-radius:30px;color:#a6cbb5;font-size:8px;letter-spacing:1px;white-space:nowrap}
-.home-live i{width:6px;height:6px;border-radius:50%;background:#80c69c;box-shadow:0 0 9px #80c69c}
+.home-live:before{content:"";width:6px;height:6px;border-radius:50%;background:#80c69c;box-shadow:0 0 9px #80c69c}
 .home-balance{position:relative;isolation:isolate;overflow:hidden;margin:0 0 28px;padding:22px 20px 17px;border:1px solid #76674b;border-radius:23px;background:linear-gradient(130deg,#272a30,#1b2028 65%,#28251f);box-shadow:0 15px 32px #0005,inset 0 1px 0 #ffffff12}
 .home-balance:before{content:"";position:absolute;z-index:-1;right:-95px;top:-125px;width:255px;height:255px;border:1px solid #c9ad783d;border-radius:50%;box-shadow:0 0 0 23px #c9ad780b,0 0 0 48px #c9ad7807,0 0 0 75px #c9ad7804}
 .home-balance-top{display:flex;justify-content:space-between;align-items:center;color:#d5c39e;font-size:9px;letter-spacing:2px;font-weight:780}
@@ -195,7 +195,7 @@ body:before{display:none!important}
 <header class="app-header"><div class="brand-row"><div class="brand-mark">E</div><div class="brand-word">EARNWAVE</div><span class="connection-pill" id="connection">Connecting...</span></div></header>
 <main>
 <section id="home" class="section active">
-  <div class="home-welcome"><div><span class="screen-kicker">EARNWAVE / PERSONAL</span><h2 id="homeTitle">Your money. Your momentum.</h2><p>One place for every earning opportunity.</p></div><span class="home-live"><i></i> LIVE</span></div>
+  <div class="home-welcome"><div><span class="screen-kicker">EARNWAVE / PERSONAL</span><h2 id="homeTitle">Your money. Your momentum.</h2><p>One place for every earning opportunity.</p></div><span class="home-live" id="connection">Connecting...</span></div>
   <div class="home-balance">
     <div class="home-balance-top"><span>AVAILABLE BALANCE</span><span class="balance-mark">EW / 01</span></div>
     <div class="home-balance-value" id="balance">0 Points</div>
