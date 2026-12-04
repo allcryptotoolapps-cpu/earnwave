@@ -520,6 +520,9 @@ async def create_withdrawal(message: Message):
         async with db_pool.acquire() as c:
             async with c.transaction():
                 user=await c.fetchrow("SELECT points FROM users WHERE user_id=$1 FOR UPDATE",uid)
+                pending=await c.fetchval("SELECT withdrawal_id FROM withdrawals WHERE user_id=$1 AND status IN ('pending','approved') LIMIT 1",uid)
+                if pending:
+                    await message.answer("You already have a withdrawal request being processed."); return
                 if not user or user["points"]<amount:
                     await message.answer("Insufficient points."); return
                 await c.execute("UPDATE users SET points=points-$1 WHERE user_id=$2",amount,uid)
@@ -953,7 +956,7 @@ async def join_campaign(message: Message):
     try:
         cid=int(message.text.split()[1]); uid=message.from_user.id
         async with db_pool.acquire() as c:
-            camp=await c.fetchrow("SELECT campaign_id,title,channel_link,chat_id,target_members,verified_joins FROM campaigns WHERE campaign_id=$1 AND status='active'",cid)
+            camp=await c.fetchrow("SELECT campaign_id,title,channel_link,chat_id,target_members,verified_joins FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
             if not camp: await message.answer("Campaign not found or inactive."); return
             if camp["verified_joins"]>=camp["target_members"]: await message.answer("Campaign target reached."); return
             await c.execute("INSERT INTO campaign_joins(campaign_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",cid,uid)
@@ -970,7 +973,7 @@ async def verify_campaign(message: Message):
     try:
         cid=int(message.text.split()[1]); uid=message.from_user.id
         async with db_pool.acquire() as c:
-            camp=await c.fetchrow("SELECT chat_id FROM campaigns WHERE campaign_id=$1 AND status='active'",cid)
+            camp=await c.fetchrow("SELECT chat_id FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
             join=await c.fetchrow("SELECT status FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
         if not camp or not join: await message.answer("Campaign/join request not found."); return
         if join["status"]=="approved": await message.answer("Already rewarded."); return
@@ -984,7 +987,7 @@ async def verify_campaign(message: Message):
 
         async with db_pool.acquire() as c:
             async with c.transaction():
-                campaign=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active' FOR UPDATE",cid)
+                campaign=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE FOR UPDATE",cid)
                 j=await c.fetchrow("SELECT * FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2 FOR UPDATE",cid,uid)
                 if not campaign or not j or j["status"]!="pending": await message.answer("Request already processed."); return
                 if campaign["verified_joins"]>=campaign["target_members"]: await message.answer("Campaign target reached."); return
@@ -1044,7 +1047,7 @@ async def tasks(message: Message):
     if not await allowed(message): return
     async with db_pool.acquire() as c:
         rows=await c.fetch("SELECT task_id,title,reward FROM tasks WHERE active=TRUE ORDER BY task_id DESC")
-        camps=await c.fetch("SELECT campaign_id,title,target_members,verified_joins,reward_per_join,is_test FROM campaigns WHERE status='active' AND verified_joins<target_members ORDER BY campaign_id DESC LIMIT 15")
+        camps=await c.fetch("SELECT campaign_id,title,target_members,verified_joins,reward_per_join,is_test FROM campaigns WHERE status='active' AND is_test=FALSE AND verified_joins<target_members ORDER BY campaign_id DESC LIMIT 15")
     out="📋 AVAILABLE TASKS\n\n"+"\n\n".join(f"#{r['task_id']} {r['title']}\nReward: {r['reward']} points\n/submit {r['task_id']} YOUR_PROOF" for r in rows)
     if camps:
         out+="\n\n📢 CAMPAIGNS\n"+"\n\n".join(f"#{r['campaign_id']} {r['title']} {r['verified_joins']}/{r['target_members']}\nReward: {'TEST - no points' if r['is_test'] else str(r['reward_per_join'])+' USDT equivalent'}\n/joincampaign {r['campaign_id']}" for r in camps)

@@ -244,7 +244,7 @@ async def api_me(request):
         referrals = await c.fetchval("SELECT COUNT(*) FROM users WHERE referred_by=$1", uid)
         wallet = await c.fetchrow("SELECT available,reserved FROM advertiser_wallets WHERE user_id=$1", uid)
         task_count = await c.fetchval("SELECT COUNT(*) FROM tasks WHERE active=TRUE")
-        campaign_count = await c.fetchval("SELECT COUNT(*) FROM campaigns WHERE status='active' AND verified_joins<target_members")
+        campaign_count = await c.fetchval("SELECT COUNT(*) FROM campaigns WHERE status='active' AND is_test=FALSE AND verified_joins<target_members")
         paid_refs = await c.fetchval("SELECT COUNT(*) FROM users WHERE referred_by=$1 AND referral_paid=TRUE", uid)
     bot_info = await core.bot.get_me()
     bonus = await core.get_setting("referral_bonus", core.REFERRAL_BONUS)
@@ -273,7 +273,7 @@ async def api_campaigns(request):
         rows = await c.fetch("""SELECT c.campaign_id,c.title,c.channel_link,c.target_members,c.verified_joins,
           c.reward_per_join,c.is_test,j.status AS my_status FROM campaigns c
           LEFT JOIN campaign_joins j ON j.campaign_id=c.campaign_id AND j.user_id=$1
-          WHERE c.status='active' AND c.verified_joins<c.target_members ORDER BY c.campaign_id DESC LIMIT 50""", uid)
+          WHERE c.status='active' AND c.is_test=FALSE AND c.verified_joins<c.target_members ORDER BY c.campaign_id DESC LIMIT 50""", uid)
     return json_response({"campaigns":[{"id":r["campaign_id"],"title":r["title"],"link":r["channel_link"],"target":r["target_members"],"joined":r["verified_joins"],"reward":str(r["reward_per_join"]),"is_test":r["is_test"],"status":r["my_status"]} for r in rows]})
 
 
@@ -419,7 +419,7 @@ async def api_my_campaigns(request):
 async def api_join_campaign(request):
     uid=request["tg_user"]["id"]; cid=path_integer(request, "cid")
     async with core.db_pool.acquire() as c:
-        camp=await c.fetchrow("SELECT campaign_id,title,channel_link,target_members,verified_joins FROM campaigns WHERE campaign_id=$1 AND status='active'",cid)
+        camp=await c.fetchrow("SELECT campaign_id,title,channel_link,target_members,verified_joins FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
         if not camp: raise web.HTTPNotFound(text="Campaign not found")
         if camp["verified_joins"]>=camp["target_members"]: raise web.HTTPConflict(text="Campaign target reached")
         await c.execute("INSERT INTO campaign_joins(campaign_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",cid,uid)
@@ -430,7 +430,7 @@ async def api_join_campaign(request):
 async def api_verify_campaign(request):
     uid=request["tg_user"]["id"]; cid=path_integer(request, "cid")
     async with core.db_pool.acquire() as c:
-        camp=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active'",cid)
+        camp=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
         join=await c.fetchrow("SELECT * FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
     if not camp or not join: raise web.HTTPNotFound(text="Campaign/join request not found")
     if join["status"]=="approved": return json_response({"ok":True,"message":"Already verified."})
@@ -443,7 +443,7 @@ async def api_verify_campaign(request):
     if not is_member: raise web.HTTPForbidden(text="Join the channel first, then retry.")
     async with core.db_pool.acquire() as c:
         async with c.transaction():
-            campaign=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active' FOR UPDATE",cid)
+            campaign=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE FOR UPDATE",cid)
             j=await c.fetchrow("SELECT * FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2 FOR UPDATE",cid,uid)
             if not campaign or not j or j["status"]!="pending": raise web.HTTPConflict(text="Request already processed")
             if campaign["verified_joins"]>=campaign["target_members"]: raise web.HTTPConflict(text="Campaign target reached")
@@ -499,6 +499,8 @@ async def api_withdraw(request):
     async with core.db_pool.acquire() as c:
         async with c.transaction():
             user=await c.fetchrow("SELECT points FROM users WHERE user_id=$1 FOR UPDATE",uid)
+            pending=await c.fetchval("SELECT withdrawal_id FROM withdrawals WHERE user_id=$1 AND status IN ('pending','approved') LIMIT 1",uid)
+            if pending: raise web.HTTPConflict(text="You already have a withdrawal request being processed.")
             if not user or user["points"]<amount: raise web.HTTPBadRequest(text="Insufficient points")
             await c.execute("UPDATE users SET points=points-$1 WHERE user_id=$2",amount,uid)
             wid=await c.fetchval("INSERT INTO withdrawals(user_id,amount,wallet) VALUES($1,$2,$3) RETURNING withdrawal_id",uid,amount,f"{network}|{wallet}")
