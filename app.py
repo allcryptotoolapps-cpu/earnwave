@@ -161,9 +161,9 @@ async def monetag_postback(request):
                 return web.Response(text="Already processed or unknown session")
 
             if reward_type == "valued":
-                await c.execute(
-                    "UPDATE users SET points=points+10 WHERE user_id=$1",
-                    session["user_id"]
+                await core.apply_points_change(
+                    c, session["user_id"], 10, "Monetag rewarded ad",
+                    "monetag_session", ymid, f"monetag:{ymid}"
                 )
                 await c.execute(
                     """UPDATE monetag_ad_sessions
@@ -226,9 +226,9 @@ async def adsun_reward(request):
             )
 
             if event_id:
-                await c.execute(
-                    "UPDATE users SET points=points+10 WHERE user_id=$1",
-                    uid
+                await core.apply_points_change(
+                    c, uid, 10, "AdSun rewarded ad", "adsun_event",
+                    str(event_id), f"adsun:{event_id}"
                 )
                 print(f"AdSun reward: user={uid} points=10 event={event_id}")
 
@@ -458,7 +458,10 @@ async def api_verify_campaign(request):
             await c.execute("UPDATE campaigns SET verified_joins=verified_joins+1,spent=spent+$1,updated_at=NOW() WHERE campaign_id=$2",reward,cid)
             if not campaign["is_test"]:
                 await c.execute("UPDATE advertiser_wallets SET reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",reward,campaign["advertiser_id"])
-                await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2",points,uid)
+                await core.apply_points_change(
+                    c, uid, points, "Sponsored campaign reward", "campaign_join",
+                    str(j["join_id"]), f"campaign-join:{j['join_id']}"
+                )
             if campaign["verified_joins"]+1>=campaign["target_members"]:
                 remaining=campaign["total_budget"]-spent
                 await c.execute("UPDATE campaigns SET status='completed',budget_reserved=FALSE,updated_at=NOW() WHERE campaign_id=$1",cid)
@@ -502,8 +505,11 @@ async def api_withdraw(request):
             pending=await c.fetchval("SELECT withdrawal_id FROM withdrawals WHERE user_id=$1 AND status IN ('pending','approved') LIMIT 1",uid)
             if pending: raise web.HTTPConflict(text="You already have a withdrawal request being processed.")
             if not user or user["points"]<amount: raise web.HTTPBadRequest(text="Insufficient points")
-            await c.execute("UPDATE users SET points=points-$1 WHERE user_id=$2",amount,uid)
             wid=await c.fetchval("INSERT INTO withdrawals(user_id,amount,wallet) VALUES($1,$2,$3) RETURNING withdrawal_id",uid,amount,f"{network}|{wallet}")
+            await core.apply_points_change(
+                c, uid, -amount, "Withdrawal requested", "withdrawal",
+                str(wid), f"withdrawal-request:{wid}"
+            )
     return json_response({"ok":True,"id":wid,"message":"Withdrawal request submitted. Admin processes payment manually."})
 
 
@@ -592,20 +598,31 @@ async def admin_action(request):
                 new_balance = user["points"] + delta
                 if new_balance < 0: raise web.HTTPBadRequest(text="Adjustment would make the balance negative")
                 if new_balance > 9223372036854775807: raise web.HTTPBadRequest(text="Adjustment exceeds the maximum points balance")
-                await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2", delta, item_id)
-                await c.execute("""INSERT INTO admin_point_adjustments(admin_id,user_id,delta,note)
-                  VALUES($1,$2,$3,$4)""", request["tg_user"]["id"], item_id, delta, note)
+                adjustment_id = await c.fetchval("""INSERT INTO admin_point_adjustments(admin_id,user_id,delta,note)
+                  VALUES($1,$2,$3,$4) RETURNING adjustment_id""", request["tg_user"]["id"], item_id, delta, note)
+                await core.apply_points_change(
+                    c, item_id, delta, note, "admin_adjustment",
+                    str(adjustment_id), f"admin-adjustment:{adjustment_id}"
+                )
             elif action in ("approve-submission","reject-submission"):
                 r=await c.fetchrow("SELECT s.user_id,t.reward FROM submissions s JOIN tasks t USING(task_id) WHERE s.submission_id=$1 AND s.status='pending' FOR UPDATE OF s",item_id)
                 if not r: raise web.HTTPNotFound(text="Pending submission not found")
                 status="approved" if action.startswith("approve") else "rejected"
                 await c.execute("UPDATE submissions SET status=$1 WHERE submission_id=$2",status,item_id)
-                if status=="approved": await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2",r["reward"],r["user_id"])
+                if status=="approved":
+                    await core.apply_points_change(
+                        c, r["user_id"], r["reward"], "Task reward", "task_submission",
+                        str(item_id), f"task-submission:{item_id}"
+                    )
             elif action in ("approve-withdrawal","reject-withdrawal"):
                 status="approved" if action.startswith("approve") else "rejected"
                 r=await c.fetchrow("UPDATE withdrawals SET status=$1 WHERE withdrawal_id=$2 AND status='pending' RETURNING user_id,amount",status,item_id)
                 if not r: raise web.HTTPNotFound(text="Pending withdrawal not found")
-                if status=="rejected": await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2",r["amount"],r["user_id"])
+                if status=="rejected":
+                    await core.apply_points_change(
+                        c, r["user_id"], r["amount"], "Withdrawal refund", "withdrawal",
+                        str(item_id), f"withdrawal-refund:{item_id}"
+                    )
             elif action=="mark-withdrawal-paid":
                 txid=str(data.get("txid","")).strip()
                 if not core.valid_txid(txid): raise web.HTTPBadRequest(text="Invalid 64-character TXID")
