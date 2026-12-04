@@ -6,8 +6,6 @@
 <meta name="theme-color" content="#080d1b">
 <title>EarnWave</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://api.adsun.io/sdk.js"></script>
-<script src="//libtl.com/sdk.js" data-zone="12401546" data-sdk="show_12401546"></script>
 <style>
 :root{--bg:#080d1b;--panel:#111a2d;--panel2:#17243b;--border:#263653;--text:#f4f7ff;--muted:#91a1bd;--blue:#6387ff;--violet:#9270ff;--green:#27d6a0;--red:#ff6d87;--yellow:#ffd071}
 *{box-sizing:border-box}
@@ -34,6 +32,37 @@ input,textarea,select{width:100%;padding:13px 14px;border:1px solid #2b3d5b;bord
 .ad-card:after{content:"";position:absolute;width:130px;height:130px;border:1px solid #ffffff15;border-radius:50%;right:-45px;top:-55px;box-shadow:0 0 0 18px #ffffff08,0 0 0 36px #ffffff05}
 .ad-reward{color:#7cf0c7;font-size:13px;font-weight:850}
 @media(min-width:600px){main{padding:0 20px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.bottom-nav{max-width:680px;left:50%;transform:translateX(-50%);border:1px solid #263653;border-bottom:0;border-radius:17px 17px 0 0}}
+
+/* EarnWave interface refresh */
+:root{--bg:#070b16;--panel:#101a2c;--panel2:#172641;--border:#263957;--text:#f5f7ff;--muted:#9aa9c2;--blue:#668cff;--violet:#9b7cff;--green:#35d6a5}
+body{background:radial-gradient(ellipse at 12% -8%,#263b70 0%,transparent 36%),radial-gradient(ellipse at 95% 12%,#251d54 0%,transparent 32%),#070b16;letter-spacing:.01em}
+header{max-width:720px;margin:auto;padding:24px 18px 12px}
+.brand{display:flex;align-items:center;gap:9px;font-size:11px;letter-spacing:3px}
+.brand:before{content:"";width:25px;height:25px;border-radius:9px;background:linear-gradient(145deg,#70a0ff,#8b65ff);box-shadow:0 5px 18px #668cff55;display:inline-block}
+.header-row{margin-top:18px}
+h1{font-size:27px;letter-spacing:-.9px}
+main{max-width:720px;padding:0 16px}
+.balance{padding:23px 21px;border-radius:25px;background:linear-gradient(125deg,#315fca 0%,#30458f 52%,#50368c 100%);border-color:#7897ee66;box-shadow:0 18px 45px #172e6a55}
+.balance .amount{font-size:36px}
+.stats{gap:9px}
+.stat{border-radius:17px;background:linear-gradient(145deg,#16243d,#101a2c);padding:15px;border-color:#2b3d5a}
+.card{border-radius:19px;background:linear-gradient(150deg,#15223a,#101827);border-color:#293a57;padding:17px;box-shadow:0 10px 28px #0002}
+.card h3{letter-spacing:-.2px}
+.btn{border-radius:13px;min-height:42px}
+input,textarea,select{border-radius:13px;background:#0a1323;border-color:#304361}
+.section{padding-bottom:12px}
+.page-title{font-size:21px;margin:17px 0}
+.bottom-nav{max-width:720px;left:50%;transform:translateX(-50%);border:1px solid #293957;border-bottom:0;border-radius:20px 20px 0 0;background:#0b1425f2;padding:9px 8px calc(9px + env(safe-area-inset-bottom));box-shadow:0 -12px 35px #0003}
+.nav-btn{font-size:10px;font-weight:700;gap:5px;padding:7px 2px}
+.nav-btn span:first-child{width:30px;height:26px;display:grid;place-items:center;font-size:18px;border-radius:9px}
+.nav-btn.active{color:#c2ceff}
+.nav-btn.active span:first-child{background:#263b68;filter:none}
+.toast{border-radius:15px}
+.eyebrow{letter-spacing:1.6px}
+.quick{border-radius:15px;transition:transform .15s ease}
+.quick:active,.btn:active{transform:scale(.98)}
+@media(min-width:760px){body{padding-bottom:110px}main,header{max-width:760px}.bottom-nav{max-width:760px}}
+
 </style>
 </head>
 <body>
@@ -57,17 +86,10 @@ input,textarea,select{width:100%;padding:13px 14px;border:1px solid #2b3d5b;bord
     <div class="card"><div class="eyebrow">Welcome aboard</div><h3 style="font-size:18px;margin-top:7px">Make every task count 🚀</h3><p class="muted small">Complete tasks, join verified campaigns and build your rewards balance.</p><div class="actions"><button class="btn" onclick="navigate('tasks')">Explore Tasks</button><button class="btn secondary" onclick="navigate('campaigns')">View Campaigns</button></div></div>
 
     <div class="card ad-card">
-      <div class="row"><div><div class="eyebrow">Monetag Ads</div><h3 style="font-size:18px;margin:7px 0">Watch & Earn</h3></div><span class="badge green">+10 Points</span></div>
-      <p class="muted small">Watch a Monetag rewarded ad completely to earn 10 points.</p>
-      <button class="btn success full" id="watchAdButton" onclick="watchRewardedAd()">▶ Watch Monetag & Earn 10 Points</button>
-      <p class="muted tiny" style="margin-bottom:0">Reward is credited after server verification.</p>
-    </div>
-
-    <div class="card ad-card">
-      <div class="row"><div><div class="eyebrow">AdSun Ads</div><h3 style="font-size:18px;margin:7px 0">Watch & Earn</h3></div><span class="badge green">+10 Points</span></div>
-      <p class="muted small">Watch an AdSun rewarded ad completely to earn 10 points.</p>
-      <button class="btn full" id="watchAdsunButton" onclick="watchAdsunRewardedAd()">▶ Watch AdSun & Earn 10 Points</button>
-      <p class="muted tiny" style="margin-bottom:0">Reward is credited after server verification.</p>
+      <div class="eyebrow">Earn Center</div><h3 style="font-size:18px;margin:8px 0">Your earning hub</h3>
+      <p class="muted small">Tasks and verified community campaigns are shown in Earn and Market. Rewarded advertising partners will be connected after the interface and account setup are ready.</p>
+      <div class="actions"><button class="btn success" onclick="navigate('tasks')">Explore earning tasks</button><button class="btn secondary" onclick="navigate('campaigns')">Browse market</button></div>
+      <p class="muted tiny" style="margin-bottom:0">No ad reward is promised until a provider is connected and verified.</p>
     </div>
 
     <div class="card"><div class="row"><h3>Quick Access</h3><span class="badge">EarnWave</span></div><div class="quick-grid"><button class="quick" onclick="navigate('wallet')"><span class="qicon">▣</span><strong>My Wallet</strong><span>Withdraw & deposits</span></button><button class="quick" onclick="navigate('referral')"><span class="qicon">♧</span><strong>Invite Friends</strong><span>Referral rewards</span></button></div></div>
@@ -98,7 +120,7 @@ input,textarea,select{width:100%;padding:13px 14px;border:1px solid #2b3d5b;bord
     <div class="card"><h3>Transaction History</h3><div id="historyList"><div class="empty">Loading history...</div></div></div>
   </section>
   <section id="referral" class="section"><h2 class="page-title">Referral Program</h2><div class="card"><h3>Invite Friends 🎁</h3><p class="muted small">Share your referral link and earn rewards according to program rules.</p><div class="stat"><span class="muted small">Referral Bonus</span><strong id="refBonus">0 Points</strong></div><label>Your referral link</label><input id="refLink" readonly><button class="btn full" onclick="copyReferral()">Copy Referral Link</button><div class="divider"></div><div class="row"><span class="muted">Total referrals</span><strong id="refTotal">0</strong></div><div class="row"><span class="muted">Paid referrals</span><strong id="paidRefTotal">0</strong></div></div></section>
-  <section id="profile" class="section"><h2 class="page-title">My Profile</h2><div class="card"><h3>Telegram Account</h3><div class="row"><span class="muted">Name</span><strong id="profileName">-</strong></div><div class="divider"></div><div class="row"><span class="muted">Username</span><strong id="profileUsername">-</strong></div><div class="divider"></div><div class="row"><span class="muted">Telegram ID</span><strong id="profileId">-</strong></div><div class="divider"></div><div class="row"><span class="muted">Language</span><strong id="profileLanguage">-</strong></div><div class="divider"></div><div class="row"><span class="muted">Account Type</span><strong id="profileRole">User</strong></div></div></section>
+  <section id="profile" class="section"><h2 class="page-title">My Profile</h2><div class="card"><div class="eyebrow">Your EarnWave identity</div><h3 style="font-size:20px;margin:9px 0 4px" id="profileDisplayName">Member</h3><p class="muted small">Your account, earning activity and preferences in one place.</p><div class="divider"></div><div class="row"><span class="muted">Name</span><strong id="profileName">-</strong></div><div class="divider"></div><div class="row"><span class="muted">Username</span><strong id="profileUsername">-</strong></div><div class="divider"></div><div class="row"><span class="muted">Telegram ID</span><strong id="profileId">-</strong></div><div class="divider"></div><div class="row"><span class="muted">Language</span><strong id="profileLanguage">-</strong></div><div class="divider"></div><div class="row"><span class="muted">Account Type</span><strong id="profileRole">User</strong></div><button class="btn secondary full" onclick="navigate('referral')">Invite Friends</button></div><div class="card"><div class="eyebrow">Coming next</div><h3 style="margin-top:8px">Levels · Achievements · Streaks</h3><p class="muted small">Your verified activity will power your EarnWave progress. These features will appear after their earning and tracking rules are implemented.</p></div></section>
   <section id="admin" class="section"><h2 class="page-title">Admin Dashboard <span class="admin-label">ADMIN</span></h2><div class="stats"><div class="stat"><span class="muted small">Total Users</span><strong id="adminUsers">0</strong></div><div class="stat"><span class="muted small">Total Points</span><strong id="adminPoints">0</strong></div><div class="stat"><span class="muted small">Pending Withdrawals</span><strong id="adminWithdrawals">0</strong></div><div class="stat"><span class="muted small">Pending Deposits</span><strong id="adminDeposits">0</strong></div><div class="stat"><span class="muted small">Pending Submissions</span><strong id="adminSubmissions">0</strong></div><div class="stat"><span class="muted small">Pending Campaigns</span><strong id="adminCampaigns">0</strong></div></div>
     <div class="card"><h3>Database Backup</h3><p class="muted small">Create a read-only archive of EarnWave database tables. Save the downloaded file in Files or iCloud Drive.</p><button class="btn secondary full" onclick="downloadDatabaseBackup()">Download Database Backup</button></div>
     <div class="card"><h3>Admin Management</h3><label>Select management section</label><select id="adminKind" onchange="loadAdminList()"><option value="submissions">Task Submissions</option><option value="withdrawals">Points Withdrawals</option><option value="deposits">Advertiser Deposits</option><option value="advwithdrawals">Advertiser Withdrawals</option><option value="campaigns">Campaigns</option><option value="users">Users</option></select><div id="adminList"><div class="empty">Select a section.</div></div></div>
@@ -114,10 +136,12 @@ input,textarea,select{width:100%;padding:13px 14px;border:1px solid #2b3d5b;bord
   </div>
 </section>
 </main>
-  </section>
-</main>
-<nav class="bottom-nav">
-  <button class="nav-btn active" data-page="home" onclick="navigate('home')"><span>⌂</span><span>Home</span></button><button class="nav-btn" data-page="tasks" onclick="navigate('tasks')"><span>✓</span><span>Tasks</span></button><button class="nav-btn" data-page="campaigns" onclick="navigate('campaigns')"><span>◈</span><span>Campaigns</span></button><button class="nav-btn" data-page="wallet" onclick="navigate('wallet')"><span>▣</span><span>Wallet</span></button><button class="nav-btn" data-page="referral" onclick="navigate('referral')"><span>♧</span><span>Invite</span></button><button class="nav-btn" data-page="profile" onclick="navigate('profile')"><span>●</span><span>Profile</span></button>
+<nav class="bottom-nav" aria-label="Main navigation">
+  <button class="nav-btn active" data-page="home" onclick="navigate('home')"><span>⌂</span><span>Home</span></button>
+  <button class="nav-btn" data-page="tasks" onclick="navigate('tasks')"><span>✦</span><span>Earn</span></button>
+  <button class="nav-btn" data-page="campaigns" onclick="navigate('campaigns')"><span>◈</span><span>Market</span></button>
+  <button class="nav-btn" data-page="wallet" onclick="navigate('wallet')"><span>▣</span><span>Wallet</span></button>
+  <button class="nav-btn" data-page="profile" onclick="navigate('profile')"><span>◉</span><span>Profile</span></button>
 </nav>
 <div id="toast" class="toast"></div>
 <script>
@@ -130,7 +154,7 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 function toast(m,error=false){const e=document.getElementById("toast");e.textContent=m;e.className="toast show"+(error?" error":"");clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.className="toast",3500)}
 async function api(path,options={}){if(!tg||!tg.initData)throw Error("Please open EarnWave from Telegram.");const headers={"X-Telegram-Init-Data":tg.initData,...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})};let r;try{r=await fetch(API_BASE+path,{...options,headers})}catch(e){throw Error("Network error. Please try again.")}let d;try{d=await r.json()}catch(e){d={}}if(!r.ok)throw Error(d.error||d.message||"Request failed ("+r.status+")");return d}
 function money(v,d=2){const n=Number(v||0);return Number.isFinite(n)?n.toFixed(d):(0).toFixed(d)}
-function navigate(page){document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===page));const s=document.getElementById(page);if(s)s.classList.add("active");if(page==="wallet")refreshWallet();if(page==="tasks")loadTasks();if(page==="campaigns")loadCampaigns();if(page==="admin"){loadAdminSummary();loadAdminList()}if(page==="home")loadHomeHistory();window.scrollTo({top:0,behavior:"smooth"})}
+function navigate(page){document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===(page==="referral"?"profile":page)));const s=document.getElementById(page);if(s)s.classList.add("active");if(page==="wallet")refreshWallet();if(page==="tasks")loadTasks();if(page==="campaigns")loadCampaigns();if(page==="admin"){loadAdminSummary();loadAdminList()}if(page==="home")loadHomeHistory();window.scrollTo({top:0,behavior:"smooth"})}
 function showError(id,m){document.getElementById(id).innerHTML=`<div class="empty">${esc(m)}</div>`}
 
 /* Monetag rewarded ad: server postback is authoritative. */
@@ -240,7 +264,7 @@ async function watchAdsunRewardedAd(){
   }
 }
 
-async function loadMe(){const d=await api("/api/me");me=d;isAdmin=!!d.is_admin;document.getElementById("greeting").textContent="Hello, "+(d.user?.first_name||"there")+"!";document.getElementById("balance").textContent=Number(d.points||0).toLocaleString()+" Points";document.getElementById("usdtValue").textContent="$"+money(d.usdt_value,3);document.getElementById("minWithdraw").textContent=Number(d.min_withdraw||5000).toLocaleString()+" Points";document.getElementById("withdrawMinText").textContent=Number(d.min_withdraw||5000).toLocaleString();document.getElementById("walletPoints").textContent=Number(d.points||0).toLocaleString();document.getElementById("refCount").textContent=d.referrals||0;document.getElementById("paidRefCount").textContent=d.paid_referrals||0;document.getElementById("taskCount").textContent=d.task_count||0;document.getElementById("campaignCount").textContent=d.campaign_count||0;document.getElementById("refBonus").textContent=(d.referral_bonus||0)+" Points";document.getElementById("refTotal").textContent=d.referrals||0;document.getElementById("paidRefTotal").textContent=d.paid_referrals||0;document.getElementById("refLink").value=d.referral_link||"";document.getElementById("profileName").textContent=[d.user?.first_name,d.user?.last_name].filter(Boolean).join(" ")||"-";document.getElementById("profileUsername").textContent=d.user?.username?"@"+d.user.username:"Not set";document.getElementById("profileId").textContent=d.user?.id||"-";document.getElementById("profileLanguage").textContent=d.language||"en";document.getElementById("profileRole").textContent=isAdmin?"Administrator":"User";document.getElementById("connection").textContent="Connected";if(isAdmin&&!document.querySelector('[data-page="admin"]')){const b=document.createElement("button");b.className="nav-btn";b.dataset.page="admin";b.innerHTML="<span>⚙</span><span>Admin</span>";b.onclick=()=>navigate("admin");document.querySelector(".bottom-nav").appendChild(b)}}
+async function loadMe(){const d=await api("/api/me");me=d;isAdmin=!!d.is_admin;document.getElementById("greeting").textContent="Hello, "+(d.user?.first_name||"there")+"!";document.getElementById("balance").textContent=Number(d.points||0).toLocaleString()+" Points";document.getElementById("usdtValue").textContent="$"+money(d.usdt_value,3);document.getElementById("minWithdraw").textContent=Number(d.min_withdraw||5000).toLocaleString()+" Points";document.getElementById("withdrawMinText").textContent=Number(d.min_withdraw||5000).toLocaleString();document.getElementById("walletPoints").textContent=Number(d.points||0).toLocaleString();document.getElementById("refCount").textContent=d.referrals||0;document.getElementById("paidRefCount").textContent=d.paid_referrals||0;document.getElementById("taskCount").textContent=d.task_count||0;document.getElementById("campaignCount").textContent=d.campaign_count||0;document.getElementById("refBonus").textContent=(d.referral_bonus||0)+" Points";document.getElementById("refTotal").textContent=d.referrals||0;document.getElementById("paidRefTotal").textContent=d.paid_referrals||0;document.getElementById("refLink").value=d.referral_link||"";document.getElementById("profileName").textContent=[d.user?.first_name,d.user?.last_name].filter(Boolean).join(" ")||"-";document.getElementById("profileDisplayName").textContent=[d.user?.first_name,d.user?.last_name].filter(Boolean).join(" ")||"EarnWave Member";document.getElementById("profileUsername").textContent=d.user?.username?"@"+d.user.username:"Not set";document.getElementById("profileId").textContent=d.user?.id||"-";document.getElementById("profileLanguage").textContent=d.language||"en";document.getElementById("profileRole").textContent=isAdmin?"Administrator":"User";document.getElementById("connection").textContent="Connected";if(isAdmin&&!document.querySelector('[data-page="admin"]')){const b=document.createElement("button");b.className="nav-btn";b.dataset.page="admin";b.innerHTML="<span>⚙</span><span>Admin</span>";b.onclick=()=>navigate("admin");document.querySelector(".bottom-nav").appendChild(b)}}
 async function loadTasks(){const box=document.getElementById("taskList");box.innerHTML='<div class="empty">Loading tasks...</div>';try{const d=await api("/api/tasks");if(!d.tasks?.length)return showError("taskList","No tasks available right now.");box.innerHTML=d.tasks.map(t=>{const s=t.status||"",done=s==="pending"||s==="approved";return `<div class="card"><div class="card-head"><h3>${esc(t.title)}</h3><span class="badge">${Number(t.reward).toLocaleString()} Points</span></div><p class="muted small">Task ID: ${esc(t.id)}</p>${s?`<span class="badge ${s==="approved"?"green":s==="rejected"?"red":"yellow"}">${esc(s.toUpperCase())}</span>`:""}${done?"":`<label>Proof / Screenshot link / Details</label><textarea id="proof-${Number(t.id)}" maxlength="2000" placeholder="Enter your proof"></textarea><button class="btn full" onclick="submitTask(${Number(t.id)})">Submit Proof</button>`}</div>`}).join("")}catch(e){showError("taskList",e.message)}}
 async function submitTask(id){const proof=document.getElementById("proof-"+id)?.value.trim();if(!proof)return toast("Please enter your proof.",true);try{await api("/api/tasks/submit",{method:"POST",body:JSON.stringify({task_id:id,proof})});toast("Task proof submitted.");loadTasks()}catch(e){toast(e.message,true)}}
 document.getElementById("campaignTarget").addEventListener("input",updateCampaignEstimate);document.getElementById("campaignReward").addEventListener("input",updateCampaignEstimate);
@@ -284,7 +308,7 @@ async function startApp(){
     const emptyMsg='<div class="empty">Open from Telegram to load live data.</div>';
     const ids=["homeHistory","taskList","campaignList","myCampaignList","historyList","adminList"];
     ids.forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=emptyMsg;});
-    const profileMap={profileName:"—",profileUsername:"—",profileId:"—",profileLanguage:"—",profileRole:"User"};
+    const profileMap={profileName:"—",profileUsername:"—",profileId:"—",profileLanguage:"—",profileRole:"User",profileDisplayName:"Preview Member"};
     Object.entries(profileMap).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=v;});
     const refBonus=document.getElementById("refBonus");if(refBonus)refBonus.textContent="0 Points";
     const refLink=document.getElementById("refLink");if(refLink)refLink.value="";
