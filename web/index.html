@@ -73,13 +73,37 @@ input,textarea,select{border-radius:13px;background:#0a1323;border-color:#304361
 .faq p{margin:9px 0 0}
 
 
-/* Stable five-item navigation for narrow Telegram WebViews */
-.bottom-nav{left:0;right:0;width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:7px 4px calc(7px + env(safe-area-inset-bottom));}
-.nav-btn{width:100%;min-width:0;max-width:none;flex:none;padding:6px 1px;font-size:10px;line-height:1.15;gap:4px;overflow:hidden;}
-.nav-btn span{display:block;max-width:100%;text-align:center;}
-.nav-btn span:last-child{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:clip;}
-@media(max-width:360px){.nav-btn span:last-child{font-size:9px}.nav-btn span:first-child{font-size:17px}}
-
+/* Telegram Mini App: lock the layout to the actual viewport and prevent horizontal overflow. */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+body{min-width:0;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+main{width:100%;min-width:0}
+.bottom-nav{
+  position:fixed!important;
+  left:0!important;right:0!important;bottom:0!important;
+  width:100%!important;max-width:100%!important;
+  min-width:0!important;box-sizing:border-box!important;
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:0!important;justify-content:stretch!important;
+  padding:8px 4px calc(8px + env(safe-area-inset-bottom))!important;
+  transform:none!important;margin:0!important;
+  z-index:1000!important;
+}
+.bottom-nav .nav-btn{
+  display:flex!important;flex:initial!important;
+  width:100%!important;min-width:0!important;max-width:none!important;
+  margin:0!important;padding:6px 0!important;
+  align-items:center!important;justify-content:center!important;
+  flex-direction:column!important;gap:4px!important;
+  overflow:hidden!important;white-space:nowrap!important;
+  font-size:10px!important;line-height:1.1!important;
+}
+.bottom-nav .nav-btn span{display:block!important;max-width:100%!important;text-align:center!important}
+.bottom-nav .nav-btn span:first-child{font-size:19px!important;line-height:20px!important}
+.bottom-nav .nav-btn span:last-child{font-size:10px!important;line-height:12px!important;white-space:nowrap!important;overflow:hidden!important}
+@media(max-width:360px){
+  .bottom-nav .nav-btn span:last-child{font-size:9px!important}
+  .bottom-nav .nav-btn span:first-child{font-size:17px!important}
+}
 </style>
 </head>
 <body>
