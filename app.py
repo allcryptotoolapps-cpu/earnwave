@@ -443,7 +443,7 @@ async def api_verify_campaign(request):
     if not is_member: raise web.HTTPForbidden(text="Join the channel first, then retry.")
     async with core.db_pool.acquire() as c:
         async with c.transaction():
-            campaign=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active' FOR UPDATE",cid)
+            campaign=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE FOR UPDATE",cid)
             j=await c.fetchrow("SELECT * FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2 FOR UPDATE",cid,uid)
             if not campaign or not j or j["status"]!="pending": raise web.HTTPConflict(text="Request already processed")
             if campaign["verified_joins"]>=campaign["target_members"]: raise web.HTTPConflict(text="Campaign target reached")
