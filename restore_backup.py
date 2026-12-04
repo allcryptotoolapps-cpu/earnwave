@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Restore an EarnWave JSON backup into a fresh/current Render Postgres database.
+
+Usage:
+  DATABASE_URL="postgresql://..." python restore_backup.py earnwave-backup.json.gz --force
+
+The script rebuilds the schema through main.setup_database(), then replaces
+public-table data. It requires an explicit --force flag and typed confirmation.
+"""
+import argparse
+import asyncio
+import gzip
+import json
+import os
+from pathlib import Path
+
+import asyncpg
+
+
+APP_TABLE_DDL = """
+CREATE TABLE IF NOT EXISTS monetag_ad_sessions(
+    ymid TEXT PRIMARY KEY, user_id BIGINT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    processed_at TIMESTAMPTZ
+);
+CREATE TABLE IF NOT EXISTS adsun_reward_events(
+    event_id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL,
+    block_id TEXT NOT NULL, reward_timestamp BIGINT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE(user_id,block_id,reward_timestamp)
+);
+CREATE TABLE IF NOT EXISTS admin_point_adjustments(
+    adjustment_id BIGSERIAL PRIMARY KEY, admin_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL, delta BIGINT NOT NULL,
+    note TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+"""
+
+RESTORE_ORDER = [
+    "users", "settings", "tasks", "advertiser_wallets",
+    "advertiser_transactions", "withdrawals", "campaigns",
+    "campaign_joins", "submissions", "advertiser_withdrawals",
+    "monetag_ad_sessions", "adsun_reward_events",
+    "admin_point_adjustments", "points_ledger",
+]
+
+
+def load_archive(path):
+    with gzip.open(path, "rt", encoding="utf-8") as handle:
+        backup = json.load(handle)
+    if backup.get("format") != "earnwave-json-backup-v1":
+        raise ValueError("Unsupported backup format")
+    if not isinstance(backup.get("tables"), dict):
+        raise ValueError("Backup does not contain a tables object")
+    return backup
+
+
+async def restore(path):
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if not database_url:
+        raise RuntimeError("Set DATABASE_URL to the target PostgreSQL database.")
+    if not Path(path).is_file():
+        raise FileNotFoundError(path)
+
+    backup = load_archive(path)
+    os.environ.setdefault(
+        "BOT_TOKEN", "123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi"
+    )
+    import main as core
+
+    await core.setup_database()
+    try:
+        async with core.db_pool.acquire() as c:
+            await c.execute(APP_TABLE_DDL)
+            target_rows = await c.fetch(
+                """SELECT table_name,column_name
+                   FROM information_schema.columns
+                   WHERE table_schema='public'
+                   ORDER BY table_name,ordinal_position"""
+            )
+            target_columns = {}
+            for item in target_rows:
+                target_columns.setdefault(item["table_name"], set()).add(item["column_name"])
+            target_tables = set(target_columns)
+            source_tables = set(backup["tables"])
+            unknown = sorted(source_tables - target_tables)
+            if unknown:
+                raise ValueError("Backup contains tables absent from target schema: " + ", ".join(unknown))
+            if "users" not in source_tables:
+                raise ValueError("Backup is missing the users table.")
+
+            confirmation = input(
+                "This will replace all public-table data in the target database. "
+                "Type RESTORE to continue: "
+            )
+            if confirmation != "RESTORE":
+                print("Restore cancelled.")
+                return
+
+            ordered = [name for name in RESTORE_ORDER if name in target_tables]
+            ordered.extend(sorted(target_tables - set(ordered)))
+            quoted_tables = ", ".join(f'"public"."{name}"' for name in sorted(target_tables))
+            async with c.transaction():
+                await c.execute(f"TRUNCATE TABLE {quoted_tables} RESTART IDENTITY CASCADE")
+                for table in ordered:
+                    rows = backup["tables"].get(table, [])
+                    if not isinstance(rows, list):
+                        raise ValueError(f"Invalid rows for table {table}")
+                    safe_table = table.replace('"', '""')
+                    for row in rows:
+                        if not isinstance(row, dict):
+                            raise ValueError(f"Invalid row in table {table}")
+                        columns = list(row)
+                        if not columns:
+                            continue
+                        unknown_columns = set(columns) - target_columns[table]
+                        if unknown_columns:
+                            raise ValueError(
+                                f"Unknown columns in {table}: " + ", ".join(sorted(unknown_columns))
+                            )
+                        quoted_columns = ", ".join(f'"{col.replace(chr(34), chr(34)*2)}"' for col in columns)
+                        selected = ", ".join(
+                            f'(jsonb_populate_record(NULL::"public"."{safe_table}", $1::jsonb))."{col.replace(chr(34), chr(34)*2)}"'
+                            for col in columns
+                        )
+                        query = (
+                            f'INSERT INTO "public"."{safe_table}" ({quoted_columns}) '
+                            f"SELECT {selected}"
+                        )
+                        await c.execute(query, json.dumps(row, separators=(",", ":")))
+
+                # Older exports predate points_ledger. Preserve the restored
+                # balance as a one-time opening entry instead of inventing history.
+                if "points_ledger" not in source_tables and "points_ledger" in target_tables:
+                    await c.execute(
+                        """INSERT INTO points_ledger(
+                               user_id,delta,reason,reference_type,reference_id,
+                               idempotency_key,balance_after
+                           )
+                           SELECT user_id,points,'Opening balance','migration','pre-ledger',
+                                  'opening-balance:'||user_id::TEXT,points
+                           FROM users WHERE points<>0
+                           ON CONFLICT(idempotency_key) DO NOTHING"""
+                    )
+
+                serials = await c.fetch(
+                    """SELECT table_name,column_name
+                       FROM information_schema.columns
+                       WHERE table_schema='public'
+                         AND column_default LIKE 'nextval(%'"""
+                )
+                for item in serials:
+                    table = item["table_name"]
+                    column = item["column_name"]
+                    sequence = await c.fetchval(
+                        "SELECT pg_get_serial_sequence($1,$2)",
+                        f"public.{table}", column
+                    )
+                    if not sequence:
+                        continue
+                    safe_table = table.replace('"', '""')
+                    safe_column = column.replace('"', '""')
+                    maximum = await c.fetchval(
+                        f'SELECT MAX("{safe_column}") FROM "public"."{safe_table}"'
+                    )
+                    if maximum is None:
+                        await c.execute("SELECT setval($1::regclass,1,false)", sequence)
+                    else:
+                        await c.execute("SELECT setval($1::regclass,$2,true)", sequence, maximum)
+
+            counts = {}
+            for table in sorted(target_tables):
+                safe_table = table.replace('"', '""')
+                counts[table] = await c.fetchval(
+                    f'SELECT COUNT(*) FROM "public"."{safe_table}"'
+                )
+            print("Restore completed. Restored row counts:")
+            for table, count in counts.items():
+                print(f"  {table}: {count}")
+    finally:
+        await core.db_pool.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("backup_file", help="Path to .json.gz backup archive")
+    parser.add_argument(
+        "--force", action="store_true",
+        help="Required acknowledgement that target table data will be replaced"
+    )
+    args = parser.parse_args()
+    if not args.force:
+        parser.error("--force is required; the script replaces target database table data.")
+    asyncio.run(restore(args.backup_file))
+
+
+if __name__ == "__main__":
+    main()
