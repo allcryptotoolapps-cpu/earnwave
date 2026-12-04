@@ -847,7 +847,7 @@ async def get_public_chat(link):
     username=link.rstrip("/").split("/")[-1].split("?")[0]
     if not username or username.startswith("+"): raise ValueError("Invalid link")
     chat=await bot.get_chat("@"+username)
-    if chat.type not in ("channel","supergroup"): raise ValueError("Not a channel/group")
+    if chat.type != "channel": raise ValueError("Not a public channel")
     me=await bot.get_me()
     member=await bot.get_chat_member(chat.id,me.id)
     if member.status not in ("administrator","creator"): raise ValueError("Bot must be admin")
