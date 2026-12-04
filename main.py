@@ -953,7 +953,7 @@ async def join_campaign(message: Message):
     try:
         cid=int(message.text.split()[1]); uid=message.from_user.id
         async with db_pool.acquire() as c:
-            camp=await c.fetchrow("SELECT campaign_id,title,channel_link,chat_id,target_members,verified_joins FROM campaigns WHERE campaign_id=$1 AND status='active'",cid)
+            camp=await c.fetchrow("SELECT campaign_id,title,channel_link,chat_id,target_members,verified_joins FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
             if not camp: await message.answer("Campaign not found or inactive."); return
             if camp["verified_joins"]>=camp["target_members"]: await message.answer("Campaign target reached."); return
             await c.execute("INSERT INTO campaign_joins(campaign_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",cid,uid)
@@ -970,7 +970,7 @@ async def verify_campaign(message: Message):
     try:
         cid=int(message.text.split()[1]); uid=message.from_user.id
         async with db_pool.acquire() as c:
-            camp=await c.fetchrow("SELECT chat_id FROM campaigns WHERE campaign_id=$1 AND status='active'",cid)
+            camp=await c.fetchrow("SELECT chat_id FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
             join=await c.fetchrow("SELECT status FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
         if not camp or not join: await message.answer("Campaign/join request not found."); return
         if join["status"]=="approved": await message.answer("Already rewarded."); return
@@ -984,7 +984,7 @@ async def verify_campaign(message: Message):
 
         async with db_pool.acquire() as c:
             async with c.transaction():
-                campaign=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active' FOR UPDATE",cid)
+                campaign=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE FOR UPDATE",cid)
                 j=await c.fetchrow("SELECT * FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2 FOR UPDATE",cid,uid)
                 if not campaign or not j or j["status"]!="pending": await message.answer("Request already processed."); return
                 if campaign["verified_joins"]>=campaign["target_members"]: await message.answer("Campaign target reached."); return
