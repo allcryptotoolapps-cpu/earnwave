@@ -217,8 +217,7 @@ h2{font-size:23px;font-weight:790;color:#F7F8FF}
 .nav-btn span:first-child{width:34px;height:29px;font-size:20px}
 .nav-btn.active{color:#E4D6FF}
 .nav-btn.active span:first-child{background:linear-gradient(145deg,#6335C9,#3155A8);color:#FFFFFF;box-shadow:0 4px 16px #7C4DDB77}
-.nav-btn[data-page="profile"]{color:#FFD77C}
-.nav-btn[data-page="profile"].active span:first-child{background:linear-gradient(145deg,#8B5C22,#473016);color:#FFE6A4}
+.nav-btn[data-page="profile"]{color:#FFD77C}.nav-btn[data-page="profile"].active span:first-child{background:linear-gradient(145deg,#8B5C22,#473016);color:#FFE6A4}
 input,textarea,select{background:#0C1226;border-color:#43517C;color:#F8FAFF}
 input:focus,textarea:focus,select:focus{border-color:#9F8BFF;box-shadow:0 0 0 3px #9F8BFF35}
 label{color:#D6DDF4}
@@ -255,6 +254,108 @@ label{color:#D6DDF4}
 @keyframes ew-sheet-premium{from{opacity:.4;transform:translate3d(0,28px,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
 @media(hover:hover){.card:hover{transform:translateY(-2px);border-color:#8295D4;box-shadow:0 16px 38px #0009,0 0 20px #8B5CF622}.btn:not(:disabled):hover{filter:brightness(1.12) saturate(1.15)}}
 @media(prefers-reduced-motion:reduce){.section.active .card,.section.active .stat,.section.active .balance{animation:none!important}}
+
+
+/* LIQUID MOTION EXPERIENCE — expressive, layered, high-energy */
+:root{
+ --liquid-violet:#9B5CFF;--liquid-blue:#3478FF;--liquid-cyan:#3BE7FF;
+ --liquid-pink:#FF55C8;--liquid-gold:#FFD36E;--liquid-green:#35F0B0;
+ --glass:rgba(26,34,68,.72);--glass-line:rgba(190,205,255,.25)
+}
+body{background:#070918;isolation:isolate}
+body:after{
+ content:"";position:fixed;inset:-25%;z-index:-2;pointer-events:none;
+ background:
+ radial-gradient(ellipse at 18% 18%,#8B36FF66 0%,transparent 28%),
+ radial-gradient(ellipse at 78% 28%,#00C8FF44 0%,transparent 27%),
+ radial-gradient(ellipse at 62% 78%,#FF3DAA33 0%,transparent 26%),
+ radial-gradient(ellipse at 28% 82%,#00E5A733 0%,transparent 25%);
+ filter:blur(42px);animation:ew-liquid-atmosphere 18s ease-in-out infinite alternate;
+}
+.card,.stat,.cosmetic-item,.sheet,.bottom-nav,.profile-tabs,.campaign-result,.ad-card{
+ -webkit-backdrop-filter:blur(24px) saturate(1.55);backdrop-filter:blur(24px) saturate(1.55);
+}
+.card,.stat,.cosmetic-item{
+ position:relative;isolation:isolate;overflow:hidden;
+ border:1px solid var(--glass-line);
+ background:linear-gradient(145deg,rgba(39,49,91,.86),rgba(14,20,43,.92) 62%,rgba(25,19,57,.88));
+ box-shadow:0 18px 42px #0009,0 1px 0 #FFFFFF18 inset,0 -1px 0 #9B7CFF12 inset;
+ transition:transform .42s cubic-bezier(.2,.8,.2,1),border-color .35s,box-shadow .4s,filter .4s;
+}
+.card:after,.stat:before,.cosmetic-item:after{
+ content:"";position:absolute;inset:-1px;z-index:-1;pointer-events:none;border-radius:inherit;
+ background:linear-gradient(118deg,transparent 12%,#FFFFFF22 26%,transparent 43%,#8E7BFF12 72%,transparent 90%);
+ transform:translateX(-120%);animation:ew-glass-sheen 8s ease-in-out infinite;
+}
+.card:nth-of-type(2):after{animation-delay:1.2s}.card:nth-of-type(3):after{animation-delay:2.4s}
+.balance{
+ position:relative;isolation:isolate;overflow:hidden;
+ background:linear-gradient(118deg,#5927D8 0%,#3C3ED0 34%,#176FAF 68%,#0A9C9B 100%);
+ border:1px solid #C6B6FF;box-shadow:0 22px 65px #5429D988,0 0 45px #3478FF55,inset 0 1px 0 #FFFFFF77;
+}
+.balance:before{
+ content:"";position:absolute;inset:-60%;z-index:-1;pointer-events:none;
+ background:conic-gradient(from 0deg,transparent 0 22%,#FFFFFF24 27%,transparent 33% 58%,#75F3FF33 64%,transparent 70%);
+ animation:ew-liquid-rotate 13s linear infinite;
+}
+.balance:after{
+ content:"";position:absolute;width:230px;height:230px;right:-85px;top:-120px;border-radius:50%;
+ border:1px solid #FFFFFF44;box-shadow:0 0 0 18px #FFFFFF0B,0 0 0 42px #FFFFFF08,0 0 70px #83E8FF66;
+ pointer-events:none;animation:ew-orb-float 7s ease-in-out infinite;
+}
+.home-earn-card{
+ position:relative;isolation:isolate;overflow:hidden;
+ background:linear-gradient(115deg,#702CFF 0%,#4B35E7 38%,#176EC9 72%,#0C9DAD 100%);
+ border:1px solid #D7C4FF;box-shadow:0 20px 48px #5D31D977,inset 0 1px 0 #FFFFFF66;
+}
+.home-earn-card:after{
+ content:"";position:absolute;inset:-80% -20%;z-index:-1;pointer-events:none;
+ background:linear-gradient(105deg,transparent 38%,#FFFFFF30 48%,transparent 58%);
+ transform:translateX(-55%);animation:ew-cta-shimmer 5s ease-in-out infinite;
+}
+.btn{
+ position:relative;isolation:isolate;overflow:hidden;
+ transition:transform .22s cubic-bezier(.2,.9,.25,1.3),filter .25s,box-shadow .25s;
+}
+.btn:before{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(110deg,transparent 25%,#FFFFFF42 48%,transparent 70%);
+ transform:translateX(-130%);transition:transform .65s cubic-bezier(.2,.8,.2,1);
+}
+.btn:active{transform:scale(.94);filter:brightness(1.2);box-shadow:0 0 28px #9B5CFF88}
+.bottom-nav{
+ background:rgba(9,13,34,.82);border-top:1px solid #A6B9FF55;
+ box-shadow:0 -12px 48px #000A,0 0 30px #7152FF22;
+}
+.nav-btn.active span:first-child{box-shadow:0 0 0 1px #FFFFFF44,0 0 24px #9867FFAA,0 5px 16px #0008}
+.sheet{
+ background:linear-gradient(155deg,rgba(43,53,100,.96),rgba(13,19,43,.98) 60%,rgba(34,22,65,.97));
+ border:1px solid #AFC0FF88;box-shadow:0 -20px 80px #000D,0 0 55px #8055FF33,inset 0 1px 0 #FFFFFF30;
+ -webkit-backdrop-filter:blur(34px) saturate(1.6);backdrop-filter:blur(34px) saturate(1.6);
+}
+.profile-showcase{
+ background:radial-gradient(circle at 12% 5%,#FFCF6D77,transparent 28%),radial-gradient(circle at 90% 10%,#B45DFF88,transparent 36%),linear-gradient(125deg,#4C258D,#202C67 52%,#0D687D);
+ border:1px solid #F8D98A;box-shadow:0 20px 55px #3D1C7D88,inset 0 1px 0 #FFFFFF55;
+}
+.cosmetic-art{box-shadow:0 0 30px #A78BFA66,inset 0 0 30px #FFFFFF22;animation:ew-cosmetic-breathe 4s ease-in-out infinite}
+.progress span{background:linear-gradient(90deg,#B45CFF,#4B9BFF,#42EBC4,#FFD36E);background-size:220% 100%;animation:ew-gradient-flow 4s linear infinite}
+.badge{box-shadow:0 0 18px #A78BFA33}
+@media(hover:hover){
+ .card:hover,.stat:hover,.cosmetic-item:hover{transform:translateY(-5px) scale(1.012);border-color:#C4B5FD;box-shadow:0 25px 58px #000B,0 0 28px #8B5CF644,inset 0 1px 0 #FFFFFF35}
+ .btn:hover:before{transform:translateX(130%)}
+ .btn:hover{transform:translateY(-2px);filter:brightness(1.13) saturate(1.22);box-shadow:0 12px 30px #8153F477}
+}
+@keyframes ew-liquid-atmosphere{0%{transform:translate3d(-2%,0,0) rotate(0) scale(1)}50%{transform:translate3d(3%,-2%,0) rotate(8deg) scale(1.08)}100%{transform:translate3d(-1%,3%,0) rotate(-7deg) scale(1.03)}}
+@keyframes ew-liquid-rotate{to{transform:rotate(360deg)}}
+@keyframes ew-glass-sheen{0%,62%,100%{transform:translateX(-120%)}78%{transform:translateX(120%)}}
+@keyframes ew-cta-shimmer{0%,35%,100%{transform:translateX(-55%)}70%{transform:translateX(55%)}}
+@keyframes ew-orb-float{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-16px,18px,0) scale(1.08)}}
+@keyframes ew-cosmetic-breathe{0%,100%{filter:brightness(1) saturate(1)}50%{filter:brightness(1.22) saturate(1.25)}}
+@keyframes ew-gradient-flow{to{background-position:220% 0}}
+@media(prefers-reduced-motion:reduce){
+ body:after,.card:after,.stat:before,.cosmetic-item:after,.balance:before,.balance:after,.home-earn-card:after,.cosmetic-art,.progress span{animation:none!important}
+ .card,.stat,.cosmetic-item,.btn{transition:none!important}
+}
 
 </style>
 </head>
@@ -438,7 +539,6 @@ document.getElementById("campaignTarget").addEventListener("input",updateCampaig
 function updateCampaignEstimate(){const t=Number(document.getElementById("campaignTarget").value),r=Number(document.getElementById("campaignReward").value);document.getElementById("campaignEstimate").textContent="Estimated budget: "+money(t*r)+" USDT"}
 async function createCampaign(){const title=document.getElementById("campaignTitle").value.trim(),link=document.getElementById("campaignLink").value.trim(),target=Number(document.getElementById("campaignTarget").value),reward=document.getElementById("campaignReward").value.trim();if(!title||!/^https:\/\/t\.me\/[A-Za-z0-9_]+\/?$/.test(link))return toast("Enter a title and a valid public Telegram channel link.",true);if(!Number.isInteger(target)||target<1||target>100000)return toast("Target must be between 1 and 100,000.",true);if(!reward||!Number.isFinite(Number(reward))||Number(reward)<=0)return toast("Enter a valid reward per join.",true);if(target*Number(reward)<1)return toast("Minimum campaign budget is 1 USDT.",true);if(!confirm("Create this campaign and reserve "+money(target*Number(reward))+" USDT from your advertiser wallet?"))return;try{const d=await api("/api/campaigns/create",{method:"POST",body:JSON.stringify({title,channel_link:link,target_members:target,reward_per_join:reward})});toast(d.message||"Campaign submitted for admin approval.");["campaignTitle","campaignLink","campaignTarget","campaignReward"].forEach(id=>document.getElementById(id).value="");updateCampaignEstimate();await refreshWallet();await loadCampaigns()}catch(e){toast(e.message,true)}}
 async function loadCampaigns(){const box=document.getElementById("campaignList");box.innerHTML='<div class="empty">Loading campaigns...</div>';try{const d=await api("/api/campaigns");campaignCache=d.campaigns||[];if(!campaignCache.length)showError("campaignList","No campaigns available right now. Check back soon.");else box.innerHTML=campaignCache.map(c=>{const id=Number(c.id),p=c.target?Math.min(100,Number(c.joined)/Number(c.target)*100):0;const status=c.status||"";return '<div class="card campaign-result" data-campaign-title="'+esc(c.title).toLowerCase()+'"><div class="card-head"><h3>'+esc(c.title)+'</h3><span class="badge">'+money(c.reward,4)+' USDT</span></div><p class="muted small">Public Telegram channel · Campaign #'+id+'</p><div class="row small"><span class="muted">Verified members</span><strong>'+Number(c.joined||0)+' / '+Number(c.target||0)+'</strong></div><div class="progress"><span style="width:'+p+'%"></span></div>'+(status?'<span class="badge '+(status==="approved"?"green":"yellow")+'">'+esc(status==="approved"?"VERIFIED":status.toUpperCase())+'</span>':"")+'<button class="btn secondary full" type="button" onclick="openCampaignDetails('+id+')">View Details</button></div>'}).join("");filterCampaigns();await loadMyCampaigns()}catch(e){showError("campaignList",e.message)}}
-
 function filterCampaigns(){const q=(document.getElementById("campaignSearch")?.value||"").trim().toLowerCase();document.querySelectorAll("#campaignList .campaign-result").forEach(card=>{card.hidden=!!q&&!card.dataset.campaignTitle.includes(q)});}
 function selectProfileTheme(theme,button){const profile=document.getElementById("profile");if(!profile||!["obsidian","imperial","jade"].includes(theme))return;profile.dataset.theme=theme;document.querySelectorAll(".profile-theme-choice").forEach(b=>{const active=b.dataset.themeChoice===theme;b.classList.toggle("selected",active);b.setAttribute("aria-pressed",active?"true":"false")});const glyph=document.getElementById("profileNavGlyph");if(glyph){glyph.textContent=theme==="imperial"?"✧":theme==="jade"?"❖":"◇";glyph.style.color=theme==="imperial"?"#CBBEFF":theme==="jade"?"#7DE2BB":"#E9C349";glyph.dataset.theme=theme}document.querySelectorAll(".profile-theme-choice").forEach(b=>b.setAttribute("aria-pressed",b.dataset.themeChoice===theme?"true":"false"));try{localStorage.setItem("earnwave_profile_theme_preview",theme)}catch(e){}}
 async function loadMyCampaigns(){const box=document.getElementById("myCampaignList");if(!box)return;box.innerHTML='<div class="empty">Loading your campaigns...</div>';try{const d=await api("/api/my-campaigns");if(!d.campaigns?.length)return showError("myCampaignList","You have not created any campaigns yet.");box.innerHTML=d.campaigns.map(c=>`<div class="card"><div class="row"><h3>${esc(c.title)}</h3><span class="badge ${c.status==="active"||c.status==="completed"?"green":c.status==="rejected"?"red":"yellow"}">${esc(String(c.status).replaceAll("_"," ").toUpperCase())}</span></div><p class="muted small">Campaign #${Number(c.id)} · ${esc(c.created_at)}</p><div class="row small"><span class="muted">Verified joins</span><strong>${Number(c.joined)} / ${Number(c.target)}</strong></div><div class="progress"><span style="width:${c.target?Math.min(100,Number(c.joined)/Number(c.target)*100):0}%"></span></div><div class="row small"><span class="muted">Budget / Spent</span><strong>${money(c.budget,4)} / ${money(c.spent,4)} USDT</strong></div><div class="row small"><span class="muted">Remaining budget</span><strong>${money(c.remaining,4)} USDT</strong></div><p class="muted tiny">${c.budget_reserved?"Budget is reserved":"No budget currently reserved"}</p></div>`).join("")}catch(e){showError("myCampaignList",e.message)}}
