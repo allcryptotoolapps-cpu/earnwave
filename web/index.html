@@ -541,7 +541,8 @@ button:active,.btn:active,.action-primary:active,.action-quiet:active,.home-with
 .skeleton{background:linear-gradient(90deg,var(--surface-2,#121a27) 25%,var(--surface-3,#202d40) 50%,var(--surface-2,#121a27) 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:12px;height:16px}
 @keyframes shimmer{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){
-.section.active,.card,.activity-tile,.activity-feed,.campaign-result,.cosmetic-item,.wallet-action,.toast.show,.vip-avatar,.skeleton,.sheet-overlay:not(.hidden),.sheet-overlay:not(.hidden) .sheet{animation:none!important}
+.section.active{animation:none!important;opacity:1;transform:none!important}
+.card,.activity-tile,.activity-feed,.campaign-result,.cosmetic-item,.wallet-action,.toast.show,.vip-avatar,.skeleton,.sheet-overlay:not(.hidden),.sheet-overlay:not(.hidden) .sheet{animation:none!important}
 button:active,.btn:active,.action-primary:active,.action-quiet:active,.home-withdraw:active,.wallet-action:active,.nav-btn:active span:first-child{transform:none!important}
 button,.btn,.action-primary,.action-quiet,.home-withdraw,.wallet-action,.nav-btn,.home-feature,.sheet-close,.sheet,.sheet-overlay{transition:none!important}
 }
