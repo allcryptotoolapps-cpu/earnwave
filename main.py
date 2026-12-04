@@ -2,6 +2,7 @@ import asyncio
 import os
 import math
 import re
+import uuid
 from datetime import datetime, timezone, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_DOWN
 
@@ -155,6 +156,23 @@ async def setup_database():
           ON submissions(user_id,task_id) WHERE status IN ('pending','approved');
         """)
         await c.execute("""
+          CREATE TABLE IF NOT EXISTS points_ledger(
+            ledger_id BIGSERIAL PRIMARY KEY,
+            user_id BIGINT NOT NULL REFERENCES users(user_id),
+            delta BIGINT NOT NULL CHECK(delta <> 0),
+            reason TEXT NOT NULL,
+            reference_type TEXT NOT NULL,
+            reference_id TEXT NOT NULL,
+            idempotency_key TEXT NOT NULL UNIQUE,
+            balance_after BIGINT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS points_ledger_user_history_idx ON points_ledger(user_id,ledger_id DESC);
+          INSERT INTO points_ledger(user_id,delta,reason,reference_type,reference_id,idempotency_key,balance_after)
+          SELECT user_id,points,'Opening balance','migration','pre-ledger','opening-balance:'||user_id::TEXT,points
+          FROM users WHERE points<>0 ON CONFLICT(idempotency_key) DO NOTHING;
+        """)
+        await c.execute("""
           INSERT INTO settings(key,value) VALUES
           ('min_withdraw','5000'),('points_per_usdt','1000'),
           ('referral_bonus','10'),('adv_min_withdraw','10')
@@ -195,6 +213,43 @@ async def set_setting(key, value):
         """, key, str(value))
 
 
+
+
+async def apply_points_change(c, user_id, delta, reason, reference_type, reference_id, idempotency_key):
+    """Atomically update a user's points and append an auditable ledger entry."""
+    delta = int(delta)
+    if delta == 0 or not idempotency_key or len(str(idempotency_key)) > 200:
+        raise ValueError("Invalid points change or idempotency key")
+    user_id = int(user_id)
+    user = await c.fetchrow("SELECT points FROM users WHERE user_id=$1 FOR UPDATE", user_id)
+    if not user:
+        raise ValueError("User not found")
+    new_balance = int(user["points"]) + delta
+    if new_balance < 0 or new_balance > 9223372036854775807:
+        raise ValueError("Point change would create an invalid balance")
+    ledger_id = await c.fetchval(
+        """INSERT INTO points_ledger(
+               user_id,delta,reason,reference_type,reference_id,idempotency_key,balance_after
+           ) VALUES($1,$2,$3,$4,$5,$6,$7)
+           ON CONFLICT(idempotency_key) DO NOTHING RETURNING ledger_id""",
+        user_id, delta, str(reason)[:120], str(reference_type)[:60],
+        str(reference_id)[:200], str(idempotency_key), new_balance
+    )
+    if not ledger_id:
+        existing = await c.fetchrow(
+            "SELECT user_id,delta,reference_type,reference_id FROM points_ledger WHERE idempotency_key=$1",
+            str(idempotency_key)
+        )
+        if (not existing or int(existing["user_id"]) != user_id
+                or int(existing["delta"]) != delta
+                or existing["reference_type"] != str(reference_type)[:60]
+                or existing["reference_id"] != str(reference_id)[:200]):
+            raise RuntimeError("Points ledger idempotency-key conflict")
+        return False
+    await c.execute("UPDATE users SET points=$1 WHERE user_id=$2", new_balance, user_id)
+    return True
+
+
 async def register_user(uid, ref=None):
     async with db_pool.acquire() as c:
         async with c.transaction():
@@ -210,7 +265,7 @@ async def register_user(uid, ref=None):
                         "SELECT value FROM settings WHERE key='referral_bonus'") or REFERRAL_BONUS)
                     valid = await c.fetchval("SELECT user_id FROM users WHERE user_id=$1", ref)
                     if valid:
-                        await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2", bonus, ref)
+                        await apply_points_change(c, ref, bonus, "Referral bonus", "referral", str(uid), f"referral:{uid}")
                         await c.execute("UPDATE users SET referral_paid=TRUE WHERE user_id=$1", uid)
 
 
@@ -380,9 +435,14 @@ async def add_points(message: Message):
     try:
         _,u,a=message.text.split(); u=int(u); a=int(a)
         if a<=0: raise ValueError
-        async with db_pool.acquire() as c: res=await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2",a,u)
-        await message.answer("User not found." if res=="UPDATE 0" else f"Added {a} points.")
+        async with db_pool.acquire() as c:
+            async with c.transaction():
+                await apply_points_change(c,u,a,"Admin added points","admin_command",str(message.message_id),f"admin-add:{uuid.uuid4().hex}")
+        await message.answer(f"Added {a} points.")
     except (ValueError,AttributeError): await message.answer("Use: /addpoints ID AMOUNT")
+    except Exception as e:
+        print("Add points error:",repr(e))
+        await message.answer("Could not update points; no change was committed.")
 
 
 @dp.message(Command("removepoints"))
@@ -391,9 +451,19 @@ async def remove_points(message: Message):
     try:
         _,u,a=message.text.split(); u=int(u); a=int(a)
         if a<=0: raise ValueError
-        async with db_pool.acquire() as c: res=await c.execute("UPDATE users SET points=GREATEST(points-$1,0) WHERE user_id=$2",a,u)
-        await message.answer("User not found." if res=="UPDATE 0" else f"Removed up to {a} points.")
+        async with db_pool.acquire() as c:
+            async with c.transaction():
+                user=await c.fetchrow("SELECT points FROM users WHERE user_id=$1 FOR UPDATE",u)
+                if not user:
+                    await message.answer("User not found."); return
+                removed=min(int(user["points"]),a)
+                if removed:
+                    await apply_points_change(c,u,-removed,"Admin removed points","admin_command",str(message.message_id),f"admin-remove:{uuid.uuid4().hex}")
+        await message.answer(f"Removed {removed} points.")
     except (ValueError,AttributeError): await message.answer("Use: /removepoints ID AMOUNT")
+    except Exception as e:
+        print("Remove points error:",repr(e))
+        await message.answer("Could not update points; no change was committed.")
 
 
 @dp.message(Command("ban"))
@@ -480,7 +550,7 @@ async def approve_submission(message: Message):
                   WHERE s.submission_id=$1 AND s.status='pending' FOR UPDATE OF s""",sid)
                 if r:
                     await c.execute("UPDATE submissions SET status='approved' WHERE submission_id=$1",sid)
-                    await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2",r["reward"],r["user_id"])
+                    await apply_points_change(c,r["user_id"],r["reward"],"Task reward","task_submission",str(sid),f"task-submission:{sid}")
         if not r: await message.answer("Pending submission not found."); return
         await message.answer("Approved and points credited.")
         try: await bot.send_message(r["user_id"],f"Task approved: +{r['reward']} points.")
@@ -525,8 +595,8 @@ async def create_withdrawal(message: Message):
                     await message.answer("You already have a withdrawal request being processed."); return
                 if not user or user["points"]<amount:
                     await message.answer("Insufficient points."); return
-                await c.execute("UPDATE users SET points=points-$1 WHERE user_id=$2",amount,uid)
                 wid=await c.fetchval("INSERT INTO withdrawals(user_id,amount,wallet) VALUES($1,$2,$3) RETURNING withdrawal_id",uid,amount,f"{network}|{wallet}")
+                await apply_points_change(c,uid,-amount,"Withdrawal requested","withdrawal",str(wid),f"withdrawal-request:{wid}")
         await message.answer(f"Withdrawal request #{wid} submitted.\n{amount} points = ${amount/1000:.2f} USDT.\nAdmin processes payment manually.")
     except (ValueError,IndexError): await message.answer("Use: /withdraw AMOUNT TRC20|BEP20 WALLET_ADDRESS")
 
@@ -596,7 +666,8 @@ async def reject_withdrawal(message: Message):
         async with db_pool.acquire() as c:
             async with c.transaction():
                 r=await c.fetchrow("UPDATE withdrawals SET status='rejected' WHERE withdrawal_id=$1 AND status='pending' RETURNING user_id,amount",wid)
-                if r: await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2",r["amount"],r["user_id"])
+                if r:
+                    await apply_points_change(c,r["user_id"],r["amount"],"Withdrawal refund","withdrawal",str(wid),f"withdrawal-refund:{wid}")
         await message.answer("Rejected and points refunded." if r else "Pending request not found.")
     except (ValueError,IndexError): await message.answer("Use: /rejectwithdraw ID")
 
@@ -1003,7 +1074,7 @@ async def verify_campaign(message: Message):
                 await c.execute("UPDATE campaigns SET verified_joins=verified_joins+1,spent=spent+$1,updated_at=NOW() WHERE campaign_id=$2",reward,cid)
                 if not campaign["is_test"]:
                     await c.execute("UPDATE advertiser_wallets SET reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",reward,campaign["advertiser_id"])
-                    await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2",points,uid)
+                    await apply_points_change(c,uid,points,"Sponsored campaign reward","campaign_join",str(j["join_id"]),f"campaign-join:{j['join_id']}")
                 if campaign["verified_joins"]+1>=campaign["target_members"]:
                     remaining=campaign["total_budget"]-spent
                     await c.execute("UPDATE campaigns SET status='completed',budget_reserved=FALSE,updated_at=NOW() WHERE campaign_id=$1",cid)
