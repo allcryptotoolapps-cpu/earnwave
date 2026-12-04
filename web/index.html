@@ -12,41 +12,261 @@
 .bottom-nav{position:fixed;z-index:1000;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 5px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #ffffff18;background:rgba(13,16,23,.94);backdrop-filter:blur(24px) saturate(1.12);box-shadow:0 -10px 30px #0006}.nav-btn{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;min-width:0;padding:5px 0;background:transparent;color:#7f8998;font-size:9px;font-weight:650}.nav-btn span:first-child{width:31px;height:28px;display:grid;place-items:center;border-radius:10px;font-size:19px}.nav-btn span:last-child{font-size:9px}.nav-btn.active{color:#eee8f8}.nav-btn.active span:first-child{background:#302c3d;color:#d7c8f1}.nav-btn[data-page="profile"]{color:#cbb987}.nav-btn[data-page="profile"].active span:first-child{background:#393326;color:#e2d1a2}
 .card{margin:10px 0;padding:15px;border:1px solid #ffffff16;border-radius:16px;background:linear-gradient(145deg,#1d2430,#141922);box-shadow:0 9px 23px #0003}.card-head,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.row{font-size:11px}.muted{color:var(--muted)}.small{font-size:11px}.tiny{font-size:9px}.eyebrow{font-size:8px;letter-spacing:1.6px;color:#b8add8;font-weight:800}.badge{display:inline-flex;padding:5px 9px;border:1px solid #ffffff20;border-radius:30px;background:#ffffff08;color:#bcb6ca;font-size:9px;font-weight:750}.badge.green{color:#9bd6b4;border-color:#4a8568;background:#1b382b}.badge.red{color:#e1aeb6;border-color:#87545d;background:#3d252d}.badge.yellow{color:#e3ca8f;border-color:#7b6943;background:#38301f}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:43px;padding:10px 14px;border-radius:12px;background:linear-gradient(135deg,#8d7db5,#6d618f);color:#fff;font-size:12px;font-weight:750}.btn.secondary{border:1px solid #ffffff20;background:#252c37;color:#e8e7e2}.btn.success{background:linear-gradient(135deg,#397c62,#285c49);color:#f3fff8}.btn.danger{background:#713c47;color:#fff}.btn.full{width:100%;margin-top:9px}.btn.smallbtn{min-height:34px;padding:7px 10px;font-size:10px}.input,textarea,select{font-size:12px}.section input,.section textarea,.section select{display:block;width:100%;margin:6px 0 12px;padding:12px 13px;border:1px solid #3b4653;border-radius:11px;background:#111720;color:#f4f2ed}label{display:block;margin:10px 0 4px;color:#bfc5cf;font-size:10px;font-weight:700}.divider{height:1px;margin:13px 0;background:#ffffff18}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.stat{padding:13px;border:1px solid #ffffff16;border-radius:14px;background:#1a202a}.stat strong{display:block;margin-top:5px;font-size:18px}.empty{padding:22px 12px;text-align:center;color:#9da5b3;font-size:11px;line-height:1.55}.progress{height:5px;margin:9px 0;border-radius:9px;background:#303846;overflow:hidden}.progress span{display:block;height:100%;background:linear-gradient(90deg,#8eafc5,#b8d1df);border-radius:9px}.link{color:#b8acd9;overflow-wrap:anywhere}.hidden{display:none!important}.admin-label{color:#d6bd83;font-size:9px}.faq{padding:12px 0;border-top:1px solid #ffffff16}.faq summary{list-style:none;cursor:pointer;font-size:12px;font-weight:700}
 .sheet-overlay{position:fixed;z-index:1100;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px 10px calc(10px + env(safe-area-inset-bottom));background:#03050acc;backdrop-filter:blur(10px)}.sheet-overlay.hidden{display:none!important}.sheet{width:100%;max-width:560px;max-height:86dvh;overflow:auto;padding:18px;border:1px solid #414b59;border-radius:23px 23px 16px 16px;background:linear-gradient(155deg,#252d39,#171d26);box-shadow:0 -18px 55px #0009}.sheet-handle{width:38px;height:4px;margin:0 auto 16px;border-radius:5px;background:#5b6572}.sheet-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.sheet-close{width:34px;height:34px;border-radius:50%;background:#343d49;color:white}.sheet-note{padding:11px;border:1px solid #46515d;border-radius:11px;background:#242c36;color:#c3cad2;font-size:10px;line-height:1.5}.sheet-actions{display:flex;gap:8px;margin-top:12px}.sheet-actions .btn{flex:1}.address-row{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #ffffff18;border-radius:10px;background:#111720}.address-row>div{flex:1;overflow-wrap:anywhere}.toast{position:fixed;z-index:1200;left:14px;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));display:none;padding:12px 14px;border:1px solid #48515e;border-radius:13px;background:#252c36;color:white;font-size:12px;box-shadow:0 10px 28px #0008}.toast.show{display:block}.toast.error{background:#512b35}@keyframes page-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}@media(max-width:380px){main{padding-left:16px;padding-right:16px}.page-intro{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}.home-welcome h1{font-size:27px}.balance-main strong{font-size:33px}.cosmetic-art{height:102px}}@media(prefers-reduced-motion:reduce){.section.active,.profile-pane.active{animation:none!important}}
+
+/* EarnWave editorial product redesign */
+:root{--bg:#0b0c10;--text:#f5f2ec;--muted:#a6a4a1;--line:#34363c;--gold:#c9ad78;--violet:#9b8cc9;--mint:#83bda5;--blue:#8eafc5;--teal:#83b8b2}
+body{background:radial-gradient(ellipse at 50% -28%,#2c2936 0,transparent 52%),#0b0c10;letter-spacing:-.02em}
+header{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:8px}
+.brand{color:#d8c49b;font-size:9px;letter-spacing:3px}
+.brand:before{width:19px;height:19px;border-radius:6px;background:linear-gradient(145deg,#e9d6ad,#9d8150);box-shadow:0 2px 12px #c9ad7833}
+body:not([data-page="home"]) .header-row{display:none}
+body:not([data-page="home"]) header{padding-bottom:4px}
+main{padding:0 19px 24px}
+.screen-kicker{display:block;color:#c8b58c;font-size:9px;font-weight:780;letter-spacing:2px}
+h1,h2,h3{color:#f5f2ec}
+h2{font-size:27px;letter-spacing:-1.1px;font-weight:740}
+h3{font-size:17px;letter-spacing:-.45px;font-weight:710}
+.card,.stat{background:#171a20;border:1px solid #303640;box-shadow:0 8px 24px #0003}
+.btn{border-radius:13px;background:linear-gradient(145deg,#9286b5,#71668f);border:1px solid #b1a5d2;color:#fff;box-shadow:0 5px 15px #0003}
+.btn.secondary{background:#242832;border:1px solid #414955;color:#eeece7}
+.btn.success{background:linear-gradient(145deg,#518b73,#356b57);border:1px solid #79b298;color:#fff}
+.badge{background:#292832;border-color:#4b4658;color:#d8cde9}
+.bottom-nav{background:rgba(16,18,24,.96);border-top:1px solid #333943;box-shadow:0 -10px 28px #0006;backdrop-filter:blur(24px)}
+.nav-btn{color:#8e949f}.nav-btn.active{color:#e8e1f4}.nav-btn.active span:first-child{background:#343041;color:#eee4ff;box-shadow:none}
+.nav-btn[data-page="profile"]{color:#c9b783}.nav-btn[data-page="profile"].active span:first-child{background:#373126;color:#e1c995}
+.section.active{animation:ew-page-in .28s cubic-bezier(.2,.75,.25,1) both}
+@keyframes ew-page-in{from{opacity:.65;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+/* Home: editorial financial dashboard */
+.home-welcome{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:17px 0 20px}
+.home-welcome h2{font-size:28px;line-height:1.08;margin:8px 0 6px;max-width:310px}
+.home-welcome p{margin:0;color:#aaaeb7;font-size:12px}
+.home-live{display:flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #3d554b;border-radius:30px;color:#a6cbb5;font-size:8px;letter-spacing:1px;white-space:nowrap}
+.home-live i{width:6px;height:6px;border-radius:50%;background:#80c69c;box-shadow:0 0 9px #80c69c}
+.home-balance{position:relative;isolation:isolate;overflow:hidden;margin:0 0 28px;padding:22px 20px 17px;border:1px solid #76674b;border-radius:23px;background:linear-gradient(130deg,#272a30,#1b2028 65%,#28251f);box-shadow:0 15px 32px #0005,inset 0 1px 0 #ffffff12}
+.home-balance:before{content:"";position:absolute;z-index:-1;right:-95px;top:-125px;width:255px;height:255px;border:1px solid #c9ad783d;border-radius:50%;box-shadow:0 0 0 23px #c9ad780b,0 0 0 48px #c9ad7807,0 0 0 75px #c9ad7804}
+.home-balance-top{display:flex;justify-content:space-between;align-items:center;color:#d5c39e;font-size:9px;letter-spacing:2px;font-weight:780}
+.balance-mark{color:#777d88;font-size:8px;letter-spacing:1px}
+.home-balance-value{margin:17px 0 3px;font-size:clamp(35px,9vw,43px);font-weight:760;letter-spacing:-2px;line-height:1.05}
+.home-conversion{display:flex;align-items:baseline;gap:6px;color:#aeb4c0;font-size:11px;flex-wrap:wrap}
+.home-conversion strong{color:#f0eee9;font-size:16px}.home-conversion b{color:#777d88}
+.home-balance-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding-top:15px;border-top:1px solid #ffffff13}
+.home-balance-footer>div{display:flex;flex-direction:column;gap:5px}
+.home-balance-footer small{color:#9299a5;font-size:8px;letter-spacing:1.2px}
+.home-balance-footer strong{font-size:13px}
+.home-withdraw{padding:11px 15px;border:1px solid #a89bc8;border-radius:12px;background:linear-gradient(145deg,#887ca9,#655d82);color:white;font-size:12px;font-weight:720}
+.home-withdraw span{padding-left:8px}
+.balance-light{position:absolute;right:-70px;bottom:-95px;width:170px;height:170px;border-radius:50%;background:#c4a76b0b;filter:blur(10px);pointer-events:none}
+.home-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:0 0 12px}
+.home-section-head h3{margin:5px 0 0;font-size:18px}
+.live-caption{color:#838b98;font-size:9px}
+.home-metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.home-metric{position:relative;min-height:116px;padding:14px;border:1px solid #303741;border-radius:17px;background:linear-gradient(145deg,#1d222b,#15191f);overflow:hidden}
+.home-metric:after{content:"";position:absolute;right:-35px;top:-43px;width:95px;height:95px;border-radius:50%;background:var(--glow);filter:blur(29px);opacity:.19}
+.metric-violet{--glow:#9c83d4;border-color:#514764}.metric-mint{--glow:#6ab997;border-color:#3c5b4d}.metric-blue{--glow:#72a9c6;border-color:#3b5261}.metric-amber{--glow:#c9a568;border-color:#5d4b36}
+.metric-icon{position:absolute;right:13px;top:12px;color:var(--glow);font-size:17px}
+.home-metric small{display:block;color:#a8afbb;font-size:8px;letter-spacing:1.2px;font-weight:720}
+.home-metric strong{display:block;margin:13px 0 3px;font-size:25px;letter-spacing:-.8px}
+.home-metric em{font-style:normal;color:#818a97;font-size:9px}
+.home-feature{position:relative;display:flex;align-items:center;gap:14px;width:100%;margin:19px 0 27px;padding:17px;border:1px solid #625777;border-radius:18px;background:linear-gradient(115deg,#292537,#1d222a 70%,#29251e);text-align:left;color:#f5f2ec;overflow:hidden}
+.feature-orb{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border:1px solid #a89bc7;border-radius:15px;background:radial-gradient(circle at 35% 25%,#a394c6,#4c4562);font-size:21px;box-shadow:0 4px 16px #0004}
+.feature-copy{display:flex;flex-direction:column;gap:4px;flex:1}
+.feature-copy small{color:#c8b58c;font-size:8px;letter-spacing:1.6px}
+.feature-copy strong{font-size:16px}.feature-copy em{font-style:normal;color:#a6aab3;font-size:10px}
+.feature-arrow{font-size:21px;color:#d0c2e8}
+.recent-head{margin-top:0}.text-action{padding:7px 0;background:transparent;color:#c5b5df;font-size:10px;font-weight:680}
+.home-history{padding:3px 0;color:#a6aab3;font-size:11px}
+/* Shared editorial headers */
+.screen-hero{position:relative;isolation:isolate;overflow:hidden;margin:15px 0 21px;padding:20px 19px 17px;border:1px solid var(--hero-line);border-radius:22px;background:var(--hero-bg)}
+.screen-hero:after{content:"";position:absolute;z-index:-1;right:-42px;top:6px;width:170px;height:170px;border:1px solid #ffffff19;border-radius:50%;box-shadow:0 0 0 22px #ffffff05,0 0 0 48px #ffffff04}
+.screen-hero .screen-kicker{color:var(--hero-accent)}
+.screen-hero .hero-symbol{display:grid;place-items:center;width:43px;height:43px;margin:19px 0 14px;border:1px solid var(--hero-line);border-radius:14px;background:#ffffff0b;color:var(--hero-accent);font-size:22px}
+.screen-hero h2{position:relative;margin:0 0 7px;font-size:29px;line-height:1.06;letter-spacing:-1.1px}
+.screen-hero p{max-width:280px;margin:0;color:#b2b5be;font-size:11px;line-height:1.55}
+.hero-index{margin-top:20px;color:#888f9a;font-size:8px;letter-spacing:1.6px}.hero-index span{padding:0 6px;color:var(--hero-accent)}
+.earn-hero{--hero-line:#456b5b;--hero-accent:#9acbb0;--hero-bg:linear-gradient(135deg,#1d3028,#1a2224 65%,#252b2a)}
+.campaign-hero{--hero-line:#4a6475;--hero-accent:#a8c7d9;--hero-bg:linear-gradient(135deg,#202e39,#1b242c 65%,#252b31)}
+.wallet-hero{--hero-line:#4a706c;--hero-accent:#a4d0c8;--hero-bg:linear-gradient(135deg,#1d3433,#1a2428 65%,#252b2a)}
+/* Earn: clear status, no fake earning affordances */
+.earn-provider{margin:0 0 25px;padding:19px;border:1px solid #4b685a;border-radius:19px;background:linear-gradient(145deg,#1e3028,#1b2324 70%);box-shadow:0 10px 25px #0003}
+.provider-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}
+.provider-icon{display:grid;place-items:center;width:36px;height:36px;border:1px solid #638775;border-radius:12px;background:#ffffff09;color:#a9d4b9;font-size:17px}
+.earn-provider .screen-kicker{color:#a6cfb6}
+.earn-provider h3{margin:7px 0;font-size:20px}
+.earn-provider p{margin:0;color:#aeb8b0;font-size:11px;line-height:1.6}
+.provider-bottom{display:flex;justify-content:space-between;gap:10px;margin-top:17px;padding-top:12px;border-top:1px solid #ffffff13;color:#8e9d94;font-size:9px}
+.provider-bottom strong{color:#e0b2b9;font-size:9px}
+.earn-list-head,.campaign-discover-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:0 0 10px}
+.earn-list-head h3,.campaign-discover-head h3{margin:5px 0 0;font-size:19px}
+.earn-list-note,.campaign-count{color:#89939a;font-size:8px;letter-spacing:1px}
+.earn-future{margin-top:23px;padding:17px;border:1px dashed #3f5148;border-radius:17px;background:#171e1c}
+.earn-future h3{margin:7px 0 14px;font-size:17px}
+.future-row{display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid #ffffff12;color:#c5cbc5;font-size:11px}
+.future-row span:last-child{color:#81968a;font-size:8px;letter-spacing:1px}
+/* Campaigns: marketplace hierarchy */
+.advertiser-panel{padding:19px;border:1px solid #4c6472;border-radius:20px;background:linear-gradient(140deg,#202e39,#1a242d 75%);box-shadow:0 12px 28px #0003}
+.advertiser-top{display:flex;justify-content:space-between;align-items:center}
+.advertiser-top .screen-kicker{color:#a9c8d8}
+.advertiser-stamp{padding:6px 8px;border:1px solid #537568;border-radius:30px;color:#a8d3bc;font-size:8px;letter-spacing:1px}
+.advertiser-panel h3{margin:16px 0 7px;font-size:20px;max-width:250px}
+.advertiser-panel p{color:#b2bbc3;font-size:11px;line-height:1.6}
+.campaign-create{margin-top:17px;border-top:1px solid #ffffff18;padding-top:12px}
+.campaign-create summary{display:flex;justify-content:space-between;align-items:center;list-style:none;color:#f2f1ec;font-size:12px;font-weight:720;cursor:pointer}
+.campaign-create summary::-webkit-details-marker{display:none}.campaign-create summary b{color:#c9b7e5;font-size:21px;font-weight:400}
+.campaign-discover-head{margin-top:25px}
+.campaign-search{height:48px;padding:0 14px;border:1px solid #3e4855;border-radius:13px;background:#171d24;color:#f5f2ec;font-size:12px}
+#campaignList>.empty,#myCampaignList>.empty{padding:25px 12px}
+.my-campaigns{margin-top:25px;padding-top:20px;border-top:1px solid #303741}
+.my-campaigns h3{margin:6px 0;font-size:18px}.my-campaigns p{color:#969da7;font-size:10px}
+/* Wallet: separate personal and advertiser funds */
+.wallet-total{position:relative;overflow:hidden;margin-bottom:12px;padding:21px;border:1px solid #54736e;border-radius:22px;background:radial-gradient(circle at 100% 0,#83b8b21c,transparent 42%),linear-gradient(135deg,#233c3a,#1b292d 68%,#202b2b);box-shadow:0 13px 30px #0004}
+.wallet-total .screen-kicker{color:#a5d0c6}
+.wallet-points{margin:12px 0 0;font-size:42px;font-weight:760;letter-spacing:-1.8px}
+.wallet-unit{color:#98aaa5;font-size:8px;letter-spacing:1.7px}
+.wallet-usdt{display:flex;justify-content:space-between;align-items:center;margin-top:19px;padding-top:13px;border-top:1px solid #ffffff18;color:#aebdb8;font-size:10px}
+.wallet-usdt strong{color:#f3f2ed;font-size:18px}
+.wallet-network{display:flex;align-items:center;gap:7px;margin-top:15px;color:#92aaa4;font-size:8px;letter-spacing:1px}
+.wallet-network b{padding:5px 7px;border:1px solid #56736c;border-radius:7px;color:#c4ded5;font-size:8px}
+.wallet-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.wallet-action{display:flex;align-items:flex-start;flex-direction:column;gap:5px;min-height:115px;padding:15px;border:1px solid #3f5a56;border-radius:17px;background:linear-gradient(145deg,#1e302e,#192326);color:#f5f2ec;text-align:left}
+.wallet-action>span{display:grid;place-items:center;width:29px;height:29px;border:1px solid #648c80;border-radius:9px;color:#b2d7ca;font-size:17px}
+.wallet-action strong{font-size:13px}.wallet-action small{color:#9ba9a4;font-size:9px}
+.withdraw-action{border-color:#645978;background:linear-gradient(145deg,#2a2635,#1d222a)}.withdraw-action>span{border-color:#85779c;color:#c9b9dc}
+.wallet-funds,.wallet-history{margin-top:20px;padding:17px;border:1px solid #343d45;border-radius:18px;background:#171c21}
+.wallet-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+.wallet-card-head h3{margin:5px 0 0;font-size:17px}
+.funds-icon{color:#a4d0c8;font-size:20px}
+.funds-line{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid #ffffff12;color:#9ca7a5;font-size:10px}
+.funds-line strong{color:#e8ece8;font-size:11px}
+.history-mark{color:#88948f;font-size:8px;letter-spacing:1px}
+.wallet-disclaimer{margin:16px 2px;color:#828b91;font-size:9px;line-height:1.6}
+/* Profile Atelier: identity first, store concept second */
+.vip-cover{position:relative;overflow:hidden;margin:15px 0 14px;padding:19px;border:1px solid #78694f;border-radius:23px;background:radial-gradient(circle at 100% 0,#bda16b20,transparent 40%),linear-gradient(130deg,#292a2c,#1b2025 67%,#302b22);box-shadow:0 15px 32px #0005}
+.vip-cover:after{content:"";position:absolute;right:-75px;top:-100px;width:220px;height:220px;border:1px solid #c9ad7830;border-radius:50%;box-shadow:0 0 0 24px #c9ad7808,0 0 0 51px #c9ad7805;pointer-events:none}
+.vip-cover-top,.vip-cover-bottom{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vip-mark{color:#c9ad78;font-family:Georgia,serif;font-size:16px;letter-spacing:3px}
+.vip-cover-main{position:relative;z-index:1;display:flex;align-items:center;gap:14px;margin:25px 0}
+.vip-avatar{display:grid;place-items:center;flex:0 0 72px;width:72px;height:72px;overflow:hidden;border:2px solid #c9ad78;border-radius:23px;background:linear-gradient(145deg,#a68d61,#51452f);color:white;font-size:27px;font-weight:700;box-shadow:0 0 0 5px #c9ad7816}
+.vip-avatar img{width:100%;height:100%;object-fit:cover}
+.vip-identity{min-width:0}.vip-identity h2{margin:6px 0 3px;font-size:22px;overflow-wrap:anywhere}.vip-identity p{margin:0;color:#b4b2ac;font-size:10px}
+.profile-kicker{color:#d1bd91;font-size:8px;letter-spacing:1.6px;font-weight:780}
+.vip-tier{padding:6px 8px;border:1px solid #806e4d;border-radius:30px;color:#d4c093;font-size:8px;letter-spacing:1px}
+.vip-edition{color:#777e84;font-size:8px;letter-spacing:1px}
+.vip-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;margin:13px 0 19px;border:1px solid #363b43;border-radius:14px;background:#151920}
+.profile-tab{min-height:42px;border-radius:10px;background:transparent;color:#9299a3;font-size:11px;font-weight:700}
+.profile-tab.active{background:linear-gradient(145deg,#393346,#292630);color:#f0e8ff;box-shadow:inset 0 1px 0 #ffffff15}
+.vip-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:8px}
+.vip-section-head h3{margin:6px 0 0;font-size:19px;max-width:250px}
+.collection-count{color:#8d9297;font-size:8px;letter-spacing:1px}
+.vip-description{margin:0 0 15px;color:#a5a8ad;font-size:10px;line-height:1.6}
+.cosmetic-grid{gap:10px}
+.cosmetic-item{padding:11px;border:1px solid #373d45;border-radius:16px;background:linear-gradient(145deg,#20242b,#171b20);box-shadow:0 8px 20px #0003}
+.cosmetic-art{position:relative;display:grid;height:100px;place-items:center;margin-bottom:10px;border:1px solid #69604d;border-radius:12px;background:radial-gradient(circle at 50% 42%,#5b4c39,#252522 72%);color:#e0c18a}
+.cosmetic-art span{font-size:32px;text-shadow:0 4px 20px currentColor}
+.cosmetic-art small{position:absolute;left:9px;bottom:8px;color:#c3b18e;font-size:7px;letter-spacing:1px}
+.art-astral{background:radial-gradient(circle at 50% 42%,#544a6c,#25232d 72%);color:#c5b6e4;border-color:#6b5d81}
+.art-crown{background:radial-gradient(circle at 50% 42%,#74603e,#29251f 72%);color:#f0d18b}
+.art-jade{background:radial-gradient(circle at 50% 42%,#315c4c,#1b2823 72%);color:#9ad0b4;border-color:#527765}
+.cosmetic-item h3{margin:0 0 4px;font-size:12px}.cosmetic-item p{margin:0;color:#969ba0;font-size:9px}
+.cosmetic-status{display:block;margin-top:10px;color:#817c70;font-size:7px;letter-spacing:1px}
+.vip-store{position:relative;overflow:hidden;margin-top:17px;padding:19px;border:1px solid #756247;border-radius:19px;background:radial-gradient(circle at 100% 0,#b9996022,transparent 45%),linear-gradient(140deg,#302a21,#1d2024 72%);text-align:left}
+.store-lock{display:grid;place-items:center;width:37px;height:37px;margin-bottom:15px;border:1px solid #927b54;border-radius:12px;background:#c9ad7816;color:#dfc18a;font-size:17px}
+.vip-store .screen-kicker{color:#d2bd91}
+.vip-store h3{margin:7px 0;font-size:19px;max-width:250px}
+.vip-store p{color:#aaa9a2;font-size:10px;line-height:1.6}
+.store-perks{display:flex;flex-wrap:wrap;gap:6px;margin:13px 0}
+.store-perks span{padding:6px 8px;border:1px solid #514a3d;border-radius:30px;color:#c6b99d;font-size:8px}
+.vip-store>small{display:block;margin-top:9px;color:#88857d;font-size:8px}
+.vip-style-panel,.vip-account{margin:12px 0;padding:17px;border:1px solid #363c43;border-radius:18px;background:#181d23}
+.vip-style-panel h3,.vip-account h3{margin:7px 0;font-size:18px}
+.vip-style-panel p{color:#a2a7aa;font-size:10px;line-height:1.6}
+.profile-theme-grid{margin-top:14px}
+.vip-info-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #ffffff12;color:#999fa5;font-size:10px}
+.vip-info-row strong{color:#e7e7e2;text-align:right;overflow-wrap:anywhere}
+#profile[data-theme="imperial"] .vip-cover{border-color:#766b96;background:radial-gradient(circle at 100% 0,#9c8acb22,transparent 40%),linear-gradient(130deg,#292532,#1b2025 67%,#302b3c)}
+#profile[data-theme="jade"] .vip-cover{border-color:#547d68;background:radial-gradient(circle at 100% 0,#75bd9422,transparent 40%),linear-gradient(130deg,#202e28,#1b2025 67%,#22352b)}
+/* Remove stale prototype and neon layers from the final visual language */
+body:before{display:none!important}
+@media(max-width:380px){.home-welcome h2{font-size:25px}.home-balance{padding:19px 16px}.screen-hero h2{font-size:26px}.vip-cover{padding:16px}.vip-avatar{width:63px;height:63px;flex-basis:63px}}
+@media(prefers-reduced-motion:reduce){.section.active{animation:none!important}}
+
 </style>
 </head>
 <body data-page="home">
 <header class="app-header"><div class="brand-row"><div class="brand-mark">E</div><div class="brand-word">EARNWAVE</div><span class="connection-pill" id="connection">Connecting...</span></div></header>
 <main>
 <section id="home" class="section active">
-<div class="home-welcome"><div><span class="section-overline">YOUR EARNWAVE</span><h1 id="greeting">Welcome back</h1><p>Every step forward, in one place.</p></div><div class="home-avatar">✦</div></div>
-<div class="home-balance-panel"><div class="balance-topline"><span>AVAILABLE BALANCE</span><span class="live-indicator">LIVE</span></div><div class="balance-main"><strong id="balance">0 Points</strong><span>1,000 points = 1 USDT</span></div><div class="balance-bottom"><div><small>USDT VALUE</small><strong id="usdtValue">$0.000</strong></div><div><small>MIN. WITHDRAWAL</small><strong id="minWithdraw">5,000 Points</strong></div></div><div class="balance-actions"><button class="action-primary" onclick="openSheet('withdrawSheet')">Withdraw <span>↗</span></button><button class="action-quiet" onclick="navigate('wallet')">Transactions <span>→</span></button></div><i class="balance-orb"></i></div>
-<div class="section-line"><div><span class="section-overline">YOUR ACTIVITY</span><h2>Progress snapshot</h2></div><span class="data-caption">Live data</span></div>
-<div class="activity-grid"><div class="activity-tile tile-violet"><span>Referrals</span><strong id="refCount">0</strong><small>Total invited</small></div><div class="activity-tile tile-gold"><span>Paid referrals</span><strong id="paidRefCount">0</strong><small>Qualified</small></div><div class="activity-tile tile-blue"><span>Available tasks</span><strong id="taskCount">0</strong><small>Ready to explore</small></div><div class="activity-tile tile-green"><span>Active campaigns</span><strong id="campaignCount">0</strong><small>Sponsored channels</small></div></div>
-<div class="home-feature"><div><span class="section-overline">EARN CENTER</span><h2>Your next reward starts here.</h2><p>Explore verified tasks and rewarded opportunities when available.</p><button class="feature-link" onclick="navigate('tasks')">Explore earning ↗</button></div><div class="feature-symbol">✧</div></div>
-<div class="section-line compact"><div><span class="section-overline">ACCOUNT</span><h2>Recent activity</h2></div><button class="text-action" onclick="navigate('wallet')">View all →</button></div><div id="homeHistory" class="activity-feed">Loading activity...</div></section>
-  <section id="tasks" class="section"><div class="page-intro earn-intro"><span class="section-overline">EARNWAVE REWARDS</span><h1>Earn</h1><p>Choose an opportunity. Complete it. Get verified.</p><div class="intro-art">✦</div></div>
-<div class="earn-status-panel"><div class="panel-heading"><div><span class="section-overline">REWARDED ADS</span><h2>Watch &amp; earn</h2></div><span class="status-chip unavailable">Unavailable</span></div><p>Rewarded ads will appear here when an approved advertising provider is active. Rewards are credited only after the provider confirms completion.</p><div class="provider-track"><i></i><i></i><i></i><i></i></div><small>Waiting for an approved provider</small></div>
-<div class="section-line"><div><span class="section-overline">EARNWAVE VERIFIED</span><h2>Available tasks</h2></div><span class="data-caption">Task rewards</span></div><div id="taskList"><div class="empty">Loading tasks...</div></div>
-<div class="future-list"><div class="future-row"><b>◷</b><div><strong>Daily Check-in</strong><small>A daily reward experience is planned.</small></div><span class="status-chip">Coming soon</span></div><div class="future-row"><b>✧</b><div><strong>Platform bonuses</strong><small>New EarnWave-managed rewards.</small></div><span class="status-chip">Coming soon</span></div></div></section>
-  <section id="campaigns" class="section"><div class="page-intro campaign-intro"><span class="section-overline">THE DISCOVERY SPACE</span><h1>Campaigns</h1><p>Discover sponsored opportunities from public Telegram channels.</p><div class="intro-art">◈</div></div>
-<div class="advertiser-feature"><div class="advertiser-top"><span class="section-overline">FOR ADVERTISERS</span><span class="status-chip">Campaign studio</span></div><h2>Turn your channel into a campaign.</h2><p>Create a sponsored public Telegram channel campaign. Your budget is reserved from your advertiser wallet and submitted for admin review.</p><details class="campaign-create"><summary><span>Create a campaign</span><b>＋</b></summary><label for="campaignTitle">Campaign title</label><input id="campaignTitle" maxlength="120" placeholder="e.g. Join our channel"><label for="campaignLink">Public Telegram channel link</label><input id="campaignLink" placeholder="https://t.me/yourchannel" autocomplete="url"><label for="campaignTarget">Target members</label><input id="campaignTarget" type="number" min="1" max="100000" placeholder="e.g. 100"><label for="campaignReward">Reward per verified join (USDT)</label><input id="campaignReward" type="number" min="0.001" step="0.001" placeholder="e.g. 0.01"><div id="campaignEstimate" class="estimate-line">Estimated budget: 0.00 USDT</div><button class="action-primary full" onclick="createCampaign()">Submit campaign →</button><p class="form-note">Bot must be an administrator of your public channel. Minimum budget: 1 USDT. Admin approval required.</p></details></div>
-<div class="section-line compact"><div><span class="section-overline">OPEN OPPORTUNITIES</span><h2>Explore campaigns</h2></div></div><label for="campaignSearch">Search by campaign name</label><input id="campaignSearch" type="search" placeholder="Search campaigns..." oninput="filterCampaigns()"><div id="campaignList"><div class="empty">Loading campaigns...</div></div>
-<div class="my-campaigns-block"><div class="section-line compact"><div><span class="section-overline">ADVERTISER WORKSPACE</span><h2>My campaigns</h2></div></div><p class="subtle-copy">Track review status, verified joins and remaining budget.</p><div id="myCampaignList"><div class="empty">Loading your campaigns...</div></div></div></section>
-  <section id="wallet" class="section"><div class="page-intro wallet-intro"><span class="section-overline">YOUR MONEY</span><h1>Wallet</h1><p>Clear balances. Transparent transactions.</p></div>
-<div class="wallet-total"><div class="wallet-total-head"><span>YOUR POINTS BALANCE</span><span>USDT · TRC20 · BEP20</span></div><strong id="walletPoints">0</strong><span class="wallet-points-label">POINTS</span><div class="wallet-value"><small>ESTIMATED VALUE</small><strong id="walletUsdt">$0.000</strong></div></div>
-<div class="wallet-action-grid"><button class="wallet-action deposit-action" onclick="openSheet('depositSheet')"><span>↓</span><strong>Deposit USDT</strong><small>Add advertiser funds</small></button><button class="wallet-action withdraw-action" onclick="openSheet('withdrawSheet')"><span>↑</span><strong>Withdraw</strong><small>Request points payout</small></button></div>
-<div class="wallet-disclosure"><span>ⓘ</span><p>EarnWave does not charge a withdrawal fee. Blockchain network fees are paid by the sender.</p></div>
-<div class="advertiser-balance"><div class="section-line compact"><div><span class="section-overline">ADVERTISER ACCOUNT</span><h2>Campaign funds</h2></div><button class="text-action" onclick="openSheet('advWithdrawSheet')">Withdraw →</button></div><div class="advertiser-funds"><div><small>AVAILABLE</small><strong id="advAvailable">0.00 USDT</strong></div><div><small>RESERVED</small><strong id="advReserved">0.00 USDT</strong></div></div></div>
-<div class="section-line compact"><div><span class="section-overline">YOUR RECORD</span><h2>Transaction history</h2></div></div><div id="historyList" class="transaction-list"><div class="empty">Loading history...</div></div></section>
-  <section id="profile" class="section" data-theme="obsidian"><div class="vip-intro"><div><span class="section-overline">EARNWAVE PRIVATE COLLECTION</span><h1>VIP Atelier</h1><p>Make your profile unmistakably yours.</p></div><div class="vip-star">✧</div></div>
-<div class="vip-identity-card"><div class="vip-card-glow"></div><div class="vip-card-top"><span>THE EARNWAVE EDITION</span><span>01 / MEMBER</span></div><div class="vip-card-main"><div class="profile-avatar"><img id="vipAvatarImage" alt="Telegram profile photo" hidden><span id="vipAvatarInitial">E</span><span class="profile-crown">✦</span></div><div class="profile-identity"><span class="profile-kicker">YOUR MEMBER IDENTITY</span><h3 id="vipHeroName">Your profile</h3><p id="vipHeroUsername">Telegram member</p></div></div><div class="vip-card-bottom"><span class="vip-member-mark">E</span><span class="profile-tier">MEMBER</span></div></div>
-<div class="vip-section-head"><div><span class="section-overline">THE COLLECTION</span><h2>Personalise your presence</h2></div><span class="collection-count">04 STYLES</span></div>
-<div class="profile-tabs" role="tablist" aria-label="Profile settings"><button class="profile-tab active" id="profileTabCosmetics" type="button" role="tab" aria-selected="true" aria-controls="profilePaneCosmetics" onclick="showProfileTab('cosmetics')">Collection</button><button class="profile-tab" id="profileTabStyle" type="button" role="tab" aria-selected="false" aria-controls="profilePaneStyle" onclick="showProfileTab('style')">My style</button></div>
-<div id="profilePaneCosmetics" class="profile-pane active" role="tabpanel" aria-labelledby="profileTabCosmetics"><div class="vip-catalog-intro"><span class="section-overline">SIGNATURE OBJECTS</span><h2>Designed to be seen.</h2><p>Visual identity items only. They never change earning rates or rewards.</p></div>
-<div class="cosmetic-grid"><article class="cosmetic-item cosmetic-obsidian"><div class="cosmetic-art"><span class="artifact-halo"></span><b>◉</b></div><div class="cosmetic-meta"><span>FRAME · 01</span><span>CLASSIC</span></div><h3>Obsidian Halo</h3><p>A sculpted frame with a polished finish.</p></article><article class="cosmetic-item cosmetic-astral"><div class="cosmetic-art"><span class="artifact-halo"></span><b>✧</b></div><div class="cosmetic-meta"><span>EMBLEM · 02</span><span>ASTRAL</span></div><h3>Astral Filigree</h3><p>A luminous signature emblem for your identity.</p></article><article class="cosmetic-item cosmetic-champagne"><div class="cosmetic-art"><span class="artifact-halo"></span><b>♛</b></div><div class="cosmetic-meta"><span>ACCENT · 03</span><span>ATELIER</span></div><h3>Champagne Crown</h3><p>A warm metallic accent with a refined edge.</p></article><article class="cosmetic-item cosmetic-jade"><div class="cosmetic-art"><span class="artifact-halo"></span><b>◇</b></div><div class="cosmetic-meta"><span>THEME · 04</span><span>JADE</span></div><h3>Jade Monolith</h3><p>A deep green profile treatment.</p></article></div>
-<div class="vip-store-panel"><div class="store-panel-head"><span class="section-overline">VIP STORE</span><span class="status-chip">Preview</span></div><h2>Build a signature profile.</h2><p>Explore future collections of avatar frames, emblems, name accents and profile themes. Purchases and Telegram Stars checkout are not active yet.</p><div class="store-perk-list"><span><b>01</b> Exclusive visual identity</span><span><b>02</b> Curated cosmetic collections</span><span><b>03</b> Personal profile styling</span></div><button class="store-cta" type="button" disabled>VIP purchases opening later ↗</button></div></div>
-<div id="profilePaneStyle" class="profile-pane" role="tabpanel" aria-labelledby="profileTabStyle"><div class="style-preview-card"><span class="section-overline">LIVE PREVIEW</span><h2>Your profile, your atmosphere.</h2><p>Choose a visual theme. It changes only your Profile screen and its navigation icon.</p><div class="profile-theme-grid"><button type="button" class="profile-theme-choice selected" data-theme-choice="obsidian" aria-pressed="true" onclick="selectProfileTheme('obsidian',this)"><span class="theme-swatch obsidian-swatch"></span><strong>Obsidian</strong><small>Classic</small></button><button type="button" class="profile-theme-choice" data-theme-choice="imperial" aria-pressed="false" onclick="selectProfileTheme('imperial',this)"><span class="theme-swatch imperial-swatch"></span><strong>Imperial</strong><small>Violet</small></button><button type="button" class="profile-theme-choice" data-theme-choice="jade" aria-pressed="false" onclick="selectProfileTheme('jade',this)"><span class="theme-swatch jade-swatch"></span><strong>Jade</strong><small>Emerald</small></button></div></div>
-<div class="account-details"><div class="section-line compact"><div><span class="section-overline">ACCOUNT</span><h2>Your details</h2></div></div><div class="account-row"><span>Name</span><strong id="profileName">-</strong></div><div class="account-row"><span>Username</span><strong id="profileUsername">-</strong></div><div class="account-row"><span>Telegram ID</span><strong id="profileId">-</strong></div><div class="account-row"><span>Language</span><strong id="profileLanguage">-</strong></div><div class="account-row"><span>Account type</span><strong id="profileRole">User</strong></div><div class="actions"><button id="profileAdminButton" class="action-quiet hidden" onclick="navigate('admin')">Admin dashboard</button><button class="action-quiet" onclick="navigate('referral')">Invite friends</button><button class="action-quiet" onclick="navigate('help')">Help &amp; FAQ</button><button class="action-quiet" onclick="window.open('/privacy.html','_blank')">Privacy</button><button class="action-quiet" onclick="window.open('/terms.html','_blank')">Terms</button></div></div></div></section>
+  <div class="home-welcome"><div><span class="screen-kicker">EARNWAVE / PERSONAL</span><h2 id="homeTitle">Your money. Your momentum.</h2><p>One place for every earning opportunity.</p></div><span class="home-live"><i></i> LIVE</span></div>
+  <div class="home-balance">
+    <div class="home-balance-top"><span>AVAILABLE BALANCE</span><span class="balance-mark">EW / 01</span></div>
+    <div class="home-balance-value" id="balance">0 Points</div>
+    <div class="home-conversion">≈ <strong id="usdtValue">$0.000</strong><span>USDT</span><b>·</b><span>1,000 pts = 1 USDT</span></div>
+    <div class="home-balance-footer"><div><small>MINIMUM CASH OUT</small><strong id="minWithdraw">5,000 Points</strong></div><button class="home-withdraw" type="button" onclick="openSheet('withdrawSheet')">Withdraw <span>↗</span></button></div>
+    <div class="balance-light" aria-hidden="true"></div>
+  </div>
+  <div class="home-section-head"><div><span class="screen-kicker">YOUR ACTIVITY</span><h3>Account overview</h3></div><span class="live-caption">Updated from your account</span></div>
+  <div class="home-metrics">
+    <div class="home-metric metric-violet"><span class="metric-icon">↗</span><small>TOTAL REFERRALS</small><strong id="refCount">0</strong><em>People invited</em></div>
+    <div class="home-metric metric-mint"><span class="metric-icon">✦</span><small>PAID REFERRALS</small><strong id="paidRefCount">0</strong><em>Qualified invites</em></div>
+    <div class="home-metric metric-blue"><span class="metric-icon">▤</span><small>AVAILABLE TASKS</small><strong id="taskCount">0</strong><em>Ways to earn</em></div>
+    <div class="home-metric metric-amber"><span class="metric-icon">◈</span><small>ACTIVE CAMPAIGNS</small><strong id="campaignCount">0</strong><em>Sponsored offers</em></div>
+  </div>
+  <button class="home-feature" type="button" onclick="navigate('tasks')"><span class="feature-orb" aria-hidden="true">✦</span><span class="feature-copy"><small>YOUR NEXT MOVE</small><strong>Explore earning</strong><em>Discover tasks and approved rewards</em></span><span class="feature-arrow">↗</span></button>
+  <div class="home-section-head recent-head"><div><span class="screen-kicker">THE LATEST</span><h3>Recent activity</h3></div><button class="text-action" type="button" onclick="navigate('wallet')">All activity ↗</button></div>
+  <div class="home-history" id="homeHistory">Loading activity...</div>
+</section>
+  <section id="tasks" class="section">
+  <div class="screen-hero earn-hero"><span class="screen-kicker">EARNWAVE / REWARDS</span><div class="hero-symbol">✦</div><h2>Earn on your terms.</h2><p>Explore verified opportunities managed by EarnWave.</p><div class="hero-index">01 <span>—</span> REWARD CENTER</div></div>
+  <div class="earn-provider"><div class="provider-top"><span class="provider-icon">▶</span><span class="badge red">NOT ACTIVE</span></div><span class="screen-kicker">REWARDED ADVERTISING</span><h3>Watch. Complete. Get rewarded.</h3><p>Rewarded ads will appear here when an approved advertising provider is active. Rewards are credited only after provider confirmation.</p><div class="provider-bottom"><span>Provider status</span><strong>Currently unavailable</strong></div></div>
+  <div class="earn-list-head"><div><span class="screen-kicker">EARNWAVE ORIGINALS</span><h3>Verified tasks</h3></div><span class="earn-list-note">01 / TASKS</span></div>
+  <div id="taskList"><div class="empty">Loading tasks...</div></div>
+  <div class="earn-future"><span class="screen-kicker">IN DEVELOPMENT</span><h3>More ways to earn are coming.</h3><div class="future-row"><span>Daily check-in</span><span>COMING SOON</span></div><div class="future-row"><span>Platform bonuses</span><span>COMING SOON</span></div></div>
+</section>
+  <section id="campaigns" class="section">
+  <div class="screen-hero campaign-hero"><span class="screen-kicker">EARNWAVE / DISCOVERY</span><div class="hero-symbol">◈</div><h2>Good channels.<br>Real opportunities.</h2><p>Discover sponsored public Telegram channels and earn verified rewards.</p><div class="hero-index">02 <span>—</span> CAMPAIGN EXCHANGE</div></div>
+  <div class="advertiser-panel"><div class="advertiser-top"><span class="screen-kicker">FOR CHANNEL OWNERS</span><span class="advertiser-stamp">ADVERTISER</span></div><h3>Put your community in the spotlight.</h3><p>Create a sponsored public-channel campaign. Your budget is reserved from your advertiser wallet and submitted for admin review.</p><details class="campaign-create"><summary><span>Create a campaign</span><b>＋</b></summary>
+      <label for="campaignTitle">Campaign title</label><input id="campaignTitle" maxlength="120" placeholder="e.g. Join our channel">
+      <label for="campaignLink">Public Telegram channel link</label><input id="campaignLink" placeholder="https://t.me/yourchannel" autocomplete="url">
+      <label for="campaignTarget">Target members</label><input id="campaignTarget" type="number" min="1" max="100000" placeholder="e.g. 100">
+      <label for="campaignReward">Reward per verified join (USDT)</label><input id="campaignReward" type="number" min="0.001" step="0.001" placeholder="e.g. 0.01">
+      <div class="muted tiny" id="campaignEstimate">Estimated budget: 0.00 USDT</div>
+      <button class="btn full" type="button" onclick="createCampaign()">Create Campaign</button>
+      <p class="muted tiny">The EarnWave bot must be an administrator of your public channel. Minimum campaign budget: 1 USDT. Campaigns require admin approval.</p>
+    </details></div>
+  <div class="campaign-discover-head"><div><span class="screen-kicker">OPEN OPPORTUNITIES</span><h3>Explore campaigns</h3></div><span class="campaign-count">PUBLIC CHANNELS</span></div>
+  <input id="campaignSearch" class="campaign-search" type="search" placeholder="Search by campaign or channel..." oninput="filterCampaigns()">
+  <div id="campaignList"><div class="empty">Loading campaigns...</div></div>
+  <div class="my-campaigns"><span class="screen-kicker">ADVERTISER CONSOLE</span><h3>Your campaigns</h3><p>Review status, verified joins and remaining budget.</p><div id="myCampaignList"><div class="empty">Loading your campaigns...</div></div></div>
+</section>
+  <section id="wallet" class="section">
+  <div class="screen-hero wallet-hero"><span class="screen-kicker">EARNWAVE / FINANCE</span><div class="hero-symbol">◫</div><h2>Your wallet,<br>in full control.</h2><p>Move between your rewards and campaign funds with clarity.</p><div class="hero-index">03 <span>—</span> WALLET</div></div>
+  <div class="wallet-total"><span class="screen-kicker">PERSONAL REWARDS</span><div class="wallet-points" id="walletPoints">0</div><span class="wallet-unit">POINTS BALANCE</span><div class="wallet-usdt"><span>USDT equivalent</span><strong id="walletUsdt">$0.000</strong></div><div class="wallet-network">SUPPORTED NETWORKS <b>TRC20</b><b>BEP20</b></div></div>
+  <div class="wallet-actions"><button class="wallet-action deposit-action" type="button" onclick="openSheet('depositSheet')"><span>＋</span><strong>Deposit USDT</strong><small>Add advertiser funds</small></button><button class="wallet-action withdraw-action" type="button" onclick="openSheet('withdrawSheet')"><span>↗</span><strong>Withdraw</strong><small>Cash out your points</small></button></div>
+  <div class="wallet-funds"><div class="wallet-card-head"><div><span class="screen-kicker">ADVERTISER ACCOUNT</span><h3>Campaign funds</h3></div><span class="funds-icon">◈</span></div><div class="funds-line"><span>Available</span><strong id="advAvailable">0.00 USDT</strong></div><div class="funds-line"><span>Reserved for campaigns</span><strong id="advReserved">0.00 USDT</strong></div><button class="text-action" type="button" onclick="openSheet('advWithdrawSheet')">Withdraw advertiser funds ↗</button></div>
+  <div class="wallet-history"><div class="wallet-card-head"><div><span class="screen-kicker">ACCOUNT RECORD</span><h3>Transactions</h3></div><span class="history-mark">LATEST</span></div><div id="historyList"><div class="empty">Loading history...</div></div></div>
+  <p class="wallet-disclaimer">EarnWave does not charge a withdrawal fee. Blockchain network fees are paid by you. Always verify the selected network and address.</p>
+</section>
+  <section id="profile" class="section" data-theme="obsidian">
+  <div class="vip-cover"><div class="vip-cover-top"><span class="screen-kicker">EARNWAVE / PRIVATE COLLECTION</span><span class="vip-mark">E W</span></div><div class="vip-cover-main"><div class="vip-avatar"><img id="vipAvatarImage" alt="Telegram profile photo" hidden><span id="vipAvatarInitial">E</span></div><div class="vip-identity"><span class="profile-kicker">MEMBER IDENTITY</span><h2 id="vipHeroName">Your profile</h2><p id="vipHeroUsername">Telegram member</p></div></div><div class="vip-cover-bottom"><span class="vip-tier">STANDARD MEMBER</span><span class="vip-edition">PROFILE ATELIER · 001</span></div></div>
+  <div class="vip-tabs" role="tablist" aria-label="Profile settings"><button class="profile-tab active" id="profileTabCosmetics" type="button" role="tab" aria-selected="true" aria-controls="profilePaneCosmetics" onclick="showProfileTab('cosmetics')">The collection</button><button class="profile-tab" id="profileTabStyle" type="button" role="tab" aria-selected="false" aria-controls="profilePaneStyle" onclick="showProfileTab('style')">Personal style</button></div>
+  <div id="profilePaneCosmetics" class="profile-pane active" role="tabpanel" aria-labelledby="profileTabCosmetics">
+    <div class="vip-section-head"><div><span class="screen-kicker">CURATED COSMETICS</span><h3>Make it unmistakably yours.</h3></div><span class="collection-count">04 PIECES</span></div>
+    <p class="vip-description">A visual identity collection for members who want their profile to stand apart. Cosmetics never change earning rates or rewards.</p>
+    <div class="cosmetic-grid">
+      <div class="cosmetic-item"><div class="cosmetic-art art-halo"><span>◉</span><small>01 / FRAME</small></div><h3>Obsidian Halo</h3><p>Signature avatar frame</p><span class="cosmetic-status">CONCEPT PREVIEW</span></div>
+      <div class="cosmetic-item"><div class="cosmetic-art art-astral"><span>✧</span><small>02 / EMBLEM</small></div><h3>Astral Filigree</h3><p>Violet profile emblem</p><span class="cosmetic-status">CONCEPT PREVIEW</span></div>
+      <div class="cosmetic-item"><div class="cosmetic-art art-crown"><span>♛</span><small>03 / NAME EFFECT</small></div><h3>Champagne Crown</h3><p>Gold name treatment</p><span class="cosmetic-status">CONCEPT PREVIEW</span></div>
+      <div class="cosmetic-item"><div class="cosmetic-art art-jade"><span>◇</span><small>04 / BACKDROP</small></div><h3>Jade Monolith</h3><p>Emerald profile backdrop</p><span class="cosmetic-status">CONCEPT PREVIEW</span></div>
+    </div>
+    <div class="vip-store"><div class="store-lock">✦</div><span class="screen-kicker">THE VIP STORE</span><h3>A more personal kind of status.</h3><p>Premium frames, emblems, name effects and profile themes are being prepared for a real purchase experience.</p><div class="store-perks"><span>Exclusive visual identity</span><span>Personal collection</span><span>Telegram Stars checkout planned</span></div><button class="btn secondary full" type="button" disabled>Store not open yet</button><small>Preview only · No purchases are currently available</small></div>
+  </div>
+  <div id="profilePaneStyle" class="profile-pane" role="tabpanel" aria-labelledby="profileTabStyle">
+    <div class="vip-style-panel"><span class="screen-kicker">YOUR PROFILE ENVIRONMENT</span><h3>Choose your atmosphere.</h3><p>Your selection changes only the Profile screen and its navigation identity. Other app sections keep the shared EarnWave design.</p>
+      <div class="profile-theme-grid"><button type="button" class="profile-theme-choice selected" data-theme-choice="obsidian" aria-pressed="true" onclick="selectProfileTheme('obsidian',this)"><span class="theme-swatch obsidian-swatch"></span><strong>Obsidian</strong><small>Classic</small></button><button type="button" class="profile-theme-choice" data-theme-choice="imperial" aria-pressed="false" onclick="selectProfileTheme('imperial',this)"><span class="theme-swatch imperial-swatch"></span><strong>Imperial</strong><small>Violet</small></button><button type="button" class="profile-theme-choice" data-theme-choice="jade" aria-pressed="false" onclick="selectProfileTheme('jade',this)"><span class="theme-swatch jade-swatch"></span><strong>Jade</strong><small>Emerald</small></button></div>
+    </div>
+    <div class="vip-account"><span class="screen-kicker">ACCOUNT INFORMATION</span><h3>Your EarnWave identity</h3><div class="vip-info-row"><span>Name</span><strong id="profileName">-</strong></div><div class="vip-info-row"><span>Username</span><strong id="profileUsername">-</strong></div><div class="vip-info-row"><span>Telegram ID</span><strong id="profileId">-</strong></div><div class="vip-info-row"><span>Language</span><strong id="profileLanguage">-</strong></div><div class="vip-info-row"><span>Account type</span><strong id="profileRole">User</strong></div><div class="actions"><button id="profileAdminButton" class="btn secondary hidden" type="button" onclick="navigate('admin')">Admin Dashboard</button><button class="btn secondary" type="button" onclick="navigate('referral')">Invite Friends</button><button class="btn secondary" type="button" onclick="navigate('help')">Help &amp; FAQ</button></div><div class="actions"><button class="btn secondary smallbtn" type="button" onclick="window.open('/privacy.html','_blank')">Privacy</button><button class="btn secondary smallbtn" type="button" onclick="window.open('/terms.html','_blank')">Terms</button></div></div>
+    <div class="vip-account"><span class="screen-kicker">FUTURE COLLECTIONS</span><h3>Your journey, documented.</h3><p class="muted small">Levels, achievements and public profile emblems will appear after those systems are implemented.</p><span class="badge">In development</span></div>
+  </div>
+</section>
 
   <section id="referral" class="section"><h2 class="page-title">Referral Program</h2><div class="card"><h3>Invite Friends 🎁</h3><p class="muted small">Share your referral link and earn rewards according to program rules.</p><div class="stat"><span class="muted small">Referral Bonus</span><strong id="refBonus">0 Points</strong></div><label>Your referral link</label><input id="refLink" readonly><button class="btn full" onclick="copyReferral()">Copy Referral Link</button><div class="divider"></div><div class="row"><span class="muted">Total referrals</span><strong id="refTotal">0</strong></div><div class="row"><span class="muted">Paid referrals</span><strong id="paidRefTotal">0</strong></div></div></section>
   <section id="help" class="section">
