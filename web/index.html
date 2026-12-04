@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#080d1b">
-<title>EarnWave</title>
+<meta name="theme-color" content="#13131A">
+<title>EarnWave — Rewards & Community</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--bg:#080d1b;--panel:#111a2d;--panel2:#17243b;--border:#263653;--text:#f4f7ff;--muted:#91a1bd;--blue:#6387ff;--violet:#9270ff;--green:#27d6a0;--red:#ff6d87;--yellow:#ffd071}
@@ -104,12 +104,80 @@ main{width:100%;min-width:0}
   .bottom-nav .nav-btn span:last-child{font-size:9px!important}
   .bottom-nav .nav-btn span:first-child{font-size:17px!important}
 }
+
+/* EarnWave premium design system refinement — shared across all five screens */
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Jost:wght@500;600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap');
+:root{--bg:#13131A;--panel:#1B1B22;--panel2:#1F1F26;--border:#484553;--text:#E4E1EB;--muted:#AAA5B7;--blue:#CBBEFF;--violet:#6E56CF;--green:#6DDC9E;--yellow:#E9C349;--red:#FF8C91}
+html,body{background:#13131A;color:var(--text);font-family:"Instrument Sans",-apple-system,BlinkMacSystemFont,sans-serif}
+body{background:radial-gradient(ellipse at 50% -18%,#30264d 0%,transparent 42%),#13131A}
+header{padding-top:max(22px,env(safe-area-inset-top))}
+.brand{color:#E9C349;letter-spacing:2.6px}
+.brand:before{background:linear-gradient(145deg,#E9C349,#8C6A1A);box-shadow:0 5px 18px #E9C34935}
+h1,h2,.page-title{font-family:"Jost","Instrument Sans",sans-serif}
+.balance{background:linear-gradient(125deg,#33285A 0%,#28213D 54%,#4B3A22 100%);border:1px solid #CBBEFF55;box-shadow:0 18px 45px #0005}
+.balance .amount{font-family:"Spline Sans Mono",monospace;letter-spacing:-1.4px}
+.card,.stat{background:linear-gradient(150deg,#202029,#191920);border-color:#393742;box-shadow:0 10px 28px #0003}
+.card{border-radius:19px}.stat{border-radius:16px}
+.btn{background:linear-gradient(135deg,#6E56CF,#5842B1);color:#F5F0FF;box-shadow:0 5px 16px #6E56CF30}
+.btn.secondary{background:#292832;color:#E4E1EB;border:1px solid #484553}
+.btn.success{background:linear-gradient(135deg,#176D4B,#21875E);color:#D7FFE8}
+.btn.danger{background:#642B36;color:#FFE4E5}
+.badge{background:#302A46;color:#D8CCFF;border:1px solid #6E56CF45}
+.badge.green{background:#123B2B;color:#8AF8B9;border-color:#277A50}
+.badge.yellow{background:#493A16;color:#FFDF8A;border-color:#8E7124}
+.badge.red{background:#4A252D;color:#FFC1C3;border-color:#85404A}
+input,textarea,select{background:#111117;border-color:#45414F;color:#E4E1EB}
+input:focus,textarea:focus,select:focus{border-color:#CBBEFF;box-shadow:0 0 0 3px #CBBEFF20}
+label{color:#CAC4D5}.eyebrow{color:#CBBEFF}
+.progress{background:#34313D}.progress span{background:linear-gradient(90deg,#6E56CF,#E9C349)}
+.link{color:#CBBEFF}
+.bottom-nav{background:#1B1B22F2;border-color:#484553;box-shadow:0 -12px 35px #0005}
+.nav-btn{color:#AAA5B7;font-family:"Instrument Sans",sans-serif;font-weight:600}
+.nav-btn.active{color:#E9C349}.nav-btn.active span:first-child{background:#3A3020;color:#E9C349;filter:none}
+.nav-btn[data-page="profile"]{color:#E9C349}.nav-btn[data-page="profile"] span:first-child{color:#E9C349}
+.nav-btn[data-page="profile"].active span:first-child{background:#3A3020}
+.toast{background:#292832;border-color:#625A70}.toast.error{background:#512B35;border-color:#A34B5B}
+.faq{border-color:#393742}.quick{background:#202029;border-color:#45414F;color:#E4E1EB}
+.ad-card{background:linear-gradient(135deg,#29233C,#1E1D29);border-color:#6E56CF70}
+.ad-card:after{border-color:#CBBEFF20}.ad-reward{color:#8AF8B9}
+@media(max-width:360px){h1{font-size:24px}.balance .amount{font-size:30px}}
+
+/* VIP profile identity studio; theme effects are scoped to Profile only. */
+.profile-showcase{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;padding:20px 16px;margin:10px 0 14px;border:1px solid #E9C34966;border-radius:22px;background:linear-gradient(125deg,#29243A,#1B1B22 65%,#40331D);min-height:132px}
+.profile-orbit{position:absolute;width:170px;height:170px;border:1px solid #E9C34922;border-radius:50%;right:-65px;top:-70px;box-shadow:0 0 0 18px #E9C34908,0 0 0 38px #E9C34906;pointer-events:none}
+.profile-avatar{position:relative;flex:0 0 62px;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#6E56CF,#332A51);border:2px solid #E9C349;box-shadow:0 0 0 5px #E9C34918;color:#fff;font:600 25px Jost,sans-serif}
+.profile-crown{position:absolute;right:-5px;top:-8px;color:#E9C349;font-size:18px}
+.profile-identity{position:relative;min-width:0;flex:1}
+.profile-kicker{font-size:9px;letter-spacing:1.7px;color:#E9C349;font-weight:700}
+.profile-identity h3{font:600 19px Jost,sans-serif;margin:4px 0 1px;overflow-wrap:anywhere}
+.profile-identity p{font-size:12px;color:#BDB7C9;margin:0}
+.profile-tier{position:absolute;right:13px;bottom:12px;font-size:8px;letter-spacing:1px;color:#E9C349;border:1px solid #E9C34955;border-radius:20px;padding:4px 7px}
+.profile-theme-card{transition:background .2s,border-color .2s}
+.profile-theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+.profile-theme-choice{min-width:0;border:1px solid #484553;background:#15151C;border-radius:13px;padding:9px 5px;color:#E4E1EB;display:flex;flex-direction:column;align-items:center;gap:5px}
+.profile-theme-choice strong{font-size:11px}.profile-theme-choice small{font-size:9px;color:#AAA5B7}
+.profile-theme-choice.selected{border-color:#E9C349;box-shadow:0 0 0 1px #E9C34930;background:#29251C}
+.theme-swatch{width:100%;height:26px;border-radius:8px;border:1px solid #FFFFFF20}
+.obsidian-swatch{background:linear-gradient(110deg,#13131A 50%,#8C6A1A)}
+.imperial-swatch{background:linear-gradient(110deg,#241A42 50%,#9B7CFF)}
+.jade-swatch{background:linear-gradient(110deg,#102B25 50%,#36B58A)}
+#profile[data-theme="imperial"] .profile-showcase{background:linear-gradient(125deg,#30204E,#1B1B22 65%,#493276);border-color:#9B7CFF88}
+#profile[data-theme="imperial"] .profile-avatar{background:linear-gradient(145deg,#9B7CFF,#38245D);border-color:#BFAAFF}
+#profile[data-theme="imperial"] .profile-kicker,#profile[data-theme="imperial"] .profile-tier{color:#CBBEFF;border-color:#9B7CFF88}
+#profile[data-theme="imperial"] .profile-theme-choice.selected{border-color:#9B7CFF;background:#251D35}
+#profile[data-theme="jade"] .profile-showcase{background:linear-gradient(125deg,#173B32,#1B1B22 65%,#1D4B3D);border-color:#48C79B88}
+#profile[data-theme="jade"] .profile-avatar{background:linear-gradient(145deg,#2C9B76,#164A3B);border-color:#48C79B}
+#profile[data-theme="jade"] .profile-kicker,#profile[data-theme="jade"] .profile-tier{color:#7DE2BB;border-color:#48C79B88}
+#profile[data-theme="jade"] .profile-theme-choice.selected{border-color:#48C79B;background:#172D26}
+#profile .profile-theme-choice:focus-visible{outline:2px solid #CBBEFF;outline-offset:2px}
+.campaign-search-label{margin-top:15px}
+.campaign-result[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header>
   <div class="brand">EARNWAVE</div>
-  <div class="header-row"><div><h1 id="greeting">Welcome!</h1><div class="muted small">Your rewards dashboard</div></div><span class="badge" id="connection">Connecting...</span></div>
+  <div class="header-row"><div><h1 id="greeting">Welcome!</h1><div class="muted small">Your rewards, all in one place</div></div><span class="badge" id="connection">Connecting...</span></div>
 </header>
 <main>
   <section id="home" class="section active">
@@ -130,14 +198,14 @@ main{width:100%;min-width:0}
     <div class="card ad-card">
       <div class="eyebrow">Earn Center</div><h3 style="font-size:18px;margin:8px 0">Your earning hub</h3>
       <p class="muted small">Tasks and verified community campaigns are shown in Earn and Market. Rewarded advertising partners will be connected after the interface and account setup are ready.</p>
-      <div class="actions"><button class="btn success" onclick="navigate('tasks')">Explore earning tasks</button><button class="btn secondary" onclick="navigate('campaigns')">Browse market</button></div>
+      <div class="actions"><button class="btn success" onclick="navigate('tasks')">Explore earning tasks</button><button class="btn secondary" onclick="navigate('campaigns')">Browse campaigns</button></div>
       <p class="muted tiny" style="margin-bottom:0">No ad reward is promised until a provider is connected and verified.</p>
     </div>
 
     <div class="card"><div class="row"><h3>Quick Access</h3><span class="badge">EarnWave</span></div><div class="quick-grid"><button class="quick" onclick="navigate('wallet')"><span class="qicon">▣</span><strong>My Wallet</strong><span>Withdraw & deposits</span></button><button class="quick" onclick="navigate('referral')"><span class="qicon">♧</span><strong>Invite Friends</strong><span>Referral rewards</span></button></div></div>
     <div class="card"><div class="row"><h3>Recent Activity</h3><button class="btn smallbtn secondary" onclick="navigate('wallet')">View All</button></div><div id="homeHistory" class="muted small">Loading activity...</div></div>
   </section>
-  <section id="tasks" class="section"><h2 class="page-title">Available Tasks</h2><p class="muted small section-intro">Complete a task and submit proof for admin review.</p><div id="taskList"><div class="empty">Loading tasks...</div></div></section>
+  <section id="tasks" class="section"><h2 class="page-title">Earn Center</h2><p class="muted small section-intro">Complete a task and submit proof for admin review.</p><div id="taskList"><div class="empty">Loading tasks...</div></div></section>
   <section id="campaigns" class="section">
     <h2 class="page-title">Campaigns</h2><p class="muted small section-intro">Join an advertised channel or group, then verify your membership.</p>
     <div class="card"><div class="row"><h3>Advertise with EarnWave</h3><span class="badge green">Advertisers</span></div><p class="muted small">Promote your public Telegram channel or group. Your campaign budget is reserved from your advertiser wallet and sent for admin review.</p>
@@ -149,13 +217,13 @@ main{width:100%;min-width:0}
       <button class="btn full" onclick="createCampaign()">Create Campaign</button>
       <p class="muted tiny">You must make the EarnWave bot an administrator in the public channel/group. Minimum campaign budget: 1 USDT. Campaigns require admin approval.</p>
     </div>
-    <div id="campaignList"><div class="empty">Loading campaigns...</div></div>
+    <label class="campaign-search-label" for="campaignSearch">Find a campaign</label><input id="campaignSearch" type="search" placeholder="Search campaign names..." oninput="filterCampaigns()"><div id="campaignList"><div class="empty">Loading campaigns...</div></div>
     <div class="divider"></div><h3>My Advertiser Campaigns</h3><p class="muted small">Track your campaign review status, verified joins and remaining budget.</p>
     <div id="myCampaignList"><div class="empty">Loading your campaigns...</div></div>
   </section>
   <section id="wallet" class="section">
     <h2 class="page-title">My Wallet</h2>
-    <div class="card"><h3>Points Withdrawal</h3><div class="row"><span class="muted small">Your points</span><strong id="walletPoints">0</strong></div><label>Points to withdraw</label><input id="withdrawPoints" type="number" min="1" placeholder="Enter points"><label>Network</label><select id="withdrawNetwork"><option value="TRC20">USDT TRC20</option><option value="BEP20">USDT BEP20</option></select><label>USDT wallet address</label><input id="withdrawAddress" placeholder="Enter your wallet address"><button class="btn full" onclick="submitPointsWithdrawal()">Request Withdrawal</button><p class="muted small">Minimum withdrawal: <span id="withdrawMinText">5,000</span> points. Requests are processed manually by admin.</p></div>
+    <div class="card"><h3>Points Withdrawal</h3><div class="row"><span class="muted small">Your points</span><strong id="walletPoints">0</strong></div><label>Points to withdraw</label><input id="withdrawPoints" type="number" min="1" placeholder="Enter points"><label>Network</label><select id="withdrawNetwork"><option value="TRC20">USDT TRC20</option><option value="BEP20">USDT BEP20</option></select><label>USDT wallet address</label><input id="withdrawAddress" placeholder="Enter your wallet address"><button class="btn full" onclick="submitPointsWithdrawal()">Request Withdrawal</button><p class="muted small">Minimum withdrawal: <span id="withdrawMinText">5,000</span> points. Requests are processed manually by admin. EarnWave does not charge a withdrawal fee; blockchain network fees may apply.</p></div>
     <div class="card"><h3>Advertiser Wallet</h3><div class="row"><span class="muted small">Available balance</span><strong id="advAvailable">0.00 USDT</strong></div><div class="row"><span class="muted small">Reserved balance</span><strong id="advReserved">0.00 USDT</strong></div></div>
     <div class="card"><h3>Deposit USDT</h3><p class="muted small">Send USDT to a supported address, then submit the transaction hash.</p><label>TRC20 Deposit Address</label><div class="row"><div class="link small" id="trcAddress">Not available</div><button class="btn smallbtn secondary" onclick="copyText('trcAddress')">Copy</button></div><label>BEP20 Deposit Address</label><div class="row"><div class="link small" id="bepAddress">Not available</div><button class="btn smallbtn secondary" onclick="copyText('bepAddress')">Copy</button></div><label>Deposit amount (USDT)</label><input id="depositAmount" type="number" min="0.00000001" step="0.00000001" placeholder="Amount"><label>Network</label><select id="depositNetwork"><option value="TRC20">TRC20</option><option value="BEP20">BEP20</option></select><label>Transaction hash (TXID)</label><input id="depositTxid" placeholder="Paste transaction hash"><button class="btn full" onclick="submitDeposit()">Submit Deposit Proof</button></div>
     <div class="card"><h3>Advertiser Withdrawal</h3><p class="muted small">Withdraw available advertiser funds to your USDT wallet.</p><label>Amount (USDT)</label><input id="advWithdrawAmount" type="number" min="0.00000001" step="0.00000001" placeholder="Amount"><label>Network</label><select id="advWithdrawNetwork"><option value="TRC20">TRC20</option><option value="BEP20">BEP20</option></select><label>Wallet address</label><input id="advWithdrawAddress" placeholder="USDT wallet address"><button class="btn full" onclick="submitAdvWithdrawal()">Request Advertiser Withdrawal</button><div class="muted small" id="advMinText"></div></div>
@@ -182,7 +250,22 @@ main{width:100%;min-width:0}
   <div class="card"><h3>Need more help?</h3><p class="muted small">Contact the official EarnWave Telegram bot for assistance. Include the task or transaction reference where relevant. Never send passwords, login codes or private keys.</p><button class="btn full" onclick="window.open('https://t.me/EarnWaveOfficialBot','_blank')">Open EarnWave Bot</button></div>
   <div class="card"><h3>Policies</h3><div class="actions"><button class="btn secondary" onclick="window.open('/privacy.html','_blank')">Privacy Policy</button><button class="btn secondary" onclick="window.open('/terms.html','_blank')">Terms of Use</button></div></div>
 </section>
-  <section id="profile" class="section"><h2 class="page-title">My Profile</h2><div class="card"><div class="eyebrow">Your EarnWave identity</div><h3 style="font-size:20px;margin:9px 0 4px" id="profileDisplayName">Member</h3><p class="muted small">Your account, earning activity and preferences in one place.</p><div class="divider"></div><div class="row"><span class="muted">Name</span><strong id="profileName">-</strong></div><div class="divider"></div><div class="row"><span class="muted">Username</span><strong id="profileUsername">-</strong></div><div class="divider"></div><div class="row"><span class="muted">Telegram ID</span><strong id="profileId">-</strong></div><div class="divider"></div><div class="row"><span class="muted">Language</span><strong id="profileLanguage">-</strong></div><div class="divider"></div><div class="row"><span class="muted">Account Type</span><strong id="profileRole">User</strong></div><div class="actions"><button id="profileAdminButton" class="btn secondary hidden" onclick="navigate('admin')">Open Admin Dashboard</button><button class="btn secondary" onclick="navigate('referral')">Invite Friends</button><button class="btn secondary" onclick="navigate('help')">Help & FAQ</button></div>
+  <section id="profile" class="section" data-theme="obsidian"><h2 class="page-title">VIP Profile</h2>
+    <div class="profile-showcase">
+      <div class="profile-orbit" aria-hidden="true"></div>
+      <div class="profile-avatar"><span id="vipAvatarInitial">E</span><span class="profile-crown">✦</span></div>
+      <div class="profile-identity"><span class="profile-kicker">EARNWAVE MEMBER</span><h3 id="vipHeroName">Your profile</h3><p id="vipHeroUsername">@username</p></div>
+      <span class="profile-tier">MEMBER</span>
+    </div>
+    <div class="card profile-theme-card">
+      <div class="row"><div><div class="eyebrow">PERSONAL STYLE</div><h3 style="margin:6px 0 3px">Profile theme</h3></div><span class="badge">Preview</span></div>
+      <p class="muted small">Preview how your profile identity can look. VIP theme ownership and Stars checkout will be connected before paid cosmetics are enabled.</p>
+      <div class="profile-theme-grid">
+        <button type="button" class="profile-theme-choice selected" data-theme-choice="obsidian" onclick="selectProfileTheme('obsidian',this)"><span class="theme-swatch obsidian-swatch"></span><strong>Obsidian</strong><small>Classic</small></button>
+        <button type="button" class="profile-theme-choice" data-theme-choice="imperial" onclick="selectProfileTheme('imperial',this)"><span class="theme-swatch imperial-swatch"></span><strong>Imperial</strong><small>Violet</small></button>
+        <button type="button" class="profile-theme-choice" data-theme-choice="jade" onclick="selectProfileTheme('jade',this)"><span class="theme-swatch jade-swatch"></span><strong>Jade</strong><small>Emerald</small></button>
+      </div>
+    </div><div class="card"><div class="eyebrow">Your EarnWave identity</div><h3 style="font-size:20px;margin:9px 0 4px" id="profileDisplayName">Member</h3><p class="muted small">Your account, earning activity and preferences in one place.</p><div class="divider"></div><div class="row"><span class="muted">Name</span><strong id="profileName">-</strong></div><div class="divider"></div><div class="row"><span class="muted">Username</span><strong id="profileUsername">-</strong></div><div class="divider"></div><div class="row"><span class="muted">Telegram ID</span><strong id="profileId">-</strong></div><div class="divider"></div><div class="row"><span class="muted">Language</span><strong id="profileLanguage">-</strong></div><div class="divider"></div><div class="row"><span class="muted">Account Type</span><strong id="profileRole">User</strong></div><div class="actions"><button id="profileAdminButton" class="btn secondary hidden" onclick="navigate('admin')">Open Admin Dashboard</button><button class="btn secondary" onclick="navigate('referral')">Invite Friends</button><button class="btn secondary" onclick="navigate('help')">Help & FAQ</button></div>
 <div class="actions"><button class="btn secondary" onclick="window.open('/privacy.html','_blank')">Privacy Policy</button><button class="btn secondary" onclick="window.open('/terms.html','_blank')">Terms of Use</button></div></div><div class="card"><div class="eyebrow">Coming next</div><h3 style="margin-top:8px">Levels · Achievements · Streaks</h3><p class="muted small">Your verified activity will power your EarnWave progress. These features will appear after their earning and tracking rules are implemented.</p></div></section>
   <section id="admin" class="section"><h2 class="page-title">Admin Dashboard <span class="admin-label">ADMIN</span></h2><div class="stats"><div class="stat"><span class="muted small">Total Users</span><strong id="adminUsers">0</strong></div><div class="stat"><span class="muted small">Total Points</span><strong id="adminPoints">0</strong></div><div class="stat"><span class="muted small">Pending Withdrawals</span><strong id="adminWithdrawals">0</strong></div><div class="stat"><span class="muted small">Pending Deposits</span><strong id="adminDeposits">0</strong></div><div class="stat"><span class="muted small">Pending Submissions</span><strong id="adminSubmissions">0</strong></div><div class="stat"><span class="muted small">Pending Campaigns</span><strong id="adminCampaigns">0</strong></div></div>
     <div class="card"><h3>Database Backup</h3><p class="muted small">Create a read-only archive of EarnWave database tables. Save the downloaded file in Files or iCloud Drive.</p><button class="btn secondary full" onclick="downloadDatabaseBackup()">Download Database Backup</button></div>
@@ -200,11 +283,11 @@ main{width:100%;min-width:0}
 </section>
 </main>
 <nav class="bottom-nav" aria-label="Main navigation">
-  <button class="nav-btn active" data-page="home" onclick="navigate('home')"><span>⌂</span><span>Home</span></button>
-  <button class="nav-btn" data-page="tasks" onclick="navigate('tasks')"><span>✦</span><span>Earn</span></button>
-  <button class="nav-btn" data-page="campaigns" onclick="navigate('campaigns')"><span>◈</span><span>Market</span></button>
-  <button class="nav-btn" data-page="wallet" onclick="navigate('wallet')"><span>▣</span><span>Wallet</span></button>
-  <button class="nav-btn" data-page="profile" onclick="navigate('profile')"><span>◉</span><span>Profile</span></button>
+  <button class="nav-btn" data-page="profile" onclick="navigate('profile')" aria-label="Profile"><span id="profileNavGlyph">◇</span><span>Profile</span></button>
+  <button class="nav-btn active" data-page="home" onclick="navigate('home')" aria-label="Home"><span>⌂</span><span>Home</span></button>
+  <button class="nav-btn" data-page="tasks" onclick="navigate('tasks')" aria-label="Earn"><span>✦</span><span>Earn</span></button>
+  <button class="nav-btn" data-page="campaigns" onclick="navigate('campaigns')" aria-label="Campaigns"><span>◈</span><span>Campaigns</span></button>
+  <button class="nav-btn" data-page="wallet" onclick="navigate('wallet')" aria-label="Wallet"><span>▣</span><span>Wallet</span></button>
 </nav>
 <div id="toast" class="toast"></div>
 <script>
@@ -327,13 +410,15 @@ async function watchAdsunRewardedAd(){
   }
 }
 
-async function loadMe(){const d=await api("/api/me");me=d;isAdmin=!!d.is_admin;document.getElementById("greeting").textContent="Hello, "+(d.user?.first_name||"there")+"!";document.getElementById("balance").textContent=Number(d.points||0).toLocaleString()+" Points";document.getElementById("usdtValue").textContent="$"+money(d.usdt_value,3);document.getElementById("minWithdraw").textContent=Number(d.min_withdraw||5000).toLocaleString()+" Points";document.getElementById("withdrawMinText").textContent=Number(d.min_withdraw||5000).toLocaleString();document.getElementById("walletPoints").textContent=Number(d.points||0).toLocaleString();document.getElementById("refCount").textContent=d.referrals||0;document.getElementById("paidRefCount").textContent=d.paid_referrals||0;document.getElementById("taskCount").textContent=d.task_count||0;document.getElementById("campaignCount").textContent=d.campaign_count||0;document.getElementById("refBonus").textContent=(d.referral_bonus||0)+" Points";document.getElementById("refTotal").textContent=d.referrals||0;document.getElementById("paidRefTotal").textContent=d.paid_referrals||0;document.getElementById("refLink").value=d.referral_link||"";document.getElementById("profileName").textContent=[d.user?.first_name,d.user?.last_name].filter(Boolean).join(" ")||"-";document.getElementById("profileDisplayName").textContent=[d.user?.first_name,d.user?.last_name].filter(Boolean).join(" ")||"EarnWave Member";document.getElementById("profileUsername").textContent=d.user?.username?"@"+d.user.username:"Not set";document.getElementById("profileId").textContent=d.user?.id||"-";document.getElementById("profileLanguage").textContent=d.language||"en";document.getElementById("profileRole").textContent=isAdmin?"Administrator":"User";document.getElementById("connection").textContent="Connected";const adminButton=document.getElementById("profileAdminButton");if(adminButton)adminButton.classList.toggle("hidden",!isAdmin);}
+async function loadMe(){const d=await api("/api/me");me=d;isAdmin=!!d.is_admin;document.getElementById("greeting").textContent="Hello, "+(d.user?.first_name||"there")+"!";document.getElementById("balance").textContent=Number(d.points||0).toLocaleString()+" Points";document.getElementById("usdtValue").textContent="$"+money(d.usdt_value,3);document.getElementById("minWithdraw").textContent=Number(d.min_withdraw||5000).toLocaleString()+" Points";document.getElementById("withdrawMinText").textContent=Number(d.min_withdraw||5000).toLocaleString();document.getElementById("walletPoints").textContent=Number(d.points||0).toLocaleString();document.getElementById("refCount").textContent=d.referrals||0;document.getElementById("paidRefCount").textContent=d.paid_referrals||0;document.getElementById("taskCount").textContent=d.task_count||0;document.getElementById("campaignCount").textContent=d.campaign_count||0;document.getElementById("refBonus").textContent=(d.referral_bonus||0)+" Points";document.getElementById("refTotal").textContent=d.referrals||0;document.getElementById("paidRefTotal").textContent=d.paid_referrals||0;document.getElementById("refLink").value=d.referral_link||"";document.getElementById("profileName").textContent=[d.user?.first_name,d.user?.last_name].filter(Boolean).join(" ")||"-";document.getElementById("profileDisplayName").textContent=[d.user?.first_name,d.user?.last_name].filter(Boolean).join(" ")||"EarnWave Member";const fullName=[d.user?.first_name,d.user?.last_name].filter(Boolean).join(" ")||"EarnWave Member";const heroName=document.getElementById("vipHeroName");if(heroName)heroName.textContent=fullName;const heroUser=document.getElementById("vipHeroUsername");if(heroUser)heroUser.textContent=d.user?.username?"@"+d.user.username:"Telegram member";const avatarInitial=document.getElementById("vipAvatarInitial");if(avatarInitial)avatarInitial.textContent=(d.user?.first_name||"E").slice(0,1).toUpperCase();document.getElementById("profileUsername").textContent=d.user?.username?"@"+d.user.username:"Not set";document.getElementById("profileId").textContent=d.user?.id||"-";document.getElementById("profileLanguage").textContent=d.language||"en";document.getElementById("profileRole").textContent=isAdmin?"Administrator":"User";document.getElementById("connection").textContent="Connected";const adminButton=document.getElementById("profileAdminButton");if(adminButton)adminButton.classList.toggle("hidden",!isAdmin);}
 async function loadTasks(){const box=document.getElementById("taskList");box.innerHTML='<div class="empty">Loading tasks...</div>';try{const d=await api("/api/tasks");if(!d.tasks?.length)return showError("taskList","No tasks available right now.");box.innerHTML=d.tasks.map(t=>{const s=t.status||"",done=s==="pending"||s==="approved";return `<div class="card"><div class="card-head"><h3>${esc(t.title)}</h3><span class="badge">${Number(t.reward).toLocaleString()} Points</span></div><p class="muted small">Task ID: ${esc(t.id)}</p>${s?`<span class="badge ${s==="approved"?"green":s==="rejected"?"red":"yellow"}">${esc(s.toUpperCase())}</span>`:""}${done?"":`<label>Proof / Screenshot link / Details</label><textarea id="proof-${Number(t.id)}" maxlength="2000" placeholder="Enter your proof"></textarea><button class="btn full" onclick="submitTask(${Number(t.id)})">Submit Proof</button>`}</div>`}).join("")}catch(e){showError("taskList",e.message)}}
 async function submitTask(id){const proof=document.getElementById("proof-"+id)?.value.trim();if(!proof)return toast("Please enter your proof.",true);try{await api("/api/tasks/submit",{method:"POST",body:JSON.stringify({task_id:id,proof})});toast("Task proof submitted.");loadTasks()}catch(e){toast(e.message,true)}}
 document.getElementById("campaignTarget").addEventListener("input",updateCampaignEstimate);document.getElementById("campaignReward").addEventListener("input",updateCampaignEstimate);
 function updateCampaignEstimate(){const t=Number(document.getElementById("campaignTarget").value),r=Number(document.getElementById("campaignReward").value);document.getElementById("campaignEstimate").textContent="Estimated budget: "+money(t*r)+" USDT"}
 async function createCampaign(){const title=document.getElementById("campaignTitle").value.trim(),link=document.getElementById("campaignLink").value.trim(),target=Number(document.getElementById("campaignTarget").value),reward=document.getElementById("campaignReward").value.trim();if(!title||!/^https:\/\/t\.me\/[A-Za-z0-9_]+\/?$/.test(link))return toast("Enter a title and a valid public t.me channel/group link.",true);if(!Number.isInteger(target)||target<1||target>100000)return toast("Target must be between 1 and 100,000.",true);if(!reward||!Number.isFinite(Number(reward))||Number(reward)<=0)return toast("Enter a valid reward per join.",true);if(target*Number(reward)<1)return toast("Minimum campaign budget is 1 USDT.",true);if(!confirm("Create this campaign and reserve "+money(target*Number(reward))+" USDT from your advertiser wallet?"))return;try{const d=await api("/api/campaigns/create",{method:"POST",body:JSON.stringify({title,channel_link:link,target_members:target,reward_per_join:reward})});toast(d.message||"Campaign submitted for admin approval.");["campaignTitle","campaignLink","campaignTarget","campaignReward"].forEach(id=>document.getElementById(id).value="");updateCampaignEstimate();await refreshWallet();await loadCampaigns()}catch(e){toast(e.message,true)}}
-async function loadCampaigns(){const box=document.getElementById("campaignList");box.innerHTML='<div class="empty">Loading campaigns...</div>';try{const d=await api("/api/campaigns");if(!d.campaigns?.length)showError("campaignList","No active campaigns available.");else box.innerHTML=d.campaigns.map(c=>{const id=Number(c.id),s=c.status||"",p=c.target?Math.min(100,Number(c.joined)/Number(c.target)*100):0;return `<div class="card"><div class="card-head"><h3>${esc(c.title)}</h3><span class="badge">${c.is_test?"TEST":money(c.reward,4)+" USDT"}</span></div><p class="muted small">Campaign #${id}</p><div class="row small"><span class="muted">Verified members</span><strong>${Number(c.joined||0)} / ${Number(c.target||0)}</strong></div><div class="progress"><span style="width:${p}%"></span></div>${s?`<span class="badge ${s==="active"?"green":"yellow"}">${esc(s.toUpperCase())}</span>`:""}<div class="actions"><button class="btn secondary" onclick="joinCampaign(${id})">Join Channel / Group</button><button class="btn success" onclick="verifyCampaign(${id})">Verify</button></div><p class="muted small">Join first, then return here and tap Verify.</p></div>`}).join("");await loadMyCampaigns()}catch(e){showError("campaignList",e.message)}}
+async function loadCampaigns(){const box=document.getElementById("campaignList");box.innerHTML='<div class="empty">Loading campaigns...</div>';try{const d=await api("/api/campaigns");if(!d.campaigns?.length)showError("campaignList","No active campaigns available.");else box.innerHTML=d.campaigns.map(c=>{const id=Number(c.id),s=c.status||"",p=c.target?Math.min(100,Number(c.joined)/Number(c.target)*100):0;return `<div class="card campaign-result" data-campaign-title="${esc(c.title).toLowerCase()}"><div class="card-head"><h3>${esc(c.title)}</h3><span class="badge">${c.is_test?"TEST":money(c.reward,4)+" USDT"}</span></div><p class="muted small">Campaign #${id}</p><div class="row small"><span class="muted">Verified members</span><strong>${Number(c.joined||0)} / ${Number(c.target||0)}</strong></div><div class="progress"><span style="width:${p}%"></span></div>${s?`<span class="badge ${s==="active"?"green":"yellow"}">${esc(s.toUpperCase())}</span>`:""}<div class="actions"><button class="btn secondary" onclick="joinCampaign(${id})">Join Channel / Group</button><button class="btn success" onclick="verifyCampaign(${id})">Verify</button></div><p class="muted small">Join first, then return here and tap Verify.</p></div>`}).join("");filterCampaigns();await loadMyCampaigns()}catch(e){showError("campaignList",e.message)}}
+function filterCampaigns(){const q=(document.getElementById("campaignSearch")?.value||"").trim().toLowerCase();document.querySelectorAll("#campaignList .campaign-result").forEach(card=>{card.hidden=!!q&&!card.dataset.campaignTitle.includes(q)});}
+function selectProfileTheme(theme,button){const profile=document.getElementById("profile");if(!profile||!["obsidian","imperial","jade"].includes(theme))return;profile.dataset.theme=theme;document.querySelectorAll(".profile-theme-choice").forEach(b=>{const active=b.dataset.themeChoice===theme;b.classList.toggle("selected",active);b.setAttribute("aria-pressed",active?"true":"false")});const glyph=document.getElementById("profileNavGlyph");if(glyph){glyph.textContent=theme==="imperial"?"✧":theme==="jade"?"❖":"◇";glyph.style.color=theme==="imperial"?"#CBBEFF":theme==="jade"?"#7DE2BB":"#E9C349";glyph.dataset.theme=theme}try{localStorage.setItem("earnwave_profile_theme_preview",theme)}catch(e){}}
 async function loadMyCampaigns(){const box=document.getElementById("myCampaignList");if(!box)return;box.innerHTML='<div class="empty">Loading your campaigns...</div>';try{const d=await api("/api/my-campaigns");if(!d.campaigns?.length)return showError("myCampaignList","You have not created any campaigns yet.");box.innerHTML=d.campaigns.map(c=>`<div class="card"><div class="row"><h3>${esc(c.title)}</h3><span class="badge ${c.status==="active"||c.status==="completed"?"green":c.status==="rejected"?"red":"yellow"}">${esc(String(c.status).replaceAll("_"," ").toUpperCase())}</span></div><p class="muted small">Campaign #${Number(c.id)} · ${esc(c.created_at)}</p><div class="row small"><span class="muted">Verified joins</span><strong>${Number(c.joined)} / ${Number(c.target)}</strong></div><div class="progress"><span style="width:${c.target?Math.min(100,Number(c.joined)/Number(c.target)*100):0}%"></span></div><div class="row small"><span class="muted">Budget / Spent</span><strong>${money(c.budget,4)} / ${money(c.spent,4)} USDT</strong></div><div class="row small"><span class="muted">Remaining budget</span><strong>${money(c.remaining,4)} USDT</strong></div><p class="muted tiny">${c.budget_reserved?"Budget is reserved":"No budget currently reserved"}</p></div>`).join("")}catch(e){showError("myCampaignList",e.message)}}
 async function joinCampaign(id){try{const d=await api("/api/campaigns/"+id+"/join",{method:"POST",body:"{}"});if(d.link){if(tg?.openLink)tg.openLink(d.link);else window.open(d.link,"_blank")}toast(d.message||"Join the channel, then verify.");loadCampaigns()}catch(e){toast(e.message,true)}}
 async function verifyCampaign(id){try{const d=await api("/api/campaigns/"+id+"/verify",{method:"POST",body:"{}"});toast(d.message||"Membership verified.");await loadMe();loadCampaigns()}catch(e){toast(e.message,true)}}
@@ -371,7 +456,7 @@ async function startApp(){
     const emptyMsg='<div class="empty">Open from Telegram to load live data.</div>';
     const ids=["homeHistory","taskList","campaignList","myCampaignList","historyList","adminList"];
     ids.forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=emptyMsg;});
-    const profileMap={profileName:"—",profileUsername:"—",profileId:"—",profileLanguage:"—",profileRole:"User",profileDisplayName:"Preview Member"};
+    const profileMap={profileName:"—",profileUsername:"—",profileId:"—",profileLanguage:"—",profileRole:"User",profileDisplayName:"Preview Member",vipHeroName:"Preview Member",vipHeroUsername:"Telegram preview",vipAvatarInitial:"E"};
     Object.entries(profileMap).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=v;});
     const refBonus=document.getElementById("refBonus");if(refBonus)refBonus.textContent="0 Points";
     const refLink=document.getElementById("refLink");if(refLink)refLink.value="";
@@ -390,6 +475,7 @@ async function startApp(){
     toast(e.message,true);
   }
 }
+try{const savedTheme=localStorage.getItem("earnwave_profile_theme_preview");if(savedTheme){const themeButton=document.querySelector(`[data-theme-choice="${savedTheme}"]`);selectProfileTheme(savedTheme,themeButton)}}catch(e){}
 startApp();
 </script>
 </body>
