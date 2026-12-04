@@ -334,7 +334,7 @@ async def api_create_campaign(request):
         messages = {
             "Use a public Telegram channel link": "Use a public link like https://t.me/yourchannel. Invite links are not supported.",
             "Invalid link": "That Telegram link is not valid.",
-            "Not a channel/group": "That link is not a public channel or supergroup.",
+            "Not a public channel": "Campaigns can only promote public Telegram channels, not groups.",
             "Bot must be admin": "The EarnWave bot must be an administrator of that public channel or group.",
         }
         raise web.HTTPBadRequest(text=messages.get(str(exc), str(exc)))
