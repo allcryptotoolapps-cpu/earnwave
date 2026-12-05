@@ -2136,7 +2136,7 @@ async def admin_finance(request):
         "ad_provider_revenue_usdt": usdt_amount(ad_provider_revenue),
         "campaign_commission_revenue_usdt": usdt_amount(campaign_commission_revenue),
         "ad_reward_cost_usdt": usdt_amount(ad_reward_cost),
-        "ad_net_usdt": usdt_amount(total_revenue - ad_reward_cost),
+        "ad_net_usdt": usdt_amount(ad_provider_revenue - ad_reward_cost),
         "provider_revenue": provider_revenue,
         "pending_deposits": {"count": int(pending_deposits["count"]), "usdt": usdt_amount(pending_deposits["amount"])},
         "pending_withdrawals": {"count": int(pending_withdrawals["count"]), "points": int(pending_withdrawals["points"]), "usdt": usdt_points(pending_withdrawals["points"])},
