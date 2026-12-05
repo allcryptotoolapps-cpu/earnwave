@@ -586,6 +586,13 @@ details.fold summary{min-height:49px;font-size:14px}
 .vip-feature-flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .vip-feature-flags span{padding:5px 8px;border:1px solid rgba(255,255,255,.1);border-radius:999px;color:var(--muted);font-size:10px}
 #vipPrioritySupport textarea{width:100%;min-height:100px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:14px;background:#0d0d10}
+
+.vip-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.vip-stat{padding:12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:5px;min-width:0}
+.vip-stat span{font-size:11px;color:var(--muted)}
+.vip-stat strong{font-size:18px;font-weight:750;overflow-wrap:anywhere}
+.vip-tier-counts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:7px;padding-top:4px}
+.vip-tier-counts span{padding:6px 9px;border:1px solid var(--line);border-radius:999px;font-size:11px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -930,6 +937,7 @@ details.fold summary{min-height:49px;font-size:14px}
       <option value="users">Users</option>
     </select>
     <div id="adminList" style="margin-top:12px"></div>
+    <div class="panel"><h3>VIP Overview</h3><div id="adminVipOverview" class="vip-overview-grid"><div class="empty">Loading membership statistics…</div></div></div>
     <div class="panel">
       <h3>VIP membership plans</h3><p class="note">Create or update tiers. Zero price means purchase is not configured.</p>
       <label for="vipPlanCode">Plan code</label><input id="vipPlanCode" maxlength="24" placeholder="platinum">
@@ -1236,7 +1244,7 @@ function navigate(page){
   if (page === "wallet") refreshWallet();
   if (page === "tasks") { loadTasks(); loadAdStatus(); }
   if (page === "campaigns") loadCampaigns();
-  if (page === "admin") { loadAdminSummary(); loadAdminList(); loadAdminVipPlans(); loadAdminVipPayments(); loadAdminVipSupport(); }
+  if (page === "admin") { loadAdminSummary(); loadAdminList(); loadAdminVipOverview(); loadAdminVipPlans(); loadAdminVipPayments(); loadAdminVipSupport(); }
   if (page === "home") loadHomeHistory();
   if (page === "profile") loadVipMembership();
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
@@ -1487,6 +1495,15 @@ async function submitVipSupport(){
     el("vipSupportSubject").value="";el("vipSupportMessage").value="";
     toast(d.message||"Priority request sent.");await loadVipMembership();
   }catch(e){toast(e.message,true);}
+}
+async function loadAdminVipOverview(){
+  if(!isAdmin)return;
+  try{
+    const d=await api("/api/admin/vip-overview"),box=el("adminVipOverview");
+    if(!box)return;
+    const r=d.revenue_30d||{};
+    box.innerHTML='<div class="vip-stat"><span>Active members</span><strong>'+Number(d.active_members||0).toLocaleString()+'</strong></div><div class="vip-stat"><span>Expiring in 7 days</span><strong>'+Number(d.expiring_7d||0).toLocaleString()+'</strong></div><div class="vip-stat"><span>Expired records</span><strong>'+Number(d.expired_records||0).toLocaleString()+'</strong></div><div class="vip-stat"><span>Pending USDT reviews</span><strong>'+Number(r.pending_usdt||0).toLocaleString()+'</strong></div><div class="vip-stat"><span>USDT revenue · 30 days</span><strong>'+money(r.usdt||0,4)+' USDT</strong></div><div class="vip-stat"><span>Points revenue · 30 days</span><strong>'+Number(r.points||0).toLocaleString()+' pts</strong></div><div class="vip-tier-counts">'+(d.tiers||[]).map(t=>'<span>'+esc(t.name)+': <strong>'+Number(t.active_count||0)+'</strong></span>').join("")+'</div>';
+  }catch(e){showError("adminVipOverview","Could not load VIP overview",e.message);}
 }
 async function loadAdminVipSupport(){
   if(!isAdmin)return;
