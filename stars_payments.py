@@ -27,7 +27,7 @@ async def setup_database(core):
           order_id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL,
           product_code TEXT NOT NULL REFERENCES profile_theme_products(code),
           amount_stars INTEGER NOT NULL,invoice_payload TEXT NOT NULL UNIQUE,
-          referrer_id BIGINT,status TEXT NOT NULL DEFAULT 'pending'
+          status TEXT NOT NULL DEFAULT 'pending'
             CHECK(status IN ('pending','paid','cancelled','refund_pending','refunded')),
           telegram_payment_charge_id TEXT,provider_payment_charge_id TEXT,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),paid_at TIMESTAMPTZ,refunded_at TIMESTAMPTZ);
@@ -76,10 +76,9 @@ async def create_theme_invoice(request):
         await c.execute("SELECT pg_advisory_xact_lock(hashtext($1))",f"{uid}:{code}")
         order=await c.fetchrow("SELECT order_id,invoice_payload,amount_stars FROM star_purchase_orders WHERE user_id=$1 AND product_code=$2 AND status='pending' FOR UPDATE",uid,code)
         if not order:
-            referrer=await c.fetchval("SELECT referred_by FROM users WHERE user_id=$1",uid)
             placeholder=f"creating:{uid}:{code}:{secrets.token_hex(8)}"
-            order_id=await c.fetchval("""INSERT INTO star_purchase_orders(user_id,product_code,amount_stars,invoice_payload,referrer_id)
-              VALUES($1,$2,$3,$4,$5) RETURNING order_id""",uid,code,product["price_stars"],placeholder,referrer)
+            order_id=await c.fetchval("""INSERT INTO star_purchase_orders(user_id,product_code,amount_stars,invoice_payload)
+              VALUES($1,$2,$3,$4) RETURNING order_id""",uid,code,product["price_stars"],placeholder)
             payload=f"ewtheme:{order_id}:{uid}"
             await c.execute("UPDATE star_purchase_orders SET invoice_payload=$1 WHERE order_id=$2",payload,order_id)
             order_amount=int(product["price_stars"])
