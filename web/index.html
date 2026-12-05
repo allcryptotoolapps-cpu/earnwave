@@ -733,6 +733,7 @@ details.fold summary{min-height:49px;font-size:14px}
           <div class="kicker">Your member identity</div>
           <h2 id="vipHeroName">Your profile</h2>
           <p id="vipHeroUsername">Telegram member</p>
+          <span id="vipHeroBadge" class="vip-tier-chip" hidden>VIP MEMBER</span>
         </div>
       </div>
       <div class="edition edition-foot"><span class="member-tag">Member</span><span>E</span></div>
@@ -795,6 +796,14 @@ details.fold summary{min-height:49px;font-size:14px}
       <div class="section-head"><div><span class="eyebrow">EarnWave private club</span><h2>Your membership</h2></div><span class="badge" id="vipStatusBadge">STANDARD MEMBER</span></div>
       <div class="vip-membership-card"><div class="vip-card-top">EARNWAVE · PRIVATE COLLECTION <span id="vipCardBadge">MEMBER</span></div><div class="vip-card-name" id="vipCardName">Standard Member</div><p id="vipCardExpiry">Explore membership tiers and benefits.</p><div class="vip-card-foot"><span>MEMBERSHIP</span><strong id="vipCardCode">STANDARD</strong></div></div>
       <div id="vipCurrentBenefits" class="group"></div>
+      <div id="vipEntitlementPanel" class="vip-entitlements hidden"></div>
+      <div id="vipPrioritySupport" class="vip-plan-card hidden">
+        <h3>Priority Support</h3><p class="note">Your VIP membership includes a priority support channel.</p>
+        <label for="vipSupportSubject">Subject</label><input id="vipSupportSubject" maxlength="100" placeholder="How can we help?">
+        <label for="vipSupportMessage">Message</label><textarea id="vipSupportMessage" rows="4" maxlength="1500" placeholder="Describe your issue (at least 10 characters)"></textarea>
+        <button class="btn" type="button" onclick="submitVipSupport()">Send priority request</button>
+        <div class="section-head"><div><span class="eyebrow">Your requests</span><h2>Support history</h2></div></div><div id="vipSupportHistory"></div>
+      </div>
       <div class="section-head"><div><span class="eyebrow">Choose your level</span><h2>Membership tiers</h2></div></div><div id="vipPlanList"></div>
       <div id="vipPurchasePanel" class="vip-plan-card hidden">
         <h3 id="vipPurchaseTitle">Complete membership purchase</h3>
@@ -925,12 +934,16 @@ details.fold summary{min-height:49px;font-size:14px}
       <label for="vipPlanPoints">Points price (0 = disabled)</label><input id="vipPlanPoints" type="number" min="0" value="0">
       <label><input id="vipAllowUsdt" type="checkbox" checked> Allow USDT payments</label>
       <label><input id="vipAllowPoints" type="checkbox" checked> Allow Points payments</label>
+      <label><input id="vipBadgeEnabled" type="checkbox" checked> Enable VIP profile badge</label>
+      <label><input id="vipPrioritySupportEnabled" type="checkbox"> Enable Priority Support</label>
+      <label><input id="vipEarlyAccessEnabled" type="checkbox"> Enable Early Access entitlement</label>
       <label for="vipPlanBenefits">Benefits (one per line)</label><textarea id="vipPlanBenefits" rows="4" placeholder="Exclusive profile badge&#10;Priority support"></textarea>
       <label for="vipPlanOrder">Display order</label><input id="vipPlanOrder" type="number" min="0" value="10">
       <label><input id="vipPlanActive" type="checkbox" checked> Active plan</label>
       <button class="btn" type="button" onclick="saveVipPlan()">Save membership plan</button><div id="adminVipPlanList"></div>
     </div>
     <div class="panel"><h3>VIP USDT payment reviews</h3><p class="note">Approve only after blockchain verification succeeds.</p><div id="adminVipPaymentList"></div></div>
+    <div class="panel"><h3>VIP Priority Support</h3><p class="note">Review and update requests submitted by eligible active members.</p><div id="adminVipSupportList"></div></div>
     <div class="panel"><h3>Grant or revoke membership</h3>
       <label for="vipGrantUser">Telegram user ID</label><input id="vipGrantUser" type="number" min="1">
       <label for="vipGrantPlan">Plan</label><select id="vipGrantPlan"></select>
