@@ -2019,6 +2019,8 @@ async def admin_referral_review(request):
                    reviewed_by=$3,reviewed_at=NOW() WHERE review_id=$4""",
                 status,awarded,request["tg_user"]["id"],review_id
             )
+            await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,$2,'referral_review',$3,$4::jsonb)",
+                request["tg_user"]["id"],"referral_"+status,str(review_id),json.dumps({"referrer_id":int(row["referrer_id"]),"referred_user_id":int(row["referred_user_id"]),"points_awarded":awarded}))
     return json_response({"ok":True,"message":"Referral "+status+(" and bonus awarded." if awarded else ".")})
 
 
@@ -2259,7 +2261,7 @@ async def admin_list(request):
     async with core.db_pool.acquire() as c:
         if kind=="users": rows=await c.fetch("SELECT user_id,points,is_banned FROM users ORDER BY user_id DESC LIMIT 100")
         elif kind=="submissions": rows=await c.fetch("SELECT submission_id,user_id,task_id,proof,status FROM submissions WHERE status='pending' ORDER BY submission_id DESC LIMIT 100")
-        elif kind=="withdrawals": rows=await c.fetch("SELECT withdrawal_id,user_id,amount,wallet,status,txid FROM withdrawals WHERE status IN ('pending','approved') ORDER BY withdrawal_id DESC LIMIT 100")
+        elif kind=="withdrawals": rows=await c.fetch("SELECT withdrawal_id,user_id,amount,wallet,status,txid,rejection_reason,reviewed_by,reviewed_at FROM withdrawals WHERE status IN ('pending','approved') ORDER BY withdrawal_id DESC LIMIT 100")
         elif kind=="deposits": rows=await c.fetch("SELECT tx_id,user_id,amount,network,reference,status FROM advertiser_transactions WHERE tx_type='deposit' AND status='pending' ORDER BY tx_id DESC LIMIT 100")
         elif kind=="campaigns": rows=await c.fetch("SELECT campaign_id,advertiser_id,title,channel_link,total_budget,status FROM campaigns WHERE status IN ('pending_payment','pending_review','active') ORDER BY campaign_id DESC LIMIT 100")
         elif kind=="advwithdrawals": rows=await c.fetch("SELECT withdrawal_id,user_id,amount,network,wallet,status,txid FROM advertiser_withdrawals WHERE status IN ('pending','approved') ORDER BY withdrawal_id DESC LIMIT 100")
@@ -2305,6 +2307,7 @@ async def admin_action(request):
                 await c.execute("UPDATE submissions SET status=$1 WHERE submission_id=$2",status,item_id)
                 if status=="approved":
                     await core.apply_points(c, r["user_id"], r["reward"], "task", "submission", str(item_id), f"task_approve:{item_id}")
+                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'approve_task_reward','user',$2,$3::jsonb)",request["tg_user"]["id"],str(r["user_id"]),json.dumps({"submission_id":item_id,"reward_points":int(r["reward"])}))
                     await add_notification(c, r["user_id"], "reward", "Task approved", f"Your task was approved. {int(r['reward']):,} points were added.", f"task:{item_id}:approved")
                 else:
                     await add_notification(c, r["user_id"], "task", "Task not approved", "Your task submission was not approved. You can review the task requirements before trying another task.", f"task:{item_id}:rejected")
@@ -2318,6 +2321,7 @@ async def admin_action(request):
                 if not r: raise web.HTTPNotFound(text="Pending withdrawal not found")
                 if status=="rejected":
                     await core.apply_points(c, r["user_id"], r["amount"], "withdraw_refund", "withdrawal", str(item_id), f"withdraw_refund:{item_id}")
+                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'reject_withdrawal_refund','user',$2,$3::jsonb)",request["tg_user"]["id"],str(r["user_id"]),json.dumps({"withdrawal_id":item_id,"refund_points":int(r["amount"]),"reason":reason}))
                     await add_notification(c, r["user_id"], "withdrawal", "Withdrawal rejected", f"Your {int(r['amount']):,}-point withdrawal was rejected. Reason: {reason}. The points were returned.", f"user-withdrawal:{item_id}:rejected")
                 else:
                     await add_notification(c, r["user_id"], "withdrawal", "Withdrawal approved", f"Your {int(r['amount']):,}-point withdrawal was approved and is awaiting payment.", f"user-withdrawal:{item_id}:approved")
@@ -2328,6 +2332,7 @@ async def admin_action(request):
                 r=await c.fetchrow("UPDATE withdrawals SET status='paid',txid=$1 WHERE withdrawal_id=$2 AND status='approved' RETURNING user_id",txid,item_id)
                 if not r: raise web.HTTPNotFound(text="Approved withdrawal not found or TXID already used")
                 await add_notification(c, r["user_id"], "withdrawal", "Withdrawal paid", "Your withdrawal has been marked as paid. Check your wallet for the transfer.", f"user-withdrawal:{item_id}:paid")
+                await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'mark_withdrawal_paid','user',$2,$3::jsonb)",request["tg_user"]["id"],str(r["user_id"]),json.dumps({"withdrawal_id":item_id,"txid":txid}))
             elif action in ("approve-campaign","reject-campaign"):
                 if action=="approve-campaign":
                     r=await c.fetchrow(
