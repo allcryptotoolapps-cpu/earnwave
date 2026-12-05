@@ -3129,11 +3129,13 @@ async function createDiscoveryCampaign(){
   const task_type=el("campaignTaskType")?.value||"custom",category=el("campaignCategory")?.value||"other";
   const target_url=(el("campaignTargetUrl")?.value||"").trim(),target_count=Number(el("campaignTargetCount")?.value);
   const reward_usdt=(el("campaignRewardUsdt")?.value||"").trim();
+  const pricing=await api("/api/campaigns/pricing").catch(()=>({commission_percent:20}));
+  campaignCommissionPercent=Number(pricing.commission_percent??20);
   if(!title||!description||!/^https:\/\//i.test(target_url))return toast("Enter a title, instructions and HTTPS destination link.",true);
-  if(!Number.isInteger(target_count)||target_count<1||target_count>100000||!reward_usdt||!Number.isFinite(Number(reward_usdt))||Number(reward_usdt)<=0)return toast("Enter a valid target and reward.",true);
-  if(target_count*Number(reward_usdt)<1)return toast("Minimum campaign budget is 1 USDT.",true);
-  if(!confirm("Reserve "+money(target_count*Number(reward_usdt),4)+" USDT from your advertiser wallet?"))return;
-  const button=document.querySelector('button[onclick="createDiscoveryCampaign()"]');if(button){button.disabled=true;button.textContent="Uploading and submitting…";}
+  if(!Number.isInteger(target_count)||target_count<1||target_count>100000||!reward_usdt||!Number.isFinite(Number(reward_usdt))||Number(reward_usdt)<0.01)return toast("Reward must be at least 0.01 USDT (10 Points).",true);
+  const rewardPool=target_count*Number(reward_usdt),rate=campaignCommissionPercent/100,gross=rewardPool/(1-rate),commission=gross-rewardPool;
+  if(gross<1)return toast("Minimum total campaign budget is 1 USDT.",true);
+  if(!confirm("Total charge: $"+money(gross,4)+" USDT\nEarnWave commission ("+campaignCommissionPercent+"%): $"+money(commission,4)+"\nUser reward pool: $"+money(rewardPool,4)+"\n\nReserve this amount from your advertiser wallet?"))return;
   try{
     const image_url=await uploadDiscoveryImage();
     const d=await api("/api/discovery/campaigns",{method:"POST",body:JSON.stringify({title,description,task_type,category,platform:category.toUpperCase(),target_url,target_count,reward_usdt,image_url})});
@@ -3206,7 +3208,7 @@ async function loadMyCampaigns(){
     const [d,legacy]=await Promise.all([api("/api/discovery/my-campaigns"),api("/api/my-campaigns").catch(()=>({campaigns:[]}))]);
     const items=(d.campaigns||[]).map(c=>({...c,legacy:false}));
     (legacy.campaigns||[]).forEach(c=>items.push({...c,platform:"Telegram",completed:c.joined,legacy:true}));
-    box.innerHTML=!items.length?'<p class="note">You have not created any campaigns yet.</p>':items.map(c=>'<div class="panel"><div class="row"><strong>'+esc(c.title)+'</strong><span class="badge">'+esc(c.status)+'</span></div><p class="note">'+esc(c.platform||"Telegram")+' · '+Number(c.completed||0)+'/'+Number(c.target||0)+' completions</p><div class="row"><span>Budget / spent</span><strong>'+money(c.budget,3)+' / '+money(c.spent,3)+' USDT</strong></div><div class="row"><span>Remaining</span><strong>'+money(c.remaining,3)+' USDT</strong></div></div>').join("");
+    box.innerHTML=!items.length?'<p class="note">You have not created any campaigns yet.</p>':items.map(c=>'<div class="panel"><div class="row"><strong>'+esc(c.title)+'</strong><span class="badge">'+esc(c.status)+'</span></div><p class="note">'+esc(c.platform||"Telegram")+' · '+Number(c.completed||0)+'/'+Number(c.target||0)+' completions</p><div class="row"><span>Total advertiser charge</span><strong>'+money(c.gross_budget||c.budget,3)+' USDT</strong></div><div class="row"><span>EarnWave commission</span><strong>'+money(c.commission||0,3)+' USDT</strong></div><div class="row"><span>User reward pool / spent</span><strong>'+money(c.budget,3)+' / '+money(c.spent,3)+' USDT</strong></div><div class="row"><span>Remaining reward pool</span><strong>'+money(c.remaining,3)+' USDT</strong></div></div>').join("");
   }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
 }
 async function loadDiscoveryAdmin(){
