@@ -785,6 +785,9 @@ details.fold summary{min-height:49px;font-size:14px}
         <button type="button" class="theme-choice profile-theme-choice" data-theme-choice="imperial" aria-pressed="false" onclick="selectProfileTheme('imperial', this)"><span class="preview imperial"></span><span><strong>Imperial</strong><small>Black and champagne gold</small></span></button>
         <button type="button" class="theme-choice profile-theme-choice" data-theme-choice="jade" aria-pressed="false" onclick="selectProfileTheme('jade', this)"><span class="preview jade"></span><span><strong>Jade</strong><small>Deep green</small></span></button>
       </div>
+      <div class="section-head" style="margin-top:22px"><div><span class="eyebrow">Milestones</span><h2>Your achievements</h2></div><span class="badge" id="achievementCount">0 / 8</span></div>
+      <p class="lede">Milestones are earned through real activity. They do not change your points balance.</p>
+      <div id="achievementList"><div class="empty">Your achievements will appear here.</div></div>
       <div class="group" style="margin-top:16px">
         <div class="cell"><span>Name</span><strong id="profileName">—</strong></div>
         <div class="cell"><span>Username</span><strong id="profileUsername">—</strong></div>
@@ -1154,6 +1157,7 @@ function navigate(page){
   if (page === "wallet") refreshWallet();
   if (page === "tasks") { loadTasks(); loadAdStatus(); }
   if (page === "campaigns") loadCampaigns();
+  if (page === "profile") loadAchievements();
   if (page === "admin") { loadAdminSummary(); loadAdminList(); }
   if (page === "home") loadHomeHistory();
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
@@ -1283,6 +1287,28 @@ function showError(id, title, message){
 }
 function paintPoints(id, points){ animateValue(el(id), points); }
 
+async function loadAchievements(){
+  const box = el("achievementList");
+  if (!box || !tg || !tg.initData) return;
+  try {
+    const d = await api("/api/achievements");
+    const items = Array.isArray(d.items) ? d.items : [];
+    setText("achievementCount", Number(d.unlocked || 0) + " / " + Number(d.total || items.length));
+    if (!items.length) {
+      box.innerHTML = '<div class="empty">No milestones available yet.</div>';
+      return;
+    }
+    box.innerHTML = items.map(item => {
+      const progress = Number(item.progress || 0);
+      const target = Math.max(1, Number(item.target || 1));
+      const percent = Math.min(100, Math.round(progress / target * 100));
+      const unlocked = !!item.unlocked;
+      return '<div class="panel" style="margin-bottom:10px"><div class="row"><span class="tile ' + (unlocked ? 'gold' : '') + '">' + (unlocked ? '✦' : '◇') + '</span><div style="flex:1;min-width:0"><h3>' + esc(item.title) + '</h3><p>' + esc(item.description) + '</p></div><span class="badge ' + (unlocked ? 'green' : '') + '">' + (unlocked ? 'Unlocked' : 'In progress') + '</span></div><div class="cell"><span>' + progress.toLocaleString() + ' / ' + target.toLocaleString() + '</span><strong>' + percent + '%</strong></div><div style="height:5px;border-radius:99px;background:var(--line);overflow:hidden"><div style="height:100%;width:' + percent + '%;background:var(--accent);border-radius:99px"></div></div></div>';
+    }).join("");
+  } catch (e) {
+    showError("achievementList", "Could not load achievements", e.message);
+  }
+}
 async function loadMe(){
   const d = await api("/api/me");
   me = d;
