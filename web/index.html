@@ -218,14 +218,18 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
 .skel{display:block;height:12px;border-radius:8px;background:linear-gradient(90deg, rgba(255,255,255,.06), rgba(255,255,255,.16), rgba(255,255,255,.06));background-size:200% 100%}
 .skel+.skel{margin-top:8px}
 .w40{width:40%}.w60{width:60%}.w80{width:80%}
-.edition{position:relative;z-index:1;display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.edition{position:relative;z-index:1;display:block;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.edition-index{margin-top:8px}
+.edition-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
 .vip{position:relative;overflow:hidden;padding:18px;border-radius:28px;margin-top:8px}
 .vip:after{content:"";position:absolute;right:-70px;top:-90px;width:200px;height:200px;border:1px solid rgba(214,189,131,.28);border-radius:50%;box-shadow:0 0 0 22px rgba(214,189,131,.05);pointer-events:none}
 .vip .who,.vip .edition{position:relative;z-index:1}
 .member-tag{padding:5px 8px;border-radius:999px;border:1px solid rgba(214,189,131,.45);color:var(--gold);font-size:10px;font-weight:700;letter-spacing:.12em}
 .store-perks{display:flex;flex-direction:column;gap:6px;margin:12px 0;color:var(--muted);font-size:13px}
 .store-perks span:before{content:"· ";color:var(--gold)}
-.vip .who{position:relative;display:flex;gap:14px;align-items:center}
+.vip .who{position:relative;display:flex;gap:14px;align-items:center;margin-top:18px}
+.vip .identity{min-width:0}
+.vip .kicker{display:block;margin:0 0 6px}
 .avatar{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font-size:28px;font-weight:720;color:#111}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .vip h2{margin:0;font-size:26px;letter-spacing:-.04em}
@@ -284,26 +288,22 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
 .preview.obsidian{background:linear-gradient(135deg,#f2f3f5,#16181c)}
 .preview.imperial{background:linear-gradient(135deg,#f2d7a2,#1a140c)}
 .preview.jade{background:linear-gradient(135deg,#7ddeb4,#071610)}
-.collectible{position:relative;height:124px;border-radius:16px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(255,255,255,.16);background:radial-gradient(circle at 50% 20%, rgba(255,255,255,.18), rgba(0,0,0,.35) 72%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
-.frame-preview{width:78px;height:78px;border-radius:50%;padding:3px;display:grid;background:conic-gradient(from 30deg,#fff,#9aa3b5,#fff,#5c6578,#e8ebf2)}
-.mini-avatar{border-radius:50%;display:grid;place-items:center;background:#14161c;color:#fff;font-weight:700;font-size:22px}
-.emblem{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#f7f8fa,#9aa3b2 58%,#2c3038);box-shadow:0 8px 16px rgba(0,0,0,.35)}
-.emblem svg{width:30px;height:30px;stroke:#2c3038;fill:none;stroke-width:1.4}
-.nameplate{font-size:32px;font-weight:720;letter-spacing:-.05em;background:linear-gradient(90deg,#fff,#c5cad3 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.backdrop-preview{width:92px;height:56px;border-radius:14px;background:linear-gradient(160deg,#f4f6f8,#9aa3b2 55%,#2a2c31);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
-#profile[data-theme="imperial"] .emblem{background:radial-gradient(circle at 40% 30%,#fff6df,#c4a15a 58%,#3a2a12)}
-#profile[data-theme="imperial"] .emblem svg{stroke:#3a2a12}
-#profile[data-theme="imperial"] .nameplate{background:linear-gradient(90deg,#fff6df,#e4c88a 62%,#8a6a32);-webkit-background-clip:text;background-clip:text}
-#profile[data-theme="imperial"] .backdrop-preview{background:linear-gradient(160deg,#fff1cc,#c4a15a 52%,#3a2a12)}
-#profile[data-theme="jade"] .emblem{background:radial-gradient(circle at 40% 30%,#e7fff3,#3dcc98 55%,#0d3b2c)}
-#profile[data-theme="jade"] .emblem svg{stroke:#0d3b2c}
-#profile[data-theme="jade"] .nameplate{background:linear-gradient(90deg,#e9fff4,#7ddeb4 60%,#146b4c);-webkit-background-clip:text;background-clip:text}
-#profile[data-theme="jade"] .backdrop-preview{background:linear-gradient(160deg,#d8ffe9,#1f7a58 50%,#071610)}
+.collectible{position:relative;height:124px;border-radius:16px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+.collectible.halo{background:radial-gradient(circle at 50% 38%, #4a4e58, #121318 62%, #07080a);border-color:rgba(232,235,242,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 0 22px rgba(255,255,255,.08)}
+.collectible.filigree{background:radial-gradient(circle at 50% 42%, #6d4ea8, #241833 68%, #120c1c);border-color:rgba(198,170,255,.45);box-shadow:inset 0 1px 0 rgba(230,214,255,.4), 0 0 28px rgba(140,90,220,.35)}
+.collectible.crown{background:radial-gradient(circle at 50% 36%, #f3d7a2, #8a6230 58%, #2a1c0c);border-color:rgba(242,215,162,.55);box-shadow:inset 0 1px 0 rgba(255,236,196,.55), 0 0 24px rgba(214,168,74,.28)}
+.collectible.monolith{background:radial-gradient(circle at 50% 40%, #1f8a62, #0c3b2c 62%, #041610);border-color:rgba(125,222,180,.5);box-shadow:inset 0 1px 0 rgba(216,255,233,.4), 0 0 26px rgba(40,160,110,.32)}
+.frame-preview{width:78px;height:78px;border-radius:50%;padding:3px;display:grid;background:conic-gradient(from 30deg,#f7f8fa,#2c3038,#e8ebf2,#111318,#f4f5f7)}
+.collectible.halo .frame-preview{background:conic-gradient(from 24deg,#ffffff,#9aa3b2,#f5f6f8,#3a3e48,#ffffff);box-shadow:0 0 0 1px rgba(255,255,255,.35), 0 8px 18px rgba(0,0,0,.45)}
+.mini-avatar{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#2a2d34,#0c0d10);color:#f5f6f8;font-weight:700;font-size:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.emblem{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#efe4ff,#7a5cff 46%,#2a1848);box-shadow:0 0 22px rgba(150,110,255,.55)}
+.emblem svg{width:32px;height:32px;stroke:#f4ecff;fill:none;stroke-width:1.4}
+.crown-mark{width:64px;height:64px;display:grid;place-items:center;color:#fff6df;filter:drop-shadow(0 6px 10px rgba(80,40,0,.45))}
+.crown-mark svg{width:46px;height:46px;stroke:#fff6df;fill:rgba(255,236,196,.35);stroke-width:1.4}
+.backdrop-preview{width:96px;height:64px;border-radius:16px;background:linear-gradient(160deg,#b7f0d4,#146b4c 42%,#06281c);box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 10px 18px rgba(0,0,0,.35)}
 .rarity{position:absolute;top:8px;left:8px;padding:3px 7px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
 .provider .row{align-items:center;gap:10px}
 .provider h3{flex:1;margin:0}
-#profile[data-theme="imperial"] .frame-preview{background:conic-gradient(from 20deg,#fff1cc,#b8924a,#fff6df,#6d5424,#f2d7a2)}
-#profile[data-theme="jade"] .frame-preview{background:conic-gradient(from 20deg,#d8ffe9,#1f7a58,#8ee0b8,#0d2e22,#b7f0d0)}
 #earnAds,#taskList,#historyList{scroll-margin-top:16px}
 @media (max-width:390px){
   .app{padding-left:16px;padding-right:16px}
@@ -398,7 +398,6 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
     </div>
     <div id="earnAds">
       <div class="section-head"><div><span class="eyebrow">Rewarded ads</span><h2>Watch and earn</h2></div></div>
-      <button class="btn" id="watchAdsButton" type="button" onclick="openAdsSheet()">Watch Ads &amp; Earn</button>
       <div class="panel provider" id="monetagCard">
         <div class="row"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m10 9 5 3-5 3z"/></svg></span><h3>Monetag</h3><span class="badge" id="monetagBadge">Checking</span></div>
         <p id="monetagDetail">Checking this ad.</p>
@@ -485,16 +484,17 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
       <p class="lede">Make your profile unmistakably yours.</p>
     </div>
     <div class="vip">
-      <div class="edition"><span>The Earnwave edition</span><span>01 / Member</span></div>
+      <div class="edition">The Earnwave edition</div>
+      <div class="edition edition-index">01 / Member</div>
       <div class="who">
         <div class="avatar"><img id="vipAvatarImage" alt="" hidden><span id="vipAvatarInitial">E</span></div>
-        <div>
+        <div class="identity">
           <div class="kicker">Your member identity</div>
           <h2 id="vipHeroName">Your profile</h2>
           <p id="vipHeroUsername">Telegram member</p>
         </div>
       </div>
-      <div class="edition" style="margin-top:14px"><span class="member-tag">Member</span><span>E</span></div>
+      <div class="edition edition-foot"><span class="member-tag">Member</span><span>E</span></div>
     </div>
     <div class="segment" role="tablist">
       <button class="active" id="profileTabCosmetics" type="button" role="tab" aria-selected="true" onclick="showProfileTab('cosmetics')">Collection</button>
@@ -506,7 +506,7 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
       <p class="lede">Visual pieces only. They never change your points.</p>
       <div class="cosmetics">
         <div class="cosmetic">
-          <div class="collectible">
+          <div class="collectible halo">
             <div class="frame-preview"><span class="mini-avatar" id="collectionInitial">A</span></div>
             <span class="rarity">Frame · 01</span>
           </div>
@@ -515,7 +515,7 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
           <span class="badge">Preview</span>
         </div>
         <div class="cosmetic">
-          <div class="collectible">
+          <div class="collectible filigree">
             <div class="emblem"><svg viewBox="0 0 24 24"><path d="M12 3.5 14.2 9H20l-4.6 3.4L17.2 18 12 14.8 6.8 18l1.8-5.6L4 9h5.8z"/></svg></div>
             <span class="rarity">Astral · 02</span>
           </div>
@@ -524,8 +524,8 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
           <span class="badge">Preview</span>
         </div>
         <div class="cosmetic">
-          <div class="collectible">
-            <div class="nameplate">Aa</div>
+          <div class="collectible crown">
+            <div class="crown-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 16.5 6.2 8l3.3 4.2L12 6.5l2.5 5.7L17.8 8 20 16.5z"/><path d="M5 18.5h14"/></svg></div>
             <span class="rarity">Accent · 03</span>
           </div>
           <h3>Champagne Crown</h3>
@@ -533,7 +533,7 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
           <span class="badge">Preview</span>
         </div>
         <div class="cosmetic">
-          <div class="collectible">
+          <div class="collectible monolith">
             <div class="backdrop-preview"></div>
             <span class="rarity">Field · 04</span>
           </div>
