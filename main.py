@@ -401,25 +401,64 @@ async def grant_rewarded_ad(conn, user_id, provider, reference_id):
 
 
 async def register_user(uid, ref=None):
+    """Create a user and attach a valid referral exactly once.
+
+    The Mini App middleware can create the user before /api/me runs. Therefore
+    referral attribution must also work for an existing account whose
+    referred_by field is still empty.
+    """
+    try:
+        uid = int(uid)
+        ref = int(ref) if ref is not None else None
+    except (TypeError, ValueError):
+        return
+
     async with db_pool.acquire() as c:
         async with c.transaction():
             inserted = await c.fetchval("""
-              INSERT INTO users(user_id,referred_by) VALUES($1,$2)
+              INSERT INTO users(user_id) VALUES($1)
               ON CONFLICT(user_id) DO NOTHING RETURNING user_id
-            """, uid, ref if ref != uid else None)
+            """, uid)
             if inserted:
                 await c.execute(
                     "INSERT INTO advertiser_wallets(user_id) VALUES($1) ON CONFLICT DO NOTHING", uid)
-                if ref and ref != uid:
-                    referrer = await c.fetchrow(
-                        "SELECT user_id, is_banned FROM users WHERE user_id=$1 FOR UPDATE", ref)
-                    if referrer and not referrer["is_banned"]:
-                        bonus = int(await c.fetchval(
-                            "SELECT value FROM settings WHERE key='referral_bonus'") or REFERRAL_BONUS)
-                        if bonus > 0:
-                            await apply_points(
-                                c, ref, bonus, "referral", "user", str(uid), f"referral:{uid}")
-                        await c.execute("UPDATE users SET referral_paid=TRUE WHERE user_id=$1", uid)
+
+            if not ref or ref == uid:
+                return
+
+            # Lock both rows in a stable order to avoid reciprocal-referral
+            # deadlocks and only attach a referrer to an unassigned account.
+            locked = await c.fetch(
+                """SELECT user_id,is_banned,referred_by FROM users
+                   WHERE user_id = ANY($1::bigint[])
+                   ORDER BY user_id FOR UPDATE""",
+                [uid, ref],
+            )
+            users = {int(row["user_id"]): row for row in locked}
+            current = users.get(uid)
+            referrer = users.get(ref)
+            if not current or current["referred_by"] is not None:
+                return
+            if not referrer or referrer["is_banned"]:
+                return
+
+            attached = await c.fetchval(
+                """UPDATE users SET referred_by=$2
+                   WHERE user_id=$1 AND referred_by IS NULL
+                   RETURNING user_id""",
+                uid, ref,
+            )
+            if not attached:
+                return
+
+            bonus_value = await c.fetchval(
+                "SELECT value FROM settings WHERE key='referral_bonus'")
+            bonus = int(bonus_value or REFERRAL_BONUS)
+            if bonus > 0:
+                await apply_points(
+                    c, ref, bonus, "referral", "user", str(uid), f"referral:{uid}")
+            await c.execute(
+                "UPDATE users SET referral_paid=TRUE WHERE user_id=$1", uid)
 
 
 async def get_user(uid):
