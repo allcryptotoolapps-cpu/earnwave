@@ -1244,7 +1244,7 @@ details.fold summary{min-height:49px;font-size:14px}
       <p class="note">Only EarnWave-owned destinations belong here. Every task pays a fixed 10 Points. Telegram channel/group membership is auto-verified when the bot has access; social follows use admin proof review.</p>
       <label for="officialTaskTitle">Task title</label><input id="officialTaskTitle" maxlength="120" placeholder="Join EarnWave Official Channel">
       <label for="officialTaskDescription">Instructions</label><input id="officialTaskDescription" maxlength="500" placeholder="Join and stay in our official community">
-      <label for="officialTaskPlatform">Platform</label><select id="officialTaskPlatform"><option value="telegram">Telegram</option><option value="x">X / Twitter</option><option value="other">Other social</option></select>
+      <label for="officialTaskPlatform">Platform</label><select id="officialTaskPlatform" onchange="if(this.value!=='telegram')el('officialTaskType').value='social_follow';"><option value="telegram">Telegram</option><option value="x">X / Twitter</option><option value="other">Other social</option></select>
       <label for="officialTaskType">Task type</label><select id="officialTaskType"><option value="telegram_channel">Telegram channel join</option><option value="telegram_group">Telegram group join</option><option value="social_follow">Social follow (proof review)</option></select>
       <label for="officialTaskUrl">Official destination URL</label><input id="officialTaskUrl" type="url" maxlength="500" placeholder="https://t.me/your_channel">
       <label for="officialTaskChatId">Telegram chat username / ID (Telegram tasks only)</label><input id="officialTaskChatId" maxlength="120" placeholder="@YourChannel">
@@ -2401,20 +2401,21 @@ async function loadProfileThemes(){
   try{
     const d=await api("/api/profile-themes");
     ownedProfileThemes=FREE_PROFILE_THEMES.concat(d.owned||[]);
+    const vipThemeAccess=!!d.vip_access;
     let saved=null;try{saved=localStorage.getItem("earnwave_profile_theme_preview");}catch(e){}
     const chosen=saved&&THEMES[saved]&&(FREE_PROFILE_THEMES.includes(saved)||ownedProfileThemes.includes(saved))?saved:"obsidian";
     selectProfileTheme(chosen);
     document.querySelectorAll(".premium-theme-choice").forEach(btn=>{
       const code=btn.dataset.themeChoice,owned=ownedProfileThemes.includes(code);
       btn.classList.toggle("locked",!owned);
-      const small=btn.querySelector("small");if(small)small.textContent=owned?"Owned · Premium":"Locked · Premium";
+      const small=btn.querySelector("small");if(small)small.textContent=owned?(vipThemeAccess?"Included with VIP":"Owned · Premium"):"Locked · Premium";
     });
     const store=el("profileThemeStore");
     if(store){
-      const products=(d.products||[]).filter(p=>p.active);
+      const products=(d.products||[]).filter(p=>p.active||(vipThemeAccess&&p.vip_included));
       store.innerHTML=!products.length?'<p class="note">Premium themes will appear here when the store is enabled.</p>':products.map(p=>{
         const owned=ownedProfileThemes.includes(p.code);
-        return '<div class="cell"><span><strong>'+esc(p.title)+'</strong><small class="note">'+esc(p.description)+'</small></span><span class="end">'+(owned?'<span class="badge green">Owned</span>':'<button class="btn smallbtn" type="button" onclick="buyProfileTheme(&quot;'+esc(p.code)+'&quot;)">⭐ '+Number(p.price_stars)+' Stars</button>')+'</span></div>';
+        return '<div class="cell"><span><strong>'+esc(p.title)+'</strong><small class="note">'+esc(p.description)+'</small></span><span class="end">'+(owned?'<span class="badge green">'+(vipThemeAccess&&p.vip_included?'Included with VIP':'Owned')+'</span>':'<button class="btn smallbtn" type="button" onclick="buyProfileTheme(&quot;'+esc(p.code)+'&quot;)">⭐ '+Number(p.price_stars)+' Stars</button>')+'</span></div>';
       }).join("");
     }
     if(isAdmin){
