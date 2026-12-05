@@ -196,10 +196,9 @@ async def admin_review(request):
     return out({"ok":True,"message":"Job submission "+("approved and paid." if action=="approve" else "rejected.")})
 
 def register_routes(app,core,require_admin):
+    # Community Jobs were retired; keep admin-only closure/review routes for
+    # existing submissions and advertiser funds. No new jobs or submissions.
     app["jobs_core"]=core; app["jobs_require_admin"]=require_admin
-    app.router.add_get("/api/community/jobs",list_jobs)
-    app.router.add_post("/api/community/jobs",create_job)
-    app.router.add_post("/api/community/jobs/{job_id}/submit",submit_job)
     app.router.add_get("/api/admin/community/jobs-queue",admin_queue)
     app.router.add_post("/api/admin/community/jobs-review",admin_review)
     app.router.add_get("/api/admin/community/jobs-pending",admin_pending_jobs)
