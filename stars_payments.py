@@ -45,24 +45,27 @@ async def setup_database(core):
           ('celestial','Celestial','A cosmic violet and indigo profile treatment.',100,FALSE),
           ('glacier','Glacier','An icy silver-blue profile with cool luminous details.',100,FALSE)
         ON CONFLICT(code) DO NOTHING;
+        ALTER TABLE profile_theme_products ADD COLUMN IF NOT EXISTS vip_included BOOLEAN NOT NULL DEFAULT FALSE;
+        UPDATE profile_theme_products SET vip_included=TRUE
+          WHERE code IN ('aurora','crimson','celestial','glacier');
         """)
 
 async def profile_themes(request):
     core=request.app["stars_core"]; uid=request["tg_user"]["id"]; admin=uid in core.ADMIN_IDS
     async with core.db_pool.acquire() as c:
         owned=await c.fetch("SELECT theme_code FROM profile_theme_ownership WHERE user_id=$1",uid)
-        products=await c.fetch("""SELECT code,title,description,price_stars,active FROM profile_theme_products
-          WHERE active=TRUE OR $1=TRUE ORDER BY code""",admin)
         vip_access=bool(await c.fetchval("""SELECT 1 FROM vip_memberships m
           JOIN vip_plans p ON p.code=m.plan_code
           WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
             AND p.code='vip_experience' LIMIT 1""",uid))
+        products=await c.fetch("""SELECT code,title,description,price_stars,active,vip_included FROM profile_theme_products
+          WHERE active=TRUE OR $1=TRUE OR ($2=TRUE AND vip_included=TRUE) ORDER BY code""",admin,vip_access)
         orders=await c.fetch("""SELECT o.order_id,o.product_code,p.title,o.amount_stars,o.status,o.created_at,o.paid_at
           FROM star_purchase_orders o JOIN profile_theme_products p ON p.code=o.product_code
           WHERE o.user_id=$1 ORDER BY o.order_id DESC LIMIT 10""",uid)
     owned_codes=[r["theme_code"] for r in owned]
     if vip_access:
-        owned_codes.extend(r["code"] for r in products if r["active"] and r["code"] not in owned_codes)
+        owned_codes.extend(r["code"] for r in products if r["vip_included"] and r["code"] not in owned_codes)
     return out({"free":["obsidian","imperial","jade"],"owned":owned_codes,"vip_access":vip_access,
       "products":[{"code":r["code"],"title":r["title"],"description":r["description"],
         "price_stars":int(r["price_stars"]),"active":bool(r["active"])} for r in products],
