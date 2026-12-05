@@ -27,6 +27,7 @@ import community_contributions
 import stars_payments
 import advanced_ads
 import community_earning
+import campaign_discovery
 
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
@@ -942,7 +943,7 @@ async def terms_page(request):
 
 
 async def create_web_app():
-    app=web.Application(middlewares=[auth_middleware], client_max_size=1024*1024)
+    app=web.Application(middlewares=[auth_middleware], client_max_size=3*1024*1024)
     app.router.add_get("/", index)
     app.router.add_get("/app", index)
     app.router.add_get("/app/", index)
@@ -956,6 +957,7 @@ async def create_web_app():
     community_sponsor.register_routes(app, core, require_admin)
     community_contributions.register_routes(app, core, require_admin)
     stars_payments.register_routes(app, core, require_admin)
+    campaign_discovery.register_routes(app, core, require_admin)
     app.router.add_get("/api/tasks", api_tasks)
     app.router.add_post("/api/tasks/submit", api_submit_task)
     app.router.add_get("/api/campaigns", api_campaigns)
@@ -995,6 +997,7 @@ async def main():
     await community_sponsor.setup_database(core)
     await community_contributions.setup_database(core)
     await stars_payments.setup_database(core)
+    await campaign_discovery.setup_database(core)
 
     async with core.db_pool.acquire() as c:
         await c.execute("""CREATE TABLE IF NOT EXISTS monetag_ad_sessions(

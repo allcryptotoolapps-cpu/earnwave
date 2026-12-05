@@ -614,6 +614,27 @@ details.fold summary{min-height:49px;font-size:14px}
 .nav-btn[data-theme="glacier"] .mark-obsidian{display:block}
 .profile-theme-choice.locked{opacity:.72}
 
+
+/* Discovery Marketplace */
+.campaign-toolbar{display:grid;gap:10px;margin:12px 0 16px}
+.campaign-categories{display:flex;gap:8px;overflow-x:auto;padding:2px 0 7px;scrollbar-width:none}
+.campaign-categories::-webkit-scrollbar{display:none}
+.campaign-categories .chip-action{white-space:nowrap;flex:0 0 auto}
+.campaign-categories .chip-action.active{border-color:var(--accent,#7c8cff);background:rgba(105,125,255,.15)}
+.discovery-feed{display:grid;gap:13px}
+.discovery-card{overflow:hidden;padding:0!important;border:1px solid var(--line);border-radius:20px;background:var(--panel,rgba(255,255,255,.035))}
+.discovery-card .discovery-cover{display:block;width:100%;aspect-ratio:16/8;object-fit:cover;background:linear-gradient(135deg,rgba(90,110,255,.22),rgba(28,200,180,.12))}
+.discovery-card-body{padding:15px}
+.discovery-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted)}
+.discovery-reward{font-size:21px;font-weight:800;letter-spacing:-.03em}
+.discovery-card p{font-size:13px;color:var(--muted);line-height:1.5}
+.discovery-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.discovery-actions .btn{flex:1;min-width:110px}
+.campaign-advertiser-panel{margin-top:22px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.campaign-image-preview img{width:100%;max-height:170px;object-fit:cover;border-radius:14px}
+.discovery-admin-item{padding:12px;border:1px solid var(--line);border-radius:14px;margin:10px 0}
+@media(max-width:380px){.form-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -769,36 +790,84 @@ details.fold summary{min-height:49px;font-size:14px}
   </section>
 
   <section id="campaigns" class="section" aria-label="Campaigns">
+    <input id="campaignTarget" type="hidden" value="100">
+    <input id="campaignReward" type="hidden" value="0.01">
     <div class="intro">
-      <span class="eyebrow">The discovery space</span>
-      <h1>Campaigns</h1>
-      <p class="lede">Sponsored public channels. Points arrive only after we verify you joined.</p>
+      <span class="eyebrow">EarnWave Discovery Marketplace</span>
+      <h1>Discover campaigns</h1>
+      <p class="lede">Explore sponsored opportunities. Complete tasks, get verified and earn Points.</p>
     </div>
-    <div class="panel">
+    <div class="campaign-toolbar">
+      <input id="campaignSearch" type="search" placeholder="Search campaigns…" oninput="filterCampaigns()">
+      <div class="campaign-categories" id="campaignCategories">
+        <button class="chip-action active" data-category="" onclick="setCampaignCategory('')">For you</button>
+        <button class="chip-action" data-category="telegram" onclick="setCampaignCategory('telegram')">Telegram</button>
+        <button class="chip-action" data-category="youtube" onclick="setCampaignCategory('youtube')">YouTube</button>
+        <button class="chip-action" data-category="facebook" onclick="setCampaignCategory('facebook')">Facebook</button>
+        <button class="chip-action" data-category="instagram" onclick="setCampaignCategory('instagram')">Instagram</button>
+        <button class="chip-action" data-category="website" onclick="setCampaignCategory('website')">Website</button>
+        <button class="chip-action" data-category="apps" onclick="setCampaignCategory('apps')">Apps</button>
+        <button class="chip-action" data-category="other" onclick="setCampaignCategory('other')">Other</button>
+      </div>
+    </div>
+    <div id="campaignList" class="discovery-feed"><div class="empty">Loading opportunities…</div></div>
+
+    <div class="panel campaign-advertiser-panel">
       <span class="eyebrow">For advertisers</span>
-      <h2>Turn your channel into a campaign.</h2>
-      <p>Your budget stays set aside until an admin reviews the campaign.</p>
-    <details class="fold">
-      <summary>Create a campaign <b>+</b></summary>
-      <label for="campaignTitle">Title</label>
-      <input id="campaignTitle" maxlength="120" placeholder="Channel name">
-      <label for="campaignLink">Public channel link</label>
-      <input id="campaignLink" placeholder="https://t.me/yourchannel" inputmode="url" autocomplete="url">
-      <label for="campaignTarget">Target members</label>
-      <input id="campaignTarget" type="number" min="1" max="100000" inputmode="numeric" placeholder="100">
-      <label for="campaignReward">Reward per verified join (USDT)</label>
-      <input id="campaignReward" type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="0.01">
-      <p class="note" id="campaignEstimate">Estimated budget: 0.00 USDT</p>
-      <button class="btn" type="button" onclick="createCampaign()">Create campaign</button>
-      <p class="note">The EarnWave bot must be an admin of the public channel. Minimum budget is 1 USDT. An admin reviews the campaign before it goes live. Private groups are not accepted.</p>
-    </details>
+      <h2>Promote your channel, page or product.</h2>
+      <p class="note">Create a sponsored task, set a reward per verified completion and reserve its full budget from your advertiser wallet.</p>
+      <details class="fold">
+        <summary>Create a campaign <b>+</b></summary>
+        <label for="campaignTitle">Campaign title</label>
+        <input id="campaignTitle" maxlength="120" placeholder="What are you promoting?">
+        <label for="campaignDescription">Instructions</label>
+        <textarea id="campaignDescription" rows="3" maxlength="2500" placeholder="Tell users exactly what to do and how to complete it."></textarea>
+        <div class="form-grid">
+          <div><label for="campaignCategory">Category</label>
+            <select id="campaignCategory" onchange="syncCampaignTaskTypes()">
+              <option value="telegram">Telegram</option><option value="youtube">YouTube</option>
+              <option value="facebook">Facebook</option><option value="instagram">Instagram</option>
+              <option value="website">Website</option><option value="apps">Apps</option><option value="other">Other</option>
+            </select>
+          </div>
+          <div><label for="campaignTaskType">Task type</label>
+            <select id="campaignTaskType">
+              <option value="telegram_channel">Join Telegram channel · Auto verify</option>
+              <option value="telegram_group">Join Telegram group · Auto verify</option>
+              <option value="youtube_subscribe">YouTube subscribe · Proof review</option>
+              <option value="facebook_follow">Facebook follow · Proof review</option>
+              <option value="instagram_follow">Instagram follow · Proof review</option>
+              <option value="website_visit">Website visit · Proof review</option>
+              <option value="app_action">App / website task · Proof review</option>
+              <option value="custom">Custom task · Proof review</option>
+            </select>
+          </div>
+        </div>
+        <label for="campaignTargetUrl">Destination link (HTTPS)</label>
+        <input id="campaignTargetUrl" type="url" maxlength="500" placeholder="https://…">
+        <label for="campaignImage">Campaign cover image (optional · JPG/PNG/WebP · max 2 MB)</label>
+        <input id="campaignImage" type="file" accept="image/jpeg,image/png,image/webp">
+        <div id="campaignImagePreview" class="campaign-image-preview hidden"></div>
+        <div class="form-grid">
+          <div><label for="campaignTargetCount">Target completions</label><input id="campaignTargetCount" type="number" min="1" max="100000" value="100"></div>
+          <div><label for="campaignRewardUsdt">Reward per completion (USDT)</label><input id="campaignRewardUsdt" type="number" min="0.001" step="0.001" value="0.01"></div>
+        </div>
+        <p class="note" id="campaignEstimate">Estimated budget: 1.00 USDT</p>
+        <button class="btn" type="button" onclick="createDiscoveryCampaign()">Submit campaign for review</button>
+        <p class="note">Minimum total budget: 1 USDT. Rewards are displayed as Points. Telegram channel/group membership can be auto-verified when the EarnWave bot is an admin; other social platforms use proof review until a reliable official API is available.</p>
+      </details>
     </div>
-    <div class="section-head"><div><span class="eyebrow">Open opportunities</span><h2>Explore campaigns</h2></div></div>
-    <input id="campaignSearch" type="search" placeholder="Search by campaign name" oninput="filterCampaigns()">
-    <div id="campaignList" style="margin-top:12px"></div>
+
     <div class="section-head"><div><span class="eyebrow">Advertiser workspace</span><h2>My campaigns</h2></div></div>
-    <p class="lede">Review status, verified joins, and the budget set aside.</p>
-    <div id="myCampaignList"></div>
+    <div id="myCampaignList"><p class="note">Your campaign history will appear here.</p></div>
+
+    <div class="panel hidden" id="discoveryCampaignAdmin">
+      <div class="section-head"><div><span class="eyebrow">Admin moderation</span><h2>Campaign approvals</h2></div></div>
+      <div id="discoveryCampaignQueue"><p class="note">Loading…</p></div>
+      <div class="divider"></div>
+      <h3>Proof submissions</h3>
+      <div id="discoveryProofQueue"><p class="note">Loading…</p></div>
+    </div>
   </section>
 
   <section id="wallet" class="section" aria-label="Wallet">
@@ -2301,6 +2370,141 @@ document.addEventListener("keydown", event => {
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
 });
 startApp();
+
+let discoveryCategory="";
+let discoveryImageUrl="";
+function setCampaignCategory(category){
+  discoveryCategory=category||"";
+  document.querySelectorAll("#campaignCategories [data-category]").forEach(b=>b.classList.toggle("active",b.dataset.category===discoveryCategory));
+  loadCampaigns();
+}
+function syncCampaignTaskTypes(){
+  const cat=el("campaignCategory")?.value||"other",sel=el("campaignTaskType");if(!sel)return;
+  const defaults={telegram:"telegram_channel",youtube:"youtube_subscribe",facebook:"facebook_follow",instagram:"instagram_follow",website:"website_visit",apps:"app_action",other:"custom"};
+  sel.value=defaults[cat]||"custom";
+}
+function updateCampaignEstimate(){
+  const target=Number(el("campaignTargetCount")?.value||0),reward=Number(el("campaignRewardUsdt")?.value||0);
+  setText("campaignEstimate","Estimated budget: "+money(target*reward,4)+" USDT");
+}
+["campaignTargetCount","campaignRewardUsdt"].forEach(id=>el(id)?.addEventListener("input",updateCampaignEstimate));
+el("campaignImage")?.addEventListener("change",()=>{
+  const file=el("campaignImage").files?.[0],box=el("campaignImagePreview");if(!box)return;
+  if(!file){box.classList.add("hidden");box.innerHTML="";return;}
+  if(file.size>2*1024*1024){el("campaignImage").value="";return toast("Image must be 2 MB or smaller.",true);}
+  const allowed=["image/jpeg","image/png","image/webp"];if(!allowed.includes(file.type)){el("campaignImage").value="";return toast("Choose JPG, PNG or WebP.",true);}
+  const url=URL.createObjectURL(file);box.innerHTML='<img src="'+url+'" alt="Campaign cover preview">';box.classList.remove("hidden");
+});
+async function uploadDiscoveryImage(){
+  const file=el("campaignImage")?.files?.[0];if(!file)return "";
+  const form=new FormData();form.append("image",file);
+  const response=await fetch("/api/discovery/image",{method:"POST",headers:{"X-Telegram-Init-Data":tg.initData},body:form});
+  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||data.error||"Image upload failed.");
+  return data.image_url||"";
+}
+async function createDiscoveryCampaign(){
+  const title=(el("campaignTitle")?.value||"").trim(),description=(el("campaignDescription")?.value||"").trim();
+  const task_type=el("campaignTaskType")?.value||"custom",category=el("campaignCategory")?.value||"other";
+  const target_url=(el("campaignTargetUrl")?.value||"").trim(),target_count=Number(el("campaignTargetCount")?.value);
+  const reward_usdt=(el("campaignRewardUsdt")?.value||"").trim();
+  if(!title||!description||!/^https:\/\//i.test(target_url))return toast("Enter a title, instructions and HTTPS destination link.",true);
+  if(!Number.isInteger(target_count)||target_count<1||target_count>100000||!reward_usdt||!Number.isFinite(Number(reward_usdt))||Number(reward_usdt)<=0)return toast("Enter a valid target and reward.",true);
+  if(target_count*Number(reward_usdt)<1)return toast("Minimum campaign budget is 1 USDT.",true);
+  if(!confirm("Reserve "+money(target_count*Number(reward_usdt),4)+" USDT from your advertiser wallet?"))return;
+  const button=document.querySelector('button[onclick="createDiscoveryCampaign()"]');if(button){button.disabled=true;button.textContent="Uploading and submitting…";}
+  try{
+    const image_url=await uploadDiscoveryImage();
+    const d=await api("/api/discovery/campaigns",{method:"POST",body:JSON.stringify({title,description,task_type,category,platform:category.toUpperCase(),target_url,target_count,reward_usdt,image_url})});
+    toast(d.message||"Campaign submitted.");
+    ["campaignTitle","campaignDescription","campaignTargetUrl","campaignImage"].forEach(id=>{if(el(id))el(id).value="";});
+    if(el("campaignImagePreview")){el("campaignImagePreview").innerHTML="";el("campaignImagePreview").classList.add("hidden");}
+    await Promise.all([loadCampaigns(),loadMyCampaigns(),refreshWallet()]);
+  }catch(e){toast(e.message,true);}
+  finally{if(button){button.disabled=false;button.textContent="Submit campaign for review";}}
+}
+async function loadCampaigns(){
+  const box=el("campaignList");if(!box)return;
+  if(!tg||!tg.initData){box.innerHTML='<div class="empty">Open EarnWave from Telegram to discover campaigns.</div>';return;}
+  box.innerHTML='<div class="empty">Loading opportunities…</div>';
+  try{
+    const q=(el("campaignSearch")?.value||"").trim();
+    const [d,legacyData]=await Promise.all([
+      api("/api/discovery/campaigns?category="+encodeURIComponent(discoveryCategory)+"&q="+encodeURIComponent(q)),
+      (discoveryCategory===""||discoveryCategory==="telegram"?api("/api/campaigns").catch(()=>({campaigns:[]})):Promise.resolve({campaigns:[]}))
+    ]);
+    const modern=d.campaigns||[];
+    const legacy=(discoveryCategory&&discoveryCategory!=="telegram"?[]:(legacyData.campaigns||[]))
+      .filter(c=>!q||String(c.title||"").toLowerCase().includes(q.toLowerCase()))
+      .map(c=>({id:c.id,title:c.title,description:"Join this public Telegram channel and verify membership to earn your reward.",platform:"Telegram",category:"telegram",task_type:"legacy_channel",task_label:"Telegram Channel Join",url:c.link,image_url:"",target:c.target,completed:c.joined,reward_usdt:c.reward,reward_points:Math.floor(Number(c.reward)*1000),status:c.status||"",legacy:true}));
+    const campaigns=modern.concat(legacy);
+    box.innerHTML=!campaigns.length?'<div class="empty">No campaigns in this category yet. Check back soon.</div>':campaigns.map(c=>{
+      const done=!!c.status,auto=(c.task_type==="telegram_channel"||c.task_type==="telegram_group"),img=c.image_url?'<img class="discovery-cover" src="'+esc(c.image_url)+'" alt="">':'<div class="discovery-cover"></div>';
+      const status=done?'<span class="badge">'+esc(c.status==="approved"?"Completed":c.status==="pending"?"Under review":"Rejected")+'</span>':'<span class="badge green">Open</span>';
+      const action=done?'':c.legacy?(c.status==="pending"?'<button class="btn" type="button" onclick="verifyLegacyCampaign('+c.id+')">Verify membership</button>':'<button class="btn" type="button" onclick="openLegacyCampaign('+c.id+')">Join channel</button>'):auto?'<button class="btn" type="button" onclick="openDiscoveryTelegram('+c.id+')">Open & verify</button>':'<button class="btn" type="button" onclick="openDiscoveryProof('+c.id+')">Complete task</button>';
+      return '<article class="panel discovery-card">'+img+'<div class="discovery-card-body"><div class="discovery-meta"><span>'+esc(c.platform)+' · '+esc(c.task_label)+'</span>'+status+'</div><h3>'+esc(c.title)+'</h3><p>'+esc(c.description)+'</p><div class="row"><div><div class="discovery-reward">+'+Number(c.reward_points).toLocaleString()+' Points</div><small class="note">≈ '+money(c.reward_usdt,3)+' USDT</small></div><small class="note">'+Number(c.completed)+' / '+Number(c.target)+' completed</small></div><div class="discovery-actions">'+action+'<button class="btn secondary" type="button" onclick="openDiscoveryDestination('+c.id+')">View link</button></div><div id="discoveryProof'+c.id+'" class="hidden"><textarea id="discoveryProofText'+c.id+'" rows="2" maxlength="2000" placeholder="Paste your proof or completion link"></textarea><button class="btn" type="button" onclick="submitDiscoveryCampaign('+c.id+',false)">Submit proof</button></div></div></article>';
+    }).join("");
+    window.discoveryCampaignCache=campaigns;
+    await loadMyCampaigns();
+    if(isAdmin)await loadDiscoveryAdmin();
+  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+function filterCampaigns(){loadCampaigns();}
+function openDiscoveryDestination(id){
+  const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));if(!c)return;
+  if(tg?.openLink)tg.openLink(c.url);else window.open(c.url,"_blank");
+}
+function openDiscoveryTelegram(id){
+  openDiscoveryDestination(id);
+  const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));
+  const card=document.querySelector('#campaignList .discovery-card button[onclick="openDiscoveryTelegram('+Number(id)+')"]');
+  if(card){card.textContent="Verify membership";card.setAttribute("onclick","submitDiscoveryCampaign("+Number(id)+",true)");}
+  setTimeout(()=>toast("Join the channel, return here and tap Verify membership."),250);
+}
+function openDiscoveryProof(id){const box=el("discoveryProof"+id);if(box)box.classList.toggle("hidden");openDiscoveryDestination(id);}
+async function submitDiscoveryCampaign(id,auto){
+  const proof=auto?"":(el("discoveryProofText"+id)?.value||"").trim();
+  if(!auto&&!proof)return toast("Add proof before submitting.",true);
+  try{const d=await api("/api/discovery/campaigns/"+id+"/submit",{method:"POST",body:JSON.stringify({proof})});toast(d.message||"Submitted.");await Promise.all([loadCampaigns(),loadMe(),loadHomeHistory()]);}
+  catch(e){toast(e.message,true);}
+}
+async function loadMyCampaigns(){
+  const box=el("myCampaignList");if(!box||!tg?.initData)return;
+  try{
+    const [d,legacy]=await Promise.all([api("/api/discovery/my-campaigns"),api("/api/my-campaigns").catch(()=>({campaigns:[]}))]);
+    const items=(d.campaigns||[]).map(c=>({...c,legacy:false}));
+    (legacy.campaigns||[]).forEach(c=>items.push({...c,platform:"Telegram",completed:c.joined,legacy:true}));
+    box.innerHTML=!items.length?'<p class="note">You have not created any campaigns yet.</p>':items.map(c=>'<div class="panel"><div class="row"><strong>'+esc(c.title)+'</strong><span class="badge">'+esc(c.status)+'</span></div><p class="note">'+esc(c.platform||"Telegram")+' · '+Number(c.completed||0)+'/'+Number(c.target||0)+' completions</p><div class="row"><span>Budget / spent</span><strong>'+money(c.budget,3)+' / '+money(c.spent,3)+' USDT</strong></div><div class="row"><span>Remaining</span><strong>'+money(c.remaining,3)+' USDT</strong></div></div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function loadDiscoveryAdmin(){
+  if(!isAdmin)return;
+  const panel=el("discoveryCampaignAdmin");if(panel)panel.classList.remove("hidden");
+  try{
+    const [campaigns,proofs]=await Promise.all([api("/api/admin/discovery/campaigns"),api("/api/admin/discovery/queue")]);
+    const cb=el("discoveryCampaignQueue"),pb=el("discoveryProofQueue");
+    if(cb)cb.innerHTML=!campaigns.items.length?'<p class="note">No campaigns awaiting approval.</p>':campaigns.items.map(c=>'<div class="discovery-admin-item"><strong>'+esc(c.title)+'</strong><p class="note">'+esc(c.platform)+' · '+esc(c.task_type)+' · '+c.target+' slots · '+money(c.budget,3)+' USDT</p><p>'+esc(c.description)+'</p>'+(c.image_url?'<img src="'+esc(c.image_url)+'" style="width:100%;max-height:140px;object-fit:cover;border-radius:12px">':'')+'<div class="actions"><button class="btn success smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'approve\')">Publish</button><button class="btn danger smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'reject\')">Reject + refund</button></div></div>').join("");
+    if(pb)pb.innerHTML=!proofs.items.length?'<p class="note">No proof submissions awaiting review.</p>':proofs.items.map(p=>'<div class="discovery-admin-item"><strong>'+esc(p.title)+'</strong><p class="note">User '+p.user_id+' · '+p.reward_points+' Points</p><p>'+esc(p.proof)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewDiscoveryProof('+p.id+',\'approve\')">Approve & pay</button><button class="btn danger smallbtn" onclick="reviewDiscoveryProof('+p.id+',\'reject\')">Reject</button></div></div>').join("");
+  }catch(e){const cb=el("discoveryCampaignQueue");if(cb)cb.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function reviewDiscoveryCampaign(id,action){
+  if(!confirm(action==="approve"?"Publish this campaign?":"Reject and refund its reserved budget?"))return;
+  try{await api("/api/admin/discovery/campaign-review",{method:"POST",body:JSON.stringify({id,action})});toast("Campaign review saved.");await loadDiscoveryAdmin();await loadCampaigns();await refreshWallet();}
+  catch(e){toast(e.message,true);}
+}
+async function reviewDiscoveryProof(id,action){
+  if(!confirm(action==="approve"?"Approve proof and credit Points?":"Reject this proof?"))return;
+  try{await api("/api/admin/discovery/review",{method:"POST",body:JSON.stringify({id,action})});toast("Proof review saved.");await loadDiscoveryAdmin();await loadAdminSummary();}
+  catch(e){toast(e.message,true);}
+}
+
+async function openLegacyCampaign(id){
+  try{const d=await joinCampaign(id);const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));if(c)c.status=d.status||"pending";if(d.link){if(tg?.openLink)tg.openLink(d.link);else window.open(d.link,"_blank");}toast("Join the channel, then return and verify.");await loadCampaigns();}
+  catch(e){toast(e.message,true);}
+}
+async function verifyLegacyCampaign(id){
+  try{await verifyCampaign(id);await loadCampaigns();}
+  catch(e){toast(e.message,true);}
+}
 </script>
 </body>
 </html>
