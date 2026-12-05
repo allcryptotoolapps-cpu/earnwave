@@ -2420,7 +2420,7 @@ async function loadMyAdSafetyReports(){
     const d=await api("/api/ad-safety/my-reports");
     box.innerHTML=!d.items?.length?'<p class="note">No reports submitted yet.</p>':
       '<div class="divider"></div><strong>Your recent reports</strong>'+d.items.map(r=>
-      '<div class="row" style="margin-top:10px"><span>'+esc(r.provider)+' · '+esc(r.category)+'</span><span class="badge">'+esc(r.status)+'</span></div>'+
+      '<div class="row" style="margin-top:10px"><span>'+(r.provider==="other"?"Other advertiser":esc(r.provider))+" · "+esc(r.category)+'</span><span class="badge">'+esc(r.status)+'</span></div>'+
       (r.reward_points?'<p class="note">+'+Number(r.reward_points)+' points credited</p>':'')+
       (r.review_note?'<p class="note">'+esc(r.review_note)+'</p>':'')+
       '<p class="note">'+esc(r.created_at)+'</p>').join("");
