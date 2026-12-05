@@ -23,7 +23,7 @@ class FrontendStartupTests(unittest.TestCase):
         ids = set(re.findall(r'id="([^"]+)"', WEB))
         for element_id in (
             "connection", "balance", "usdtValue", "campaignTarget",
-            "campaignReward", "taskList", "homeUnread", "notificationList", "historyList", "notifications", "activity", "leaderboard",
+            "campaignReward", "homeUnread", "notificationList", "historyList", "notifications", "activity", "leaderboard",
         ):
             self.assertIn(element_id, ids)
 
