@@ -2026,6 +2026,12 @@ async def admin_finance(request):
     })
 
 
+async def api_campaign_pricing(request):
+    rate=Decimal(str(await core.get_setting("campaign_commission_percent","20")))
+    return json_response({"commission_percent":str(rate),"minimum_reward_usdt":"0.01",
+                          "minimum_campaign_budget_usdt":"1","points_per_usdt":int(core.POINTS_PER_USDT)})
+
+
 async def admin_campaign_settings(request):
     await require_admin(request)
     async with core.db_pool.acquire() as c:
@@ -2039,8 +2045,11 @@ async def admin_campaign_settings(request):
                FROM campaign_finance_ledger"""
         )
         rows=await c.fetch(
-            """SELECT l.ledger_id,l.campaign_id,l.advertiser_id,l.user_id,l.event_type,l.account,l.amount,l.reference,l.created_at,c.title
-               FROM campaign_finance_ledger l JOIN campaigns c ON c.campaign_id=l.campaign_id
+            """SELECT l.ledger_id,l.campaign_id,l.campaign_type,l.advertiser_id,l.user_id,l.event_type,l.account,l.amount,l.reference,l.created_at,
+                      COALESCE(c.title,d.title,'Campaign #'||l.campaign_id::text) AS title
+               FROM campaign_finance_ledger l
+               LEFT JOIN campaigns c ON l.campaign_type='channel' AND c.campaign_id=l.campaign_id
+               LEFT JOIN discovery_campaigns d ON l.campaign_type='discovery' AND d.campaign_id=l.campaign_id
                ORDER BY l.ledger_id DESC LIMIT 100"""
         )
     return json_response({
@@ -2442,6 +2451,7 @@ async def create_web_app():
     app.router.add_post("/api/admin/leaderboard/rewards/distribute", admin_distribute_leaderboard_reward)
     app.router.add_post("/api/tasks/submit", api_submit_task)
     app.router.add_get("/api/campaigns", api_campaigns)
+    app.router.add_get("/api/campaigns/pricing", api_campaign_pricing)
     app.router.add_get("/api/my-campaigns", api_my_campaigns)
     app.router.add_post("/api/campaigns/create", api_create_campaign)
     app.router.add_post("/api/campaigns/{cid}/cancel", api_cancel_campaign)
