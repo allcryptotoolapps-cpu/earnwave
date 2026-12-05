@@ -2796,7 +2796,7 @@ async function loadAdminAdsSettings(){
   }catch(e){toast(e.message,true);}
 }
 async function saveAdminAdsSettings(){
-  const data={daily_cap:Number(el("adsDailyCap")?.value),monetag_reward_points:Number(el("adsMonetagReward")?.value),adsun_reward_points:Number(el("adsAdsunReward")?.value),monetag_enabled:!!el("adsMonetagEnabled")?.checked,adsun_enabled:!!el("adsAdsunEnabled")?.checked};
+  const data={daily_cap:Number(el("adsDailyCap")?.value),monetag_reward_points:Number(el("adsMonetagReward")?.value),adsun_reward_points:Number(el("adsAdsunReward")?.value),monetag_enabled:!!el("adsMonetagEnabled")?.checked,adsun_enabled:!!el("adsAdsunEnabled")?.checked,monetag_policy_confirmed:!!el("adsMonetagPolicyConfirmed")?.checked,adsun_policy_confirmed:!!el("adsAdsunPolicyConfirmed")?.checked};
   try{const d=await api("/api/admin/ads-settings",{method:"POST",body:JSON.stringify(data)});toast(d.message||"Ad settings saved.");await Promise.all([loadAdminAdsSettings(),loadAdStatus()]);}
   catch(e){toast(e.message,true);}
 }
