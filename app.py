@@ -1112,6 +1112,10 @@ async def admin_deposit_action(request):
     async with core.db_pool.acquire() as c:
         async with c.transaction():
             await c.execute("SELECT pg_advisory_xact_lock(hashtext($1))",row["reference"].lower())
+            vip_reused=await c.fetchval("""SELECT 1 FROM vip_purchase_orders
+                WHERE network=$1 AND LOWER(txid)=$2 AND status IN ('pending','approved') LIMIT 1""",
+                row["network"],row["reference"].lower())
+            if vip_reused: raise web.HTTPConflict(text="This transaction hash is already reserved for a VIP membership payment.")
             current=await c.fetchrow("SELECT * FROM advertiser_transactions WHERE tx_id=$1 AND status='pending' FOR UPDATE",tid)
             if not current: raise web.HTTPConflict(text="Deposit already processed")
             await c.execute("UPDATE advertiser_transactions SET status='approved' WHERE tx_id=$1",tid)
