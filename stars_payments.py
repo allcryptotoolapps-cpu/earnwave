@@ -1,5 +1,6 @@
 """Telegram Stars checkout for premium digital profile themes."""
 import json
+import secrets
 from aiohttp import web
 from aiogram import F
 from aiogram.filters import Command
@@ -73,20 +74,22 @@ async def create_theme_invoice(request):
         if await c.fetchval("SELECT 1 FROM profile_theme_ownership WHERE user_id=$1 AND theme_code=$2",uid,code):
             raise web.HTTPConflict(text="You already own this profile theme.")
         await c.execute("SELECT pg_advisory_xact_lock(hashtext($1))",f"{uid}:{code}")
-        order=await c.fetchrow("SELECT order_id,invoice_payload FROM star_purchase_orders WHERE user_id=$1 AND product_code=$2 AND status='pending' FOR UPDATE",uid,code)
+        order=await c.fetchrow("SELECT order_id,invoice_payload,amount_stars FROM star_purchase_orders WHERE user_id=$1 AND product_code=$2 AND status='pending' FOR UPDATE",uid,code)
         if not order:
             referrer=await c.fetchval("SELECT referred_by FROM users WHERE user_id=$1",uid)
+            placeholder=f"creating:{uid}:{code}:{secrets.token_hex(8)}"
             order_id=await c.fetchval("""INSERT INTO star_purchase_orders(user_id,product_code,amount_stars,invoice_payload,referrer_id)
-              VALUES($1,$2,$3,'pending',$4) RETURNING order_id""",uid,code,product["price_stars"],referrer)
+              VALUES($1,$2,$3,$4,$5) RETURNING order_id""",uid,code,product["price_stars"],placeholder,referrer)
             payload=f"ewtheme:{order_id}:{uid}"
             await c.execute("UPDATE star_purchase_orders SET invoice_payload=$1 WHERE order_id=$2",payload,order_id)
+            order_amount=int(product["price_stars"])
         else:
-            order_id=order["order_id"]; payload=order["invoice_payload"]
+            order_id=order["order_id"]; payload=order["invoice_payload"]; order_amount=int(order["amount_stars"])
     try:
         invoice_url=await core.bot.create_invoice_link(
           title=product["title"],description=product["description"][:255],payload=payload,
           provider_token="",currency="XTR",
-          prices=[LabeledPrice(label=product["title"],amount=int(product["price_stars"]))])
+          prices=[LabeledPrice(label=product["title"],amount=order_amount)])
     except Exception as exc:
         async with core.db_pool.acquire() as c:
             await c.execute("UPDATE star_purchase_orders SET status='cancelled' WHERE order_id=$1 AND status='pending'",order_id)
