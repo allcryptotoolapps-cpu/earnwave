@@ -194,6 +194,21 @@ async def setup_database():
         CREATE INDEX IF NOT EXISTS points_ledger_reason_created
           ON points_ledger(reason, created_at DESC);
 
+        CREATE TABLE IF NOT EXISTS referral_review_queue(
+          review_id BIGSERIAL PRIMARY KEY,
+          referrer_id BIGINT NOT NULL REFERENCES users(user_id),
+          referred_user_id BIGINT NOT NULL REFERENCES users(user_id),
+          reason TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+          points_awarded BIGINT NOT NULL DEFAULT 0,
+          reviewed_by BIGINT,
+          reviewed_at TIMESTAMPTZ,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          UNIQUE(referred_user_id)
+        );
+        CREATE INDEX IF NOT EXISTS referral_review_pending_idx
+          ON referral_review_queue(status,created_at DESC);
+
         CREATE TABLE IF NOT EXISTS daily_checkins(
           checkin_id BIGSERIAL PRIMARY KEY,
           user_id BIGINT NOT NULL REFERENCES users(user_id),
@@ -475,10 +490,33 @@ async def register_user(uid, ref=None):
                 "SELECT value FROM settings WHERE key='referral_bonus'")
             bonus = int(bonus_value or REFERRAL_BONUS)
             if bonus > 0:
-                await apply_points(
-                    c, ref, bonus, "referral", "user", str(uid), f"referral:{uid}")
-            await c.execute(
-                "UPDATE users SET referral_paid=TRUE WHERE user_id=$1", uid)
+                limits = await c.fetchrow(
+                    """SELECT
+                         COUNT(*) FILTER (WHERE created_at >=
+                           (date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')) AS today,
+                         COUNT(*) FILTER (WHERE created_at >=
+                           (date_trunc('week', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')) AS week
+                       FROM points_ledger
+                       WHERE user_id=$1 AND reason='referral' AND delta>0""",
+                    ref,
+                )
+                today_count = int(limits["today"] or 0)
+                week_count = int(limits["week"] or 0)
+                if today_count >= 10 or week_count >= 50:
+                    reason = "daily referral cap reached" if today_count >= 10 else "weekly referral cap reached"
+                    await c.execute(
+                        """INSERT INTO referral_review_queue(referrer_id,referred_user_id,reason)
+                           VALUES($1,$2,$3) ON CONFLICT(referred_user_id) DO NOTHING""",
+                        ref, uid, reason,
+                    )
+                else:
+                    await apply_points(
+                        c, ref, bonus, "referral", "user", str(uid), f"referral:{uid}")
+                    await c.execute(
+                        "UPDATE users SET referral_paid=TRUE WHERE user_id=$1", uid)
+            else:
+                await c.execute(
+                    "UPDATE users SET referral_paid=TRUE WHERE user_id=$1", uid)
 
 
 async def get_user(uid):
