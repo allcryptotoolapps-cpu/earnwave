@@ -100,6 +100,11 @@ h2{margin:4px 0 0;font-size:22px;letter-spacing:-.035em;font-weight:680}
 .earn-center em{display:block;margin-top:3px;font-style:normal;font-size:13px;font-weight:400;color:rgba(255,255,255,.86)}
 .earn-center .eyebrow{color:#f3e6c4}
 .wallet-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.home-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.home-shortcuts .wallet-action{min-height:112px}
+.home-shortcuts .badge{margin-left:4px}
+.nav-btn{font-size:9px}
+.nav-btn svg{width:22px;height:22px}
 .wallet-action{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:108px;padding:14px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);text-align:left;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .wallet-action strong{font-size:15px;font-weight:650}
 .wallet-action small{color:var(--muted);font-size:12px;font-weight:400}
@@ -761,117 +766,48 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
   </header>
 
   <section id="home" class="section active" aria-label="Home">
-    <div class="intro">
-      <span class="eyebrow">Your Earnwave</span>
-      <h1 id="greeting">Hello</h1>
-      <p class="lede" id="homeTitle">Every step forward, in one place.</p>
-    </div>
-    <div class="balance">
-      <div class="balance-top">
-        <div class="kicker">Available balance</div>
-        <span class="live-pill" id="balanceLive">Live</span>
-      </div>
-      <div class="amount" id="balance">0<span>pts</span></div>
-      <div class="balance-split">
-        <div><small>USDT value</small><strong id="usdtValue">$0.00</strong></div>
-        <div><small>Min. withdrawal</small><strong id="minWithdraw">5,000 points</strong></div>
-      </div>
-      <div class="equiv" id="rateLine">1,000 points = 1 USDT</div>
-      <div class="balance-actions">
-        <button class="chip-action" type="button" onclick="openSheet('withdrawSheet')"><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>Withdraw</button>
-        <button class="chip-action" type="button" onclick="openHistory()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg>Transactions</button>
-      </div>
-    </div>
-    <div class="section-head">
-      <div><span class="eyebrow">Your activity</span><h2>Progress snapshot</h2></div>
-      <span class="quiet-link">Live data</span>
-    </div>
-    <div class="stats">
-      <div class="stat"><small>Referrals</small><strong id="refCount">0</strong><em>People invited</em></div>
-      <div class="stat"><small>Paid referrals</small><strong id="paidRefCount">0</strong><em id="refBonus">0 points bonus</em></div>
-      <div class="stat"><small>Available tasks</small><strong id="taskCount">0</strong><em>Ready to do</em></div>
-      <div class="stat"><small>Active campaigns</small><strong id="campaignCount">0</strong><em>Open now</em></div>
-    </div>
-    <div class="leaderboard panel" id="leaderboardPanel">
-      <div class="section-head" style="margin-top:0">
-        <div><span class="eyebrow">EarnWave community</span><h2>Leaderboard</h2></div>
-        <span class="badge">Top 50</span>
-      </div>
-      <div class="leaderboard-tabs" role="tablist" aria-label="Leaderboard period">
-        <button class="active" id="leaderboardWeeklyTab" type="button" aria-selected="true" onclick="loadLeaderboard('weekly')">This week</button>
-        <button id="leaderboardAllTab" type="button" aria-selected="false" onclick="loadLeaderboard('all_time')">All time</button>
-      </div>
-      <div class="leaderboard-self" id="leaderboardSelf"><span>Your rank</span><strong>Loading…</strong></div>
-      <div id="leaderboardList"><div class="group"><div class="cell"><div style="flex:1"><span class="skel w80"></span><span class="skel w40"></span></div></div></div></div>
-      <p class="note">Rankings count verified points earned from platform activities. Admin adjustments and refunds do not count. Weekly rankings reset every Monday (UTC).</p>
-    </div>
-    <button class="earn-center" type="button" onclick="openTasks()">
-      <span class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg></span>
-      <span><span class="eyebrow">Earn center</span><strong>Your next reward starts here.</strong><em>Tasks and ads show up when they are ready.</em></span>
-    </button>
-    <div class="section-head">
-      <div><span class="eyebrow">Account</span><h2>Recent activity</h2></div>
-      <button class="quiet-link" type="button" onclick="openHistory()">View all</button>
-    </div>
-    <div id="homeHistory"><div class="group"><div class="cell"><div style="flex:1"><span class="skel w60"></span><span class="skel w40"></span></div></div></div></div>
-  </section>
+  <div class="intro"><span class="eyebrow">Your EarnWave</span><h1 id="greeting">Hello</h1><p class="lede" id="homeTitle">Your balance and account, all in one place.</p></div>
+  <div class="balance">
+    <div class="balance-top"><div class="kicker">Available balance</div><span class="live-pill" id="balanceLive">Live</span></div>
+    <div class="amount" id="balance">0<span>pts</span></div>
+    <div class="balance-split"><div><small>USDT value</small><strong id="usdtValue">$0.00</strong></div><div><small>Min. withdrawal</small><strong id="minWithdraw">5,000 points</strong></div></div>
+    <div class="equiv" id="rateLine">1,000 points = 1 USDT</div>
+    <div class="balance-actions"><button class="chip-action" type="button" onclick="openSheet('withdrawSheet')">Withdraw</button><button class="chip-action" type="button" onclick="navigate('wallet')">Wallet</button></div>
+  </div>
+  <div class="section-head"><div><span class="eyebrow">Your account</span><h2>Overview</h2></div></div>
+  <div class="stats">
+    <div class="stat"><small>Referrals</small><strong id="refCount">0</strong><em>People invited</em></div>
+    <div class="stat"><small>Paid referrals</small><strong id="paidRefCount">0</strong><em id="refBonus">0 points bonus</em></div>
+    <div class="stat"><small>Available tasks</small><strong id="taskCount">0</strong><em>Ready to do</em></div>
+    <div class="stat"><small>Active campaigns</small><strong id="campaignCount">0</strong><em>Open now</em></div>
+  </div>
+  <div class="home-shortcuts">
+    <button class="wallet-action" type="button" onclick="navigate('notifications')"><span class="tile gold">✦</span><strong>Notifications <span class="badge" id="homeUnread">0 new</span></strong><small>Rewards and account updates</small></button>
+    <button class="wallet-action" type="button" onclick="openHistory()"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><strong>Activity &amp; History</strong><small>All rewards and transactions</small></button>
+  </div>
+  <button class="earn-center" type="button" onclick="openTasks()"><span class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg></span><span><span class="eyebrow">Earn center</span><strong>Your next reward starts here.</strong><em>Tasks and verified ads appear when available.</em></span></button>
+</section>
 
   <section id="tasks" class="section" aria-label="Earn">
-    <div class="intro">
-      <span class="eyebrow">Earnwave rewards</span>
-      <h1>Earn</h1>
-      <p class="lede">Pick a task or an ad. We check it before points arrive.</p>
-    </div>
-    <div id="earnAds">
-      <div class="section-head"><div><span class="eyebrow">Rewarded ads</span><h2>Watch and earn</h2></div></div>
-      <div class="panel provider" id="monetagCard">
-        <div class="row"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m10 9 5 3-5 3z"/></svg></span><h3>Monetag</h3><span class="badge" id="monetagBadge">Checking</span></div>
-        <p id="monetagDetail">Checking this ad.</p>
-        <button class="btn" id="watchAdButton" data-ad="monetag" type="button" onclick="watchRewardedAd()" disabled>Watch Monetag</button>
-      </div>
-      <div class="panel provider" id="adsunCard">
-        <div class="row"><span class="tile green"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m10 9 5 3-5 3z"/></svg></span><h3>AdSun</h3><span class="badge" id="adsunBadge">Checking</span></div>
-        <p id="adsunDetail">Checking this ad.</p>
-        <button class="btn" id="watchAdsunButton" data-ad="adsun" type="button" onclick="watchAdsunRewardedAd()" disabled>Watch AdSun</button>
-      </div>
-    </div>
-
-    <div class="section-head"><div><span class="eyebrow">EarnWave-owned destinations</span><h2>Official Tasks</h2></div><span class="badge">10 pts each</span></div>
-    <p class="note">Join EarnWave's official Telegram community or follow its social pages. Telegram membership is verified automatically; other social tasks are reviewed from submitted proof.</p>
-    <div id="officialTaskList"><div class="empty">Loading official tasks…</div></div>
-
-    <div class="section-head"><div><span class="eyebrow">Help the community</span><h2>Community Contributions</h2></div></div>
-    <div class="panel" id="communityContributionPanel">
-      <h3>Share something useful</h3><p class="note">Submit a helpful answer, tutorial, guide, correction, or resource. Admins review it and decide the Points reward.</p>
-      <label for="contributionTitle">Title</label><input id="contributionTitle" maxlength="140" placeholder="A useful guide for new members">
-      <label for="contributionCategory">Category</label><input id="contributionCategory" maxlength="60" placeholder="Tutorial, Help, Resource…">
-      <label for="contributionContent">Your contribution</label><textarea id="contributionContent" rows="4" maxlength="5000" placeholder="Write your original contribution here."></textarea>
-      <label for="contributionUrl">Optional resource link</label><input id="contributionUrl" type="url" maxlength="500" placeholder="https://…">
-      <p class="note">Maximum 3 submissions per day. Rewards are granted only after approval.</p>
-      <button class="btn" type="button" onclick="submitCommunityContribution()">Submit contribution</button>
-    </div>
-    <div class="section-head"><div><span class="eyebrow">Your activity</span><h2>My Contributions</h2></div></div>
-    <div id="myCommunityContributions"><p class="note">Loading contributions…</p></div>
-
-
-    
-
-    <div class="section-head"><div><span class="eyebrow">Earnwave verified</span><h2>Available tasks</h2></div></div>
-    <div id="taskList"><div class="group"><div class="cell"><div style="flex:1"><span class="skel w80"></span><span class="skel w40"></span></div></div></div></div>
-    <div class="section-head"><div><span class="eyebrow">Daily reward</span><h2>Check in</h2></div><span class="badge" id="checkinStreak">Day 1 / 7</span></div>
-    <div class="panel" id="dailyCheckinPanel">
-      <div class="row"><span class="tile gold">✦</span><div style="flex:1;min-width:0"><h3 id="checkinTitle">Your daily reward</h3><p id="checkinDetail">Claim today's points and build your streak.</p></div><strong id="checkinReward">+10 pts</strong></div>
-      <div class="cell"><span>Weekly streak bonus</span><strong id="checkinWeeklyBonus">+40 points on day 7</strong></div>
-      <button class="btn" id="checkinButton" type="button" onclick="claimDailyCheckin()">Claim daily reward</button>
-      <p class="note">One claim per UTC day. Your streak resets if you miss a day.</p>
-    </div>
-    <div class="soon" aria-disabled="true"><span>More platform bonuses</span><span class="badge">Coming soon</span></div>
-  
-    <div class="section-head"><div><span class="eyebrow">Operations</span><h2>Moderation &amp; legacy tools</h2></div></div>
-    
-    
-    
-  </section>
+  <div class="intro"><span class="eyebrow">EarnWave rewards</span><h1>Earn</h1><p class="lede">Complete official tasks, claim your daily reward or watch an approved rewarded ad.</p></div>
+  <div id="earnAds" hidden>
+    <div class="section-head"><div><span class="eyebrow">Rewarded ads</span><h2>Watch &amp; earn</h2></div></div>
+    <div class="panel provider" id="monetagCard" hidden><div class="row"><span class="tile">▶</span><h3>Monetag</h3><span class="badge" id="monetagBadge">Checking</span></div><p id="monetagDetail">Checking availability.</p><button class="btn" id="watchAdButton" data-ad="monetag" type="button" onclick="watchRewardedAd()" disabled>Watch ad</button></div>
+    <div class="panel provider" id="adsunCard" hidden><div class="row"><span class="tile green">▶</span><h3>AdSun</h3><span class="badge" id="adsunBadge">Checking</span></div><p id="adsunDetail">Checking availability.</p><button class="btn" id="watchAdsunButton" data-ad="adsun" type="button" onclick="watchAdsunRewardedAd()" disabled>Watch ad</button></div>
+  </div>
+  <div class="section-head"><div><span class="eyebrow">EarnWave official</span><h2>Official Tasks</h2></div><span class="badge">10 pts each</span></div>
+  <p class="note">Join official EarnWave channels and communities. Completion is verified before points are added.</p>
+  <div id="officialTaskList"><div class="empty">Loading official tasks…</div></div>
+  <div class="section-head"><div><span class="eyebrow">Available opportunities</span><h2>Tasks</h2></div></div>
+  <div id="taskList"><div class="empty">Loading tasks…</div></div>
+  <div class="section-head"><div><span class="eyebrow">Daily reward</span><h2>Check-in</h2></div><span class="badge" id="checkinStreak">Day 1 / 7</span></div>
+  <div class="panel" id="dailyCheckinPanel">
+    <div class="row"><span class="tile gold">✦</span><div style="flex:1;min-width:0"><h3 id="checkinTitle">Your daily reward</h3><p id="checkinDetail">Claim today's points and build your streak.</p></div><strong id="checkinReward">+10 pts</strong></div>
+    <div class="cell"><span>Weekly streak bonus</span><strong id="checkinWeeklyBonus">+40 points on day 7</strong></div>
+    <button class="btn" id="checkinButton" type="button" onclick="claimDailyCheckin()">Claim daily reward</button>
+    <p class="note">One claim per UTC day. Your streak resets if you miss a day.</p>
+  </div>
+</section>
 
   <section id="campaigns" class="section" aria-label="Campaigns">
     <input id="campaignTarget" type="hidden" value="100">
@@ -949,7 +885,43 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
     
   </section>
 
-  <section id="wallet" class="section" aria-label="Wallet">
+  <section id="notifications" class="section" aria-label="Notifications">
+  <button class="back" type="button" onclick="navigate('home')">Back</button>
+  <div class="intro"><span class="eyebrow">Account updates</span><h1>Notifications</h1><p class="lede">Rewards, payment updates and important account alerts.</p></div>
+  <div class="panel" style="margin-bottom:18px">
+      <div class="section-head" style="margin-top:0">
+        <div><span class="eyebrow">Your updates</span><h2>Notification Center <span class="badge" id="notificationUnread">0 new</span></h2></div>
+        <button class="quiet-link" type="button" id="markNotificationsRead" onclick="markNotificationsRead()">Mark all read</button>
+      </div>
+      <div id="notificationList"><div class="empty">Your important updates will appear here.</div></div>
+    </div>
+</section>
+<section id="activity" class="section" aria-label="Activity and history">
+  <button class="back" type="button" onclick="navigate('home')">Back</button>
+  <div class="intro"><span class="eyebrow">Your account record</span><h1>Activity &amp; History</h1><p class="lede">All rewards, deposits, withdrawals and transactions in one place.</p></div>
+  <div id="historyList"><div class="empty">Loading your activity…</div></div>
+</section>
+<section id="leaderboard" class="section" aria-label="Leaderboard">
+  <button class="back" type="button" onclick="navigate('home')">Back</button>
+  <div class="intro"><span class="eyebrow">EarnWave community</span><h1>Leaderboard</h1><p class="lede">Weekly rankings from verified points earned on EarnWave.</p></div>
+  <div class="panel">
+    <div class="row"><div><span class="eyebrow">Weekly champion</span><h2>1,000 Points</h2></div><span class="badge yellow">Locked</span></div>
+    <p class="note">The weekly reward program is fully prepared but remains locked until EarnWave has enough active members.</p>
+    <div class="empty" style="margin-top:12px"><strong>Rewards are not active yet</strong>Rankings can be viewed now. Bonus points will be distributed only after the Admin unlocks the program.</div>
+  </div>
+  <div class="leaderboard panel" id="leaderboardPanel">
+    <div class="section-head" style="margin-top:0"><div><span class="eyebrow">Top performers</span><h2>Weekly rankings</h2></div><span class="badge">Top 50</span></div>
+    <div class="leaderboard-tabs" role="tablist" aria-label="Leaderboard period">
+      <button class="active" id="leaderboardWeeklyTab" type="button" aria-selected="true" onclick="loadLeaderboard('weekly')">This week</button>
+      <button id="leaderboardAllTab" type="button" aria-selected="false" onclick="loadLeaderboard('all_time')">All time</button>
+    </div>
+    <div class="leaderboard-self" id="leaderboardSelf"><span>Your rank</span><strong>Loading…</strong></div>
+    <div id="leaderboardList"><div class="empty">Loading weekly rankings…</div></div>
+    <p class="note">Admin adjustments and refunds do not count. Weekly rankings reset every Monday (UTC).</p>
+  </div>
+</section>
+
+<section id="wallet" class="section" aria-label="Wallet">
     <div class="intro">
       <span class="eyebrow">Your money</span>
       <h1>Wallet</h1>
@@ -974,7 +946,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <div class="cell" style="padding-left:0;padding-right:0"><span>Locked in campaigns</span><strong id="advReserved">0.00 USDT</strong></div>
     </div>
     <div class="section-head"><div><span class="eyebrow">Your record</span><h2>Activity</h2></div></div>
-    <div id="historyList"></div>
+    
   </section>
 
   <section id="profile" class="section" data-theme="obsidian" aria-label="Profile">
@@ -982,13 +954,6 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <span class="eyebrow">Earnwave private collection</span>
       <h1>VIP Atelier</h1>
       <p class="lede">Make your profile unmistakably yours.</p>
-    </div>
-    <div class="panel" style="margin-bottom:18px">
-      <div class="section-head" style="margin-top:0">
-        <div><span class="eyebrow">Your updates</span><h2>Notification Center <span class="badge" id="notificationUnread">0 new</span></h2></div>
-        <button class="quiet-link" type="button" id="markNotificationsRead" onclick="markNotificationsRead()">Mark all read</button>
-      </div>
-      <div id="notificationList"><div class="empty">Your important updates will appear here.</div></div>
     </div>
     <div class="vip">
       <div class="edition">The Earnwave edition</div>
@@ -1313,6 +1278,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
   <button class="nav-btn active" data-page="home" type="button" onclick="navigate('home')"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
   <button class="nav-btn" data-page="tasks" type="button" onclick="navigate('tasks')"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg><span>Earn</span></button>
   <button class="nav-btn" data-page="campaigns" type="button" onclick="navigate('campaigns')"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 16 0"/><path d="M7 13a5 5 0 0 1 10 0"/><path d="M10 16a2 2 0 0 1 4 0"/><path d="M12 16v4"/></svg><span>Campaigns</span></button>
+  <button class="nav-btn" data-page="leaderboard" type="button" onclick="navigate('leaderboard')"><svg viewBox="0 0 24 24"><path d="m12 3 2.2 5 5.4.5-4.1 3.6 1.2 5.3-4.7-2.8-4.7 2.8-4.7-2.8 1.2-5.3-4.1-3.6 5.4-.5z"/></svg><span>Leaderboard</span></button>
   <button class="nav-btn" data-page="wallet" type="button" onclick="navigate('wallet')"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1"/></svg><span>Wallet</span></button>
 </nav>
 <span id="profileNavGlyph" hidden></span>
@@ -1567,11 +1533,14 @@ function navigate(page){
   if (section) section.classList.add("active");
   haptic("select");
   if (page === "wallet") refreshWallet();
-  if (page === "tasks") { loadTasks(); loadAdStatus(); loadDailyCheckin(); loadOfficialTasks(); loadCommunityEarning(); }
-  if (page === "campaigns") { loadCampaigns(); loadCampaignCommunity(); }
-  if (page === "profile") { loadNotifications(); loadVipMembership(); loadProfileThemes(); }
+  if (page === "tasks") { loadTasks(); loadAdStatus(); loadDailyCheckin(); loadOfficialTasks(); }
+  if (page === "campaigns") { loadCampaigns(); }
+  if (page === "profile") { loadVipMembership(); loadProfileThemes(); }
+  if (page === "notifications") loadNotifications();
+  if (page === "activity") loadHistory();
+  if (page === "leaderboard") loadLeaderboard("weekly");
   if (page === "admin") { loadAdminSummary(); loadAdminList(); loadAdminVipOverview(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); }
-  if (page === "home") { loadHomeHistory(); loadLeaderboard("weekly"); }
+  if (page === "home") { loadNotificationCount(); }
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
 }
 function openAdsSheet(){ refreshAdUi(); openSheet("adsSheet"); }
@@ -1587,6 +1556,8 @@ function refreshAdUi(){
     const enabled = !!provider.enabled;
     const ready = sdkReady(key);
     const playable = !!provider.playable && configured && enabled && ready && !!tg && !!tg.initData && !adCap.cap_reached;
+    const card = el(key + "Card");
+    if (card) card.hidden = !(configured && enabled);
     const badge = el(key + "Badge");
     const detail = el(key + "Detail");
     if (badge) {
@@ -1602,6 +1573,8 @@ function refreshAdUi(){
     }
     document.querySelectorAll('[data-ad="' + key + '"]').forEach(button => { button.disabled = !playable || adBusy; });
   });
+  const adsWrap = el("earnAds");
+  if (adsWrap) adsWrap.hidden = !["monetag","adsun"].some(key => { const p=adStatus[key]||{}; return !!p.configured && !!p.enabled; });
   const note = el("adsSheetNote");
   if (note) {
     const monetagOn = sdkReady("monetag") && adStatus.monetag && adStatus.monetag.playable;
@@ -1692,11 +1665,7 @@ function openTasks(){
   const node = el("taskList");
   if (node) setTimeout(() => node.scrollIntoView({block:"start", behavior: prefersReducedMotion() ? "auto" : "smooth"}), 60);
 }
-function openHistory(){
-  navigate("wallet");
-  const node = el("historyList");
-  if (node) setTimeout(() => node.scrollIntoView({block:"start", behavior: prefersReducedMotion() ? "auto" : "smooth"}), 60);
-}
+function openHistory(){ navigate("activity"); }
 function showError(id, title, message){
   const node = el(id);
   if (node) node.innerHTML = '<div class="empty"><strong>' + esc(title) + "</strong>" + esc(message || "") + "</div>";
@@ -1725,6 +1694,11 @@ async function loadAchievements(){
     showError("achievementList", "Could not load achievements", e.message);
   }
 }
+async function loadNotificationCount(){
+  if (!tg || !tg.initData) return;
+  try { const d=await api("/api/notifications"); setText("homeUnread", Number(d.unread||0)+" new"); }
+  catch(e) { setText("homeUnread",""); }
+}
 async function loadNotifications(){
   const box = el("notificationList");
   if (!box || !tg || !tg.initData) return;
@@ -1733,6 +1707,7 @@ async function loadNotifications(){
     const items = Array.isArray(d.items) ? d.items : [];
     const unread = Number(d.unread || 0);
     setText("notificationUnread", unread + " new");
+    setText("homeUnread", unread + " new");
     const mark = el("markNotificationsRead");
     if (mark) mark.disabled = unread === 0;
     if (!items.length) {
