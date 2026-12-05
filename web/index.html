@@ -1501,9 +1501,26 @@ async function loadAdminVipPlans(){
   if(!isAdmin)return;
   try{
     const d=await api("/api/admin/vip-plans"), list=el("adminVipPlanList"), select=el("vipGrantPlan");
+    window.vipAdminPlansData=d.plans||[];
     if(select)select.innerHTML=(d.plans||[]).filter(p=>p.is_active).map(p=>'<option value="'+esc(p.code)+'">'+esc(p.name)+'</option>').join("")||'<option value="">No active plans</option>';
-    if(list)list.innerHTML=(d.plans||[]).map(p=>'<div class="cell"><div style="flex:1"><strong>'+esc(p.name)+'</strong><div class="sub">'+esc(p.code)+' · '+Number(p.duration_days)+' days · '+(Number(p.price_usdt)>0?money(p.price_usdt,2)+' USDT':'No USDT price')+' · '+(Number(p.price_points)>0?Number(p.price_points).toLocaleString()+' pts':'No points price')+' · '+(p.allow_usdt?'USDT on':'USDT off')+' / '+(p.allow_points?'Points on':'Points off')+' · Badge '+(p.vip_badge_enabled?'on':'off')+' · Priority '+(p.priority_support_enabled?'on':'off')+' · Early access '+(p.early_access_enabled?'on':'off')+'</div></div><span class="badge">'+(p.is_active?'Active':'Hidden')+'</span></div>').join("");
+    if(list)list.innerHTML=(d.plans||[]).map(p=>'<div class="cell"><div style="flex:1"><strong>'+esc(p.name)+'</strong><div class="sub">'+esc(p.code)+' · '+Number(p.duration_days)+' days · '+(Number(p.price_usdt)>0?money(p.price_usdt,2)+' USDT':'No USDT price')+' · '+(Number(p.price_points)>0?Number(p.price_points).toLocaleString()+' pts':'No points price')+' · '+(p.allow_usdt?'USDT on':'USDT off')+' / '+(p.allow_points?'Points on':'Points off')+' · Badge '+(p.vip_badge_enabled?'on':'off')+' · Priority '+(p.priority_support_enabled?'on':'off')+' · Early access '+(p.early_access_enabled?'on':'off')+'</div></div><div class="vip-buy-actions"><span class="badge">'+(p.is_active?'Active':'Hidden')+'</span><button class="btn quiet smallbtn" type="button" onclick="editVipPlan(\''+esc(p.code)+'\')">Edit</button></div></div>').join("");
   }catch(e){showError("adminVipPlanList","Could not load VIP plans",e.message);}
+}
+function editVipPlan(code){
+  const p=(window.vipAdminPlansData||[]).find(x=>x.code===code);
+  if(!p)return toast("VIP plan not found.",true);
+  el("vipPlanCode").value=p.code;el("vipPlanName").value=p.name;el("vipPlanBadge").value=p.badge_label;
+  el("vipPlanAccent").value=p.accent;el("vipPlanDays").value=p.duration_days;
+  el("vipPlanUsdt").value=p.price_usdt;el("vipPlanPoints").value=p.price_points;
+  el("vipPlanBenefits").value=(p.benefits||[]).join(String.fromCharCode(10));
+  el("vipPlanOrder").value=p.sort_order;el("vipPlanActive").checked=!!p.is_active;
+  el("vipAllowUsdt").checked=!!p.allow_usdt;el("vipAllowPoints").checked=!!p.allow_points;
+  el("vipBadgeEnabled").checked=!!p.vip_badge_enabled;
+  el("vipPrioritySupportEnabled").checked=!!p.priority_support_enabled;
+  el("vipEarlyAccessEnabled").checked=!!p.early_access_enabled;
+  el("vipPlanCode").readOnly=true;
+  toast("Editing "+p.name+". Save changes when ready.");
+  el("vipPlanCode").scrollIntoView({behavior:"smooth",block:"center"});
 }
 async function saveVipPlan(){
   const data={code:(el("vipPlanCode").value||"").trim().toLowerCase(),name:(el("vipPlanName").value||"").trim(),badge_label:el("vipPlanBadge").value||"VIP",accent:el("vipPlanAccent").value,duration_days:Number(el("vipPlanDays").value),price_usdt:el("vipPlanUsdt").value||"0",price_points:Number(el("vipPlanPoints").value||0),benefits:(el("vipPlanBenefits").value||"").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean),sort_order:Number(el("vipPlanOrder").value||0),is_active:!!el("vipPlanActive").checked,allow_usdt:!!el("vipAllowUsdt").checked,allow_points:!!el("vipAllowPoints").checked,vip_badge_enabled:!!el("vipBadgeEnabled").checked,priority_support_enabled:!!el("vipPrioritySupportEnabled").checked,early_access_enabled:!!el("vipEarlyAccessEnabled").checked};
