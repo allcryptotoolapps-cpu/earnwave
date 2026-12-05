@@ -236,6 +236,34 @@ async def adsun_reward(request):
     return web.Response(text="OK")
 
 
+async def api_ads_status(request):
+    """Tell the Mini App whether ad providers can actually be used.
+
+    Secrets are never returned. Neither provider has an in-app player in
+    this repository, so both stay unplayable even when a server secret is set.
+    Points are still credited only by the existing server callbacks.
+    """
+    def provider(secret_name, detail):
+        configured = bool(os.getenv(secret_name, "").strip())
+        return {
+            "configured": configured,
+            "playable": False,
+            "status": "unavailable",
+            "detail": detail,
+        }
+
+    return json_response({
+        "monetag": provider(
+            "MONETAG_POSTBACK_SECRET",
+            "Coming soon. Ads are not available in the app yet.",
+        ),
+        "adsun": provider(
+            "ADSUN_REWARD_SECRET",
+            "Coming soon. Ads are not available in the app yet.",
+        ),
+    })
+
+
 async def api_me(request):
     u = request["tg_user"]
     uid = u["id"]
@@ -834,6 +862,7 @@ async def create_web_app():
     app.router.add_post("/api/admin/advwithdraw-action", admin_advwithdraw_action)
     app.router.add_post("/api/admin/tasks", admin_add_task)
     app.router.add_post("/api/admin/tasks/deactivate", admin_task_action)
+    app.router.add_get("/api/ads/status", api_ads_status)
     app.router.add_post("/api/monetag/session", api_monetag_session)
     app.router.add_get("/monetag/postback", monetag_postback)
     app.router.add_get("/adsun/reward", adsun_reward)

@@ -24,5 +24,6 @@ IMPORTANT
 - Do not delete or replace your existing main.py.
 - Mini App API calls reject requests without valid Telegram initData. Opening the URL in a normal browser will show the Telegram-only notice; that is expected.
 - Use a real HTTPS Render URL for MINI_APP_URL.
-- This is an initial integration build. Before accepting real deposits/withdrawals at scale, complete the final security and end-to-end review. The Mini App does not connect any rewarded-ad provider; Watch Ads is not included as a fake reward feature.
+- This is an initial integration build. Before accepting real deposits/withdrawals at scale, complete the final security and end-to-end review.
+- Rewarded ads play in the Mini App and are credited only by the server callbacks. Set MONETAG_POSTBACK_SECRET and ADSUN_REWARD_SECRET. Monetag must post to https://YOUR-HOST/monetag/postback with secret, ymid, zone_id=12401546, event_type=impression, and reward_event_type=valued. AdSun must call https://YOUR-HOST/adsun/reward?secret=ADSUN_REWARD_SECRET&userid=TELEGRAM_ID&block=50410&timestamp=UNIX_SECONDS. The same user, block, and timestamp is credited once.
 - Admin identity is inherited from ADMIN_IDS in main.py.
