@@ -22,6 +22,7 @@ from aiogram.types import (
 
 import main as core
 import community_jobs
+import community_sponsor
 import community_earning
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -950,6 +951,7 @@ async def create_web_app():
     app.router.add_get("/api/me", api_me)
     community_earning.register_routes(app, core, require_admin)
     community_jobs.register_routes(app, core, require_admin)
+    community_sponsor.register_routes(app, core, require_admin)
     app.router.add_get("/api/tasks", api_tasks)
     app.router.add_post("/api/tasks/submit", api_submit_task)
     app.router.add_get("/api/campaigns", api_campaigns)
@@ -985,6 +987,7 @@ async def main():
     await core.setup_database()
     await community_earning.setup_database(core)
     await community_jobs.setup_database(core)
+    await community_sponsor.setup_database(core)
 
     async with core.db_pool.acquire() as c:
         await c.execute("""CREATE TABLE IF NOT EXISTS monetag_ad_sessions(

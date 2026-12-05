@@ -645,6 +645,22 @@ details.fold summary{min-height:49px;font-size:14px}
     <div class="section-head"><div><span class="eyebrow">Show what you can do</span><h2>Skill Challenges</h2></div></div>
     <div id="skillChallengeList"><p class="note">Loading challenges…</p></div>
 
+
+    <div class="section-head"><div><span class="eyebrow">Advertiser funded</span><h2>Sponsor Challenges</h2></div></div>
+    <div class="panel" id="sponsorChallengePostPanel">
+      <h3>Create a sponsor challenge</h3><p class="note">Your advertiser wallet reserves the full budget. Admin approval publishes it.</p>
+      <label for="sponsorChallengeTitle">Title</label><input id="sponsorChallengeTitle" maxlength="160" placeholder="Product knowledge quiz">
+      <label for="sponsorChallengeDescription">Description</label><textarea id="sponsorChallengeDescription" rows="2" maxlength="2000" placeholder="Explain what this sponsored challenge is about."></textarea>
+      <label for="sponsorChallengeQuestion">Question</label><input id="sponsorChallengeQuestion" maxlength="500" placeholder="Which feature does this product provide?">
+      <label for="sponsorChallengeOptions">Options (one per line)</label><textarea id="sponsorChallengeOptions" rows="4" placeholder="Option A&#10;Option B&#10;Option C"></textarea>
+      <label for="sponsorChallengeAnswer">Correct option number (starting at 1)</label><input id="sponsorChallengeAnswer" type="number" min="1" max="6" value="1">
+      <label for="sponsorChallengeReward">Reward per correct answer (points)</label><input id="sponsorChallengeReward" type="number" min="10" max="100000" step="1" value="20">
+      <label for="sponsorChallengeSlots">Maximum participants</label><input id="sponsorChallengeSlots" type="number" min="1" max="500" value="100">
+      <p class="note">Budget is reserved upfront. Incorrect answers use a participant slot but receive no reward.</p>
+      <button class="btn" type="button" onclick="createSponsorChallenge()">Submit sponsor challenge</button>
+    </div>
+    <div id="sponsorChallengeList"><p class="note">Loading sponsor challenges…</p></div>
+
     <div class="section-head"><div><span class="eyebrow">Small paid tasks</span><h2>Community Jobs Board</h2></div></div>
     <div class="panel" id="communityJobPostPanel">
       <h3>Post a job</h3><p class="note">Your advertiser wallet funds the reward. Funds are reserved until approved work is paid in points.</p>
@@ -676,6 +692,7 @@ details.fold summary{min-height:49px;font-size:14px}
       <label for="communitySkillDescription">Instructions</label><textarea id="communitySkillDescription" rows="3" maxlength="3000" placeholder="Explain the task and what users should submit."></textarea>
       <button class="btn" type="button" onclick="createCommunitySkill()">Publish skill challenge</button>
       <div class="divider"></div><h3>Skill submissions awaiting review</h3><div id="communityReviewQueue"><p class="note">Loading…</p></div>
+      <h3>Sponsor challenges awaiting approval</h3><div id="sponsorChallengeQueue"><p class="note">Loading…</p></div>
       <h3>Job submissions awaiting review</h3><div id="communityJobReviewQueue"><p class="note">Loading…</p></div>
       <h3>Recent daily quizzes</h3><div id="communityQuizHistory"><p class="note">Loading…</p></div>
     </div>
@@ -1406,6 +1423,41 @@ async function loadAdStatus(){
 }
 
 
+
+async function loadSponsorChallenges(){
+  const box=el("sponsorChallengeList");if(!box)return;
+  try{const d=await api("/api/community/sponsor-challenges");
+    box.innerHTML=!d.challenges.length?'<div class="empty">No sponsor challenges are open right now.</div>':d.challenges.map(c=>{
+      const options=c.options.map((o,i)=>'<label class="choice"><input type="radio" name="sponsorAnswer'+c.id+'" value="'+i+'"> '+esc(o)+'</label>').join("");
+      return '<div class="panel"><div class="row"><div style="flex:1"><h3>'+esc(c.title)+'</h3><p class="note">'+c.completed+'/'+c.max_participants+' participants</p></div><span class="badge">'+c.reward_points+' pts</span></div><p>'+esc(c.description)+'</p><strong>'+esc(c.question)+'</strong><div class="choice-list">'+options+'</div>'+
+      (c.attempted?'<p class="note">'+(c.is_correct?'Correct answer · reward credited':'Attempt completed · no reward')+'</p>':'<button class="btn" type="button" onclick="answerSponsorChallenge('+c.id+')">Submit answer</button>')+'</div>';
+    }).join("");
+  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+async function createSponsorChallenge(){
+  const options=(el("sponsorChallengeOptions")?.value||"").split("\n").map(x=>x.trim()).filter(Boolean);
+  const data={title:(el("sponsorChallengeTitle")?.value||"").trim(),description:(el("sponsorChallengeDescription")?.value||"").trim(),question:(el("sponsorChallengeQuestion")?.value||"").trim(),options,answer:Number(el("sponsorChallengeAnswer")?.value)-1,reward_points:Number(el("sponsorChallengeReward")?.value),max_participants:Number(el("sponsorChallengeSlots")?.value)};
+  if(!data.title||!data.description||!data.question)return toast("Complete the challenge details first.",true);
+  try{const d=await api("/api/community/sponsor-challenges",{method:"POST",body:JSON.stringify(data)});toast(d.message||"Submitted for review.");["sponsorChallengeTitle","sponsorChallengeDescription","sponsorChallengeQuestion","sponsorChallengeOptions"].forEach(id=>{if(el(id))el(id).value="";});await Promise.all([loadSponsorChallenges(),refreshWallet(),loadSponsorAdminQueue()]);}
+  catch(e){toast(e.message,true);}
+}
+async function answerSponsorChallenge(id){
+  const selected=document.querySelector('input[name="sponsorAnswer'+id+'"]:checked');if(!selected)return toast("Choose an answer first.",true);
+  try{const d=await api("/api/community/sponsor-challenges/"+id+"/answer",{method:"POST",body:JSON.stringify({answer:Number(selected.value)})});toast(d.message||"Answer submitted.");await Promise.all([loadSponsorChallenges(),loadMe(),loadHomeHistory()]);}
+  catch(e){toast(e.message,true);}
+}
+async function loadSponsorAdminQueue(){
+  const box=el("sponsorChallengeQueue");if(!box||!isAdmin)return;
+  try{const d=await api("/api/admin/community/sponsor-queue");
+    box.innerHTML=!d.items.length?'<p class="note">No sponsor challenges waiting.</p>':d.items.map(c=>'<div class="panel"><strong>'+esc(c.title)+'</strong><p class="note">Sponsor '+esc(c.sponsor_id)+' · '+c.reward_points+' pts × '+c.max_participants+' · '+esc(c.budget)+' USDT</p><p>'+esc(c.description)+'</p><p>'+esc(c.question)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewSponsorChallenge('+c.id+',\'approve\')">Approve</button><button class="btn danger smallbtn" onclick="reviewSponsorChallenge('+c.id+',\'reject\')">Reject + refund</button></div></div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function reviewSponsorChallenge(id,action){
+  if(!confirm(action==="approve"?"Publish this sponsor challenge?":"Reject and refund the sponsor budget?"))return;
+  try{const d=await api("/api/admin/community/sponsor-review",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Review saved.");await Promise.all([loadSponsorAdminQueue(),loadSponsorChallenges(),refreshWallet()]);}
+  catch(e){toast(e.message,true);}
+}
+
 async function loadJobsBoard(){
   const box=el("communityJobsList");if(!box)return;
   try{const d=await api("/api/community/jobs");
@@ -1442,8 +1494,8 @@ async function reviewCommunityJob(id,action){
 
 async function loadCommunityEarning(){
   if (!tg || !tg.initData) return;
-  await Promise.all([loadDailyKnowledge(),loadSkillChallenges(),loadJobsBoard()]);
-  if (isAdmin) { const p=el("communityAdminPanel"); if(p)p.classList.remove("hidden"); await Promise.all([loadCommunityAdminQueue(),loadCommunityJobQueue()]); }
+  await Promise.all([loadDailyKnowledge(),loadSkillChallenges(),loadJobsBoard(),loadSponsorChallenges()]);
+  if (isAdmin) { const p=el("communityAdminPanel"); if(p)p.classList.remove("hidden"); await Promise.all([loadCommunityAdminQueue(),loadCommunityJobQueue(),loadSponsorAdminQueue()]); }
 }
 async function loadDailyKnowledge(){
   const box=el("dailyKnowledgeBody"); if(!box)return;
