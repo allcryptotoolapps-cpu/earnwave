@@ -12,8 +12,13 @@ RENDER SETUP
    (use your actual Render public HTTPS URL; do not include a trailing slash if possible.)
 4. Keep PORT as Render provides it. Keep TRON/BEP20 environment variables and TRONGRID_API_KEY if using those features.
 5. Change Render Start Command from `python main.py` to `python app.py`.
-6. Deploy. The app sets the Telegram menu button and replaces the old reply keyboard with an Open EarnWave Mini App button.
-7. Open the bot in Telegram and send /start.
+   Run only `python app.py`. It serves the Mini App and polls the bot.
+   Do not also run `python main.py`: both would use the same bot token and port.
+6. Deploy. The app sets the Telegram menu button to MINI_APP_URL.
+   The existing reply keyboard and commands stay available in the bot.
+7. Open the bot in Telegram and send /start. Open the Mini App from the menu button.
+
+Optional: BOT_USERNAME is used only if Telegram getMe is briefly unavailable, so the Mini App can still load. Leave it unset when the bot token is valid.
 
 IMPORTANT
 - Do not delete or replace your existing main.py.
