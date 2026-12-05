@@ -23,7 +23,7 @@ class FrontendStartupTests(unittest.TestCase):
         ids = set(re.findall(r'id="([^"]+)"', WEB))
         for element_id in (
             "connection", "balance", "usdtValue", "campaignTarget",
-            "campaignReward", "taskList", "homeHistory", "historyList",
+            "campaignReward", "taskList", "homeUnread", "notificationList", "historyList", "notifications", "activity", "leaderboard",
         ):
             self.assertIn(element_id, ids)
 
@@ -45,13 +45,19 @@ class FrontendStartupTests(unittest.TestCase):
         self.assertIn("X-Telegram-Init-Data", WEB)
         self.assertIn("downloadDatabaseBackup()", WEB)
 
-    def test_redesign_keeps_five_tabs_and_honest_ads(self):
+    def test_redesign_keeps_six_tabs_and_honest_ads(self):
         nav = re.search(r'<nav class="nav".*?</nav>', WEB, re.S)
         self.assertIsNotNone(nav)
         pages = re.findall(r'data-page="([^"]+)"', nav.group(0))
-        self.assertEqual(pages, ["profile", "home", "tasks", "campaigns", "wallet"])
-        self.assertIn("Watch Monetag", WEB)
-        self.assertIn("Watch AdSun", WEB)
+        self.assertEqual(pages, ["profile", "home", "tasks", "campaigns", "leaderboard", "wallet"])
+        self.assertIn('id="monetagCard" hidden', WEB)
+        self.assertIn('id="adsunCard" hidden', WEB)
+        self.assertIn('if (card) card.hidden = !(configured && enabled);', WEB)
+        self.assertIn('if (page === "notifications") loadNotifications();', WEB)
+        self.assertIn('if (page === "activity") loadHistory();', WEB)
+        self.assertIn('if (page === "leaderboard") { loadLeaderboard("weekly"); loadLeaderboardRewardStatus(); }', WEB)
+        self.assertNotIn("Community Contributions", WEB)
+        self.assertNotIn("More platform bonuses", WEB)
         self.assertNotIn("Watch Ads &amp; Earn", WEB)
         self.assertIn('id="profileNavLabel"', WEB)
         self.assertIn('data-theme="obsidian"', WEB)
@@ -67,6 +73,8 @@ class FrontendStartupTests(unittest.TestCase):
         self.assertIn("/api/ads/status", WEB)
         self.assertIn("function watchRewardedAd", WEB)
         self.assertIn("function watchAdsunRewardedAd", WEB)
+        self.assertIn("/api/leaderboard/reward-status", WEB)
+        self.assertIn("1,000 Points", WEB)
         self.assertIn("playable", APP)
         self.assertIn('app.router.add_get("/api/ads/status", api_ads_status)', APP)
         for name in (
