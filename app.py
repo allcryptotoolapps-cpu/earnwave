@@ -175,6 +175,10 @@ async def monetag_postback(request):
         return web.Response(text="Ignored")
 
     async with core.db_pool.acquire() as c:
+        enabled = (bool(await advanced_ads.get_int_setting(c,"ads_monetag_enabled",0))
+                   and bool(await advanced_ads.get_int_setting(c,"ads_monetag_policy_confirmed",0)))
+        if not enabled:
+            return web.Response(text="Ignored")
         async with c.transaction():
             session = await c.fetchrow(
                 "SELECT user_id,status FROM monetag_ad_sessions WHERE ymid=$1 FOR UPDATE",
@@ -236,6 +240,10 @@ async def adsun_reward(request):
         return web.Response(text="Stale timestamp", status=400)
 
     async with core.db_pool.acquire() as c:
+        enabled = (bool(await advanced_ads.get_int_setting(c,"ads_adsun_enabled",0))
+                   and bool(await advanced_ads.get_int_setting(c,"ads_adsun_policy_confirmed",0)))
+        if not enabled:
+            return web.Response(text="Ignored")
         async with c.transaction():
             user = await c.fetchval(
                 "SELECT user_id FROM users WHERE user_id=$1 FOR UPDATE",
