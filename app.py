@@ -1290,47 +1290,69 @@ async def admin_vip_test_access_set(request):
 
 
 async def admin_vip_membership_action(request):
-    await require_admin(request)
-    data=await body_json(request)
-    action=str(data.get("action","")).strip().lower()
-    try: uid=int(data.get("user_id"))
-    except (TypeError,ValueError): raise web.HTTPBadRequest(text="Enter a valid Telegram user ID.")
-    if uid<=0 or uid in core.ADMIN_IDS:
-        raise web.HTTPBadRequest(text="This user cannot receive a VIP membership.")
-    async with core.db_pool.acquire() as c:
-        async with c.transaction():
-            if action=="grant":
-                code=str(data.get("plan_code","")).strip().lower()
-                if code != "vip_experience":
-                    raise web.HTTPBadRequest(text="Only the VIP Experience plan can be granted.")
-                plan=await c.fetchrow("SELECT code,duration_days FROM vip_plans WHERE code='vip_experience' AND is_active=TRUE")
-                if not plan: raise web.HTTPNotFound(text="Active VIP plan not found.")
-                exists=await c.fetchval("SELECT 1 FROM users WHERE user_id=$1",uid)
-                if not exists: raise web.HTTPNotFound(text="EarnWave user not found.")
-                sub=await activate_vip_membership(c,uid,code,int(plan["duration_days"]),request["tg_user"]["id"])
-                result={"ok":True,"membership_id":int(sub["membership_id"]),"expires_at":sub["expires_at"]}
-            elif action=="revoke":
-                try: mid=int(data.get("membership_id"))
-                except (TypeError,ValueError): raise web.HTTPBadRequest(text="Enter a valid membership ID.")
-                row=await c.fetchrow(
+    admin_id = await require_admin(request)
+    data = await body_json(request)
+    action = str(data.get("action", "")).strip().lower()
+    try:
+        uid = int(data.get("user_id"))
+    except (TypeError, ValueError):
+        raise web.HTTPBadRequest(text="Enter a valid Telegram user ID.")
+    if uid <= 0 or uid > 9223372036854775807:
+        raise web.HTTPBadRequest(text="Enter a valid Telegram user ID.")
+
+    if action == "grant":
+        try:
+            days = int(data.get("days", 365))
+        except (TypeError, ValueError):
+            raise web.HTTPBadRequest(text="Enter a valid VIP duration in days.")
+        if days < 1 or days > 3650:
+            raise web.HTTPBadRequest(text="VIP duration must be between 1 and 3,650 days.")
+        # Create a minimal EarnWave account if this Telegram ID has never opened the app.
+        # This lets an administrator grant VIP before the recipient registers.
+        await core.register_user(uid)
+        async with core.db_pool.acquire() as c:
+            async with c.transaction():
+                plan = await c.fetchval(
+                    "SELECT 1 FROM vip_plans WHERE code='vip_experience' AND is_active=TRUE")
+                if not plan:
+                    raise web.HTTPNotFound(text="Active VIP Experience plan not found.")
+                sub = await activate_vip_membership(
+                    c, uid, "vip_experience", days, admin_id)
+                result = {
+                    "ok": True,
+                    "membership_id": int(sub["membership_id"]),
+                    "expires_at": sub["expires_at"],
+                    "days": days,
+                }
+        try:
+            await core.bot.send_message(
+                uid, f"EarnWave VIP has been gifted to you for {days} day(s), until {result['expires_at']}."
+            )
+        except Exception:
+            pass
+        return json_response(result)
+
+    if action == "revoke":
+        try:
+            mid = int(data.get("membership_id"))
+        except (TypeError, ValueError):
+            raise web.HTTPBadRequest(text="Enter a valid membership ID.")
+        async with core.db_pool.acquire() as c:
+            async with c.transaction():
+                row = await c.fetchrow(
                     """UPDATE vip_memberships SET status='revoked'
                        WHERE membership_id=$1 AND user_id=$2 AND status='active'
-                       RETURNING membership_id""",mid,uid)
-                if not row: raise web.HTTPNotFound(text="Active membership not found.")
-                result={"ok":True,"membership_id":int(row["membership_id"])}
-            else:
-                raise web.HTTPBadRequest(text="Unknown membership action.")
-    if action=="grant":
+                       RETURNING membership_id""", mid, uid)
+                if not row:
+                    raise web.HTTPNotFound(text="Active membership not found.")
         try:
-            await core.bot.send_message(uid,f"EarnWave VIP membership activated: {code.upper()} until {result['expires_at']}.")
+            await core.bot.send_message(
+                uid, "Your EarnWave VIP membership has been revoked by an administrator.")
         except Exception:
             pass
-    elif action=="revoke":
-        try:
-            await core.bot.send_message(uid,"Your EarnWave VIP membership has been revoked by an administrator.")
-        except Exception:
-            pass
-    return json_response(result)
+        return json_response({"ok": True, "membership_id": int(row["membership_id"])})
+
+    raise web.HTTPBadRequest(text="Unknown membership action.")
 
 
 
