@@ -777,7 +777,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
 <div class="app">
   <header class="topbar">
     <div class="brand"><b>E</b> EARNWAVE</div>
-    <div class="pill" id="connection">Connecting</div>
+    <div class="row" style="gap:8px;justify-content:flex-end"><button id="topbarAdminButton" class="btn secondary hidden" style="padding:7px 11px;min-height:30px;font-size:11px" type="button" onclick="navigate(&quot;admin&quot;)">Admin</button><div class="pill" id="connection">Connecting</div></div>
   </header>
 
   <section id="home" class="section active" aria-label="Home">
@@ -1113,7 +1113,6 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
         <div class="cell"><span>Language</span><strong id="profileLanguage">—</strong></div>
         <div class="cell"><span>Account</span><strong id="profileRole">User</strong></div>
       </div>
-      <button id="profileAdminButton" class="btn secondary hidden" type="button" onclick="navigate('admin')">Admin</button>
       <button class="btn secondary" type="button" onclick="navigate('help')">Help</button>
       <div class="actions">
         <button class="btn quiet smallbtn" type="button" onclick="openPage('/privacy.html')">Privacy</button>
@@ -1163,7 +1162,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
   </section>
 
   <section id="admin" class="section" aria-label="Admin">
-    <button class="back" type="button" onclick="navigate('profile')">Back</button>
+    <button class="back" type="button" onclick="navigate('home')">Back</button>
     <div class="intro">
       <span class="eyebrow">Admins only</span>
       <h1>Money overview</h1>
@@ -1317,14 +1316,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
     </div>
   
     <div class="section-head"><div><span class="eyebrow">Operations</span><h2>Moderation &amp; legacy tools</h2></div></div>
-    <div class="panel" id="leaderboardRewardAdmin">
-      <div class="row"><div><span class="eyebrow">Community rewards</span><h3>Weekly leaderboard reward</h3></div><span class="badge yellow" id="leaderboardRewardAdminState">Locked</span></div>
-      <p class="note">The weekly #1 verified earner receives 1,000 Points. Keep this locked until the community is ready.</p>
-      <button class="btn secondary" id="leaderboardRewardToggle" type="button" onclick="toggleLeaderboardRewards()">Unlock weekly rewards</button>
-      <button class="btn" id="leaderboardRewardDistribute" type="button" onclick="distributeLeaderboardReward()" disabled>Distribute this week's reward</button>
-      <p class="note" id="leaderboardRewardAdminNote">Rewards are currently locked.</p>
-    </div>
-</section>
+    </section>
 </div>
 
 <nav class="nav" aria-label="Main">
@@ -1593,8 +1585,8 @@ function navigate(page){
   if (page === "profile") { loadVipMembership(); loadProfileThemes(); }
   if (page === "notifications") loadNotifications();
   if (page === "activity") loadHistory();
-  if (page === "leaderboard") { loadLeaderboard("weekly","referrals"); loadLeaderboardRewardStatus(); }
-  if (page === "admin") { loadGiveawayAdmin(); loadAdminSummary(); loadAdminList(); loadAdminVipOverview();loadAdminVipTestAccess(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); loadLeaderboardRewardAdmin(); }
+  if (page === "leaderboard") { loadLeaderboard("weekly","referrals"); }
+  if (page === "admin") { loadGiveawayAdmin(); loadAdminSummary(); loadAdminList(); loadAdminVipOverview();loadAdminVipTestAccess(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); }
   if (page === "home") { loadNotificationCount(); loadGiveaways(); }
   if (page === "giveaways") loadGiveaways();
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
@@ -2166,7 +2158,7 @@ async function loadMe(){
   setText("profileId", (d.user && d.user.id) || "—");
   setText("profileLanguage", d.language || "en");
   setText("profileRole", isAdmin ? "Administrator" : "User");
-  const adminButton = el("profileAdminButton");
+  const adminButton = el("topbarAdminButton");
   if (adminButton) adminButton.classList.toggle("hidden", !isAdmin);
   setConnection("Connected", "ok");
 }
@@ -2240,38 +2232,6 @@ async function claimDailyCheckin(){
   }
 }
 
-async function loadLeaderboardRewardStatus(){
-  try {
-    const d=await api("/api/leaderboard/reward-status");
-    const badge=document.querySelector("#leaderboard .badge.yellow");
-    const note=document.querySelector("#leaderboard .panel .note");
-    const locked=document.querySelector("#leaderboard .empty");
-    if(badge){badge.textContent=d.enabled?"Active":"Locked";badge.className="badge "+(d.enabled?"green":"yellow");}
-    if(note)note.textContent=d.enabled?"The weekly #1 verified earner receives 1,000 Points.":"The weekly reward is prepared but locked until the community is ready.";
-    if(locked)locked.innerHTML=d.enabled?"<strong>Weekly reward active</strong>The top verified earner will receive 1,000 Points after the weekly result is distributed.":"<strong>Rewards are not active yet</strong>Rankings can be viewed now. Bonus points will be distributed only after the Admin unlocks the program.";
-  } catch(e) {}
-}
-async function loadLeaderboardRewardAdmin(){
-  try {
-    const d=await api("/api/leaderboard/reward-status");
-    const badge=el("leaderboardRewardAdminState"), toggle=el("leaderboardRewardToggle"), pay=el("leaderboardRewardDistribute"), note=el("leaderboardRewardAdminNote");
-    if(badge){badge.textContent=d.enabled?"Unlocked":"Locked";badge.className="badge "+(d.enabled?"green":"yellow");}
-    if(toggle)toggle.textContent=d.enabled?"Lock weekly rewards":"Unlock weekly rewards";
-    if(pay)pay.disabled=!d.enabled;
-    if(note)note.textContent=d.enabled?"Reward: 1,000 Points for the weekly #1. Distribution can be triggered once per week.":"Rewards are locked. No bonus Points will be paid.";
-  } catch(e){const n=el("leaderboardRewardAdminNote");if(n)n.textContent=e.message||"Could not load reward settings.";}
-}
-async function toggleLeaderboardRewards(){
-  const badge=el("leaderboardRewardAdminState"),enabled=badge&&badge.textContent==="Unlocked";
-  try{await api("/api/admin/leaderboard/rewards",{method:"POST",body:JSON.stringify({enabled:!enabled})});await loadLeaderboardRewardAdmin();await loadLeaderboardRewardStatus();toast(!enabled?"Weekly leaderboard rewards unlocked.":"Weekly leaderboard rewards locked.");}
-  catch(e){toast(e.message||"Could not update rewards.",true);}
-}
-async function distributeLeaderboardReward(){
-  if(!confirm("Distribute 1,000 Points to this week's #1 verified earner? This can happen only once per week."))return;
-  const b=el("leaderboardRewardDistribute");if(b)b.disabled=true;
-  try{const d=await api("/api/admin/leaderboard/rewards/distribute",{method:"POST",body:JSON.stringify({})});toast(d.message||(d.already_distributed?"This week's reward was already distributed.":"1,000 Points awarded to the weekly winner."));await loadLeaderboardRewardAdmin();}
-  catch(e){toast(e.message||"Could not distribute reward.",true);await loadLeaderboardRewardAdmin();}
-}
 let currentLeaderboardPeriod="weekly";
 let currentLeaderboardCategory="referrals";
 async function loadLeaderboard(period,category){
@@ -2329,11 +2289,36 @@ async function createGiveaway(){
 }
 async function loadGiveawayAdmin(){
   if(!isAdmin)return;const box=el("giveawayAdminList");if(!box)return;
-  try{const d=await api("/api/admin/giveaways");box.innerHTML=!(d.items||[]).length?'<p class="note">No giveaways created yet.</p>':d.items.map(g=>'<div class="cell" style="display:block"><strong>'+esc(g.title)+'</strong><p class="note">'+esc(g.status)+' · '+g.entries+' entries · '+g.prize_days+' VIP days · '+g.winner_count+' winners · ends '+new Date(g.ends_at).toLocaleString()+'</p>'+(g.status==="active"&&new Date(g.ends_at)<=new Date()?'<button class="btn" type="button" onclick="drawGiveaway('+g.id+')">Select random winners & grant VIP</button>':"")+(g.winners||[]).map(w=>'<p class="note">#'+w.position+' · User '+w.user_id+' · '+w.vip_days+' VIP days</p>').join("")+'</div>').join("");}
-  catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+  try{
+    const d=await api("/api/admin/giveaways");
+    box.innerHTML=!(d.items||[]).length?'<p class="note">No giveaways created yet.</p>':d.items.map(g=>{
+      const active=g.status==="active", future=new Date(g.ends_at)>new Date();
+      const actions=active
+        ? '<div class="actions"><button class="btn" type="button" onclick="drawGiveaway('+g.id+')">Draw Winners Now</button>'
+          +(future?'<button class="btn secondary" type="button" onclick="endGiveaway('+g.id+')">End Now</button>':'')
+          +'<button class="btn danger" type="button" onclick="cancelGiveaway('+g.id+')">Cancel Giveaway</button></div>'
+        : "";
+      const winners=(g.winners||[]).map(w=>'<p class="note">#'+w.position+' · User '+w.user_id+' · '+w.vip_days+' VIP days</p>').join("");
+      return '<div class="cell" style="display:block"><strong>'+esc(g.title)+'</strong><p class="note">'+esc(g.status)+' · '+g.entries+' entries · '+g.prize_days+' VIP days · '+g.winner_count+' winners · ends '+new Date(g.ends_at).toLocaleString()+'</p>'+actions+winners+'</div>';
+    }).join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function endGiveaway(id){
+  if(!confirm("End this giveaway now? New entries will stop, but no winner will be selected until you press Draw Winners Now."))return;
+  try{
+    const d=await api("/api/admin/giveaways/"+id+"/close",{method:"POST",body:JSON.stringify({action:"end"})});
+    toast(d.message||"Giveaway ended. You can now draw winners.");await loadGiveawayAdmin();await loadGiveaways();
+  }catch(e){toast(e.message,true);}
+}
+async function cancelGiveaway(id){
+  if(!confirm("Cancel this giveaway permanently? No winner will be selected and no VIP will be granted."))return;
+  try{
+    const d=await api("/api/admin/giveaways/"+id+"/close",{method:"POST",body:JSON.stringify({action:"cancel"})});
+    toast(d.message||"Giveaway cancelled.");await loadGiveawayAdmin();await loadGiveaways();
+  }catch(e){toast(e.message,true);}
 }
 async function drawGiveaway(id){
-  if(!confirm("Select random winners and automatically grant VIP? This cannot be undone."))return;
+  if(!confirm("Close entries, randomly select the winners now, and automatically grant VIP? This cannot be undone."))return;
   try{const d=await api("/api/admin/giveaways/"+id+"/draw",{method:"POST",body:JSON.stringify({})});toast(d.message||"Winners selected and VIP granted.");await loadGiveawayAdmin();await loadGiveaways();}
   catch(e){toast(e.message,true);}
 }
@@ -3189,7 +3174,7 @@ function paintPreview(){
   showError("historyList", "No activity yet", "Open EarnWave from Telegram to load it.");
   paintProvider("monetag", {playable:false, configured:false, detail:"Unavailable until you open EarnWave in Telegram. This does not add points."});
   paintProvider("adsun", {playable:false, configured:false, detail:"Unavailable until you open EarnWave in Telegram. This does not add points."});
-  const adminButton = el("profileAdminButton");
+  const adminButton = el("topbarAdminButton");
   if (adminButton) adminButton.classList.add("hidden");
 }
 async function startApp(){

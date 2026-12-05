@@ -155,6 +155,33 @@ async def admin_create(request, core, require_admin):
     return _json({"ok": True, "id": int(gid)})
 
 
+async def admin_close(request, core, require_admin):
+    await require_admin(request)
+    try:
+        gid = int(request.match_info["giveaway_id"])
+        data = await request.json()
+        action = str(data.get("action", "")).strip().lower()
+    except (ValueError, TypeError):
+        raise web.HTTPBadRequest(text="Invalid giveaway action.")
+    if action not in ("end", "cancel"):
+        raise web.HTTPBadRequest(text="Choose end or cancel.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            g = await c.fetchrow(
+                "SELECT giveaway_id,status FROM giveaways WHERE giveaway_id=$1 FOR UPDATE", gid)
+            if not g or g["status"] != "active":
+                raise web.HTTPConflict(text="Only an active giveaway can be closed.")
+            if action == "end":
+                await c.execute(
+                    "UPDATE giveaways SET ends_at=NOW() WHERE giveaway_id=$1 AND status='active'", gid)
+                message = "Giveaway ended. Entries are closed; you can now draw winners."
+            else:
+                await c.execute(
+                    "UPDATE giveaways SET status='cancelled',ends_at=NOW() WHERE giveaway_id=$1 AND status='active'", gid)
+                message = "Giveaway cancelled. No winners were selected and no VIP was granted."
+    return _json({"ok": True, "status": "ended" if action == "end" else "cancelled", "message": message})
+
+
 async def admin_draw(request, core, require_admin, grant_vip):
     admin_id = await require_admin(request)
     try:
@@ -166,14 +193,16 @@ async def admin_draw(request, core, require_admin, grant_vip):
             g = await c.fetchrow("SELECT * FROM giveaways WHERE giveaway_id=$1 FOR UPDATE", gid)
             if not g or g["status"] != "active":
                 raise web.HTTPConflict(text="Giveaway is not active or was already drawn.")
-            if g["ends_at"] > datetime.now(timezone.utc):
-                raise web.HTTPConflict(text="Giveaway end time has not been reached.")
+            # Admin-triggered draws may happen before the scheduled end time.
+            # The locked row prevents concurrent draws and the status transition is one-way.
             entries = await c.fetch("""
               SELECT e.user_id FROM giveaway_entries e
               JOIN users u ON u.user_id=e.user_id
               WHERE e.giveaway_id=$1 AND u.is_banned=FALSE
               ORDER BY RANDOM() LIMIT $2
             """, gid, int(g["winner_count"]))
+            if not entries:
+                raise web.HTTPConflict(text="No eligible participants are available to win.")
             selected = []
             for index, entry in enumerate(entries, start=1):
                 user_id = int(entry["user_id"])
@@ -183,7 +212,7 @@ async def admin_draw(request, core, require_admin, grant_vip):
                   VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING
                 """, gid, user_id, index, int(g["prize_days"]))
                 selected.append({"user_id": user_id, "position": index, "vip_days": int(g["prize_days"])})
-            await c.execute("UPDATE giveaways SET status='ended',drawn_at=NOW() WHERE giveaway_id=$1", gid)
+            await c.execute("UPDATE giveaways SET status='ended',ends_at=NOW(),drawn_at=NOW() WHERE giveaway_id=$1", gid)
     for winner in selected:
         try:
             await core.bot.send_message(winner["user_id"],
@@ -198,4 +227,5 @@ def register_routes(app, core, require_admin, grant_vip):
     app.router.add_post("/api/giveaways/{giveaway_id}/join", lambda r: join(r, core))
     app.router.add_get("/api/admin/giveaways", lambda r: admin_list(r, core, require_admin))
     app.router.add_post("/api/admin/giveaways", lambda r: admin_create(r, core, require_admin))
+    app.router.add_post("/api/admin/giveaways/{giveaway_id}/close", lambda r: admin_close(r, core, require_admin))
     app.router.add_post("/api/admin/giveaways/{giveaway_id}/draw", lambda r: admin_draw(r, core, require_admin, grant_vip))
