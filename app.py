@@ -2055,10 +2055,6 @@ async def admin_database_backup(request):
         )
     compressed = gzip.compress(raw, compresslevel=6)
     digest = hashlib.sha256(compressed).hexdigest()
-    async with core.db_pool.acquire() as c:
-        async with c.transaction():
-            await c.execute("INSERT INTO admin_backup_log(admin_id,sha256,compressed_bytes,table_count) VALUES($1,$2,$3,$4)",request["tg_user"]["id"],digest,len(compressed),len(export["tables"]))
-            await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'database_backup_export','database',$2,$3::jsonb)",request["tg_user"]["id"],export["database"],json.dumps({"sha256":digest,"compressed_bytes":len(compressed),"table_count":len(export["tables"])}))
     filename = time.strftime("earnwave-backup-%Y%m%d-%H%M%S.json.gz", time.gmtime())
     return web.Response(body=compressed,content_type="application/gzip",headers={"Content-Disposition": f'attachment; filename="{filename}"',"X-Backup-SHA256":digest,"X-Backup-Table-Count":str(len(export["tables"]))})
 

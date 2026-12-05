@@ -2932,7 +2932,9 @@ async function downloadDatabaseBackup(){
     link.href = url; link.download = (match && match[1]) || "earnwave-backup.json.gz";
     document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
-    toast("Backup download started." + (checksum ? " SHA-256: " + checksum.slice(0,16) + "…" : ""));
+    const compressedBytes = blob.size;
+    await api("/api/admin/backup/record",{method:"POST",body:JSON.stringify({sha256:checksum,compressed_bytes:compressedBytes,table_count:Number(response.headers.get("X-Backup-Table-Count")||0)})});
+    toast("Backup downloaded and checksum recorded." + (checksum ? " SHA-256: " + checksum.slice(0,16) + "…" : ""));
     await loadBackupHistory();
   } catch (e) { toast(e.message, true); }
 }

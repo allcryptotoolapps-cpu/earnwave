@@ -64,6 +64,27 @@ async def referral_quality(request):
     return web.json_response({"total":total,"rewarded":rewarded,"pending_review":pending,"not_qualified":rejected,"new_30d":new_30d,"reward_conversion_percent":round(rewarded*100/total,1) if total else 0})
 
 
+async def backup_record(request):
+    await request.app["finance_require_admin"](request)
+    core=request.app["finance_core"]
+    try:
+        data=await request.json()
+        digest=str(data.get("sha256","")).strip().lower()
+        compressed_bytes=int(data.get("compressed_bytes",0))
+        table_count=int(data.get("table_count",0))
+    except Exception:
+        raise web.HTTPBadRequest(text="Invalid backup metadata.")
+    import re
+    if not re.fullmatch(r"[0-9a-f]{64}",digest) or not 1<=compressed_bytes<=2_000_000_000 or not 1<=table_count<=1000:
+        raise web.HTTPBadRequest(text="Backup checksum or metadata is invalid.")
+    admin_id=int(request["tg_user"]["id"])
+    async with core.db_pool.acquire() as conn:
+        async with conn.transaction():
+            await conn.execute("INSERT INTO admin_backup_log(admin_id,sha256,compressed_bytes,table_count) VALUES($1,$2,$3,$4)",admin_id,digest,compressed_bytes,table_count)
+            await conn.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'database_backup_export','database','manual',$2::jsonb)",admin_id,json.dumps({"sha256":digest,"compressed_bytes":compressed_bytes,"table_count":table_count}))
+    return web.json_response({"ok":True,"message":"Backup export recorded."})
+
+
 async def backup_history(request):
     await request.app["finance_require_admin"](request)
     core=request.app["finance_core"]
@@ -83,3 +104,4 @@ def register_routes(app,core,require_admin):
     app.router.add_post("/api/admin/finance/reconciliation",reconciliation_run)
     app.router.add_get("/api/admin/referral-quality",referral_quality)
     app.router.add_get("/api/admin/backup/history",backup_history)
+    app.router.add_post("/api/admin/backup/record",backup_record)
