@@ -793,7 +793,22 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
 
   <section id="tasks" class="section" aria-label="Earn">
   <div class="intro"><span class="eyebrow">EarnWave rewards</span><h1>Earn</h1><p class="lede">Complete official tasks, claim your daily reward or watch an approved rewarded ad.</p></div>
+  <div class="section-head"><div><span class="eyebrow">Daily reward</span><h2>Check-in</h2></div><span class="badge" id="checkinStreak">Day 1 / 7</span></div>
+  <div class="panel" id="dailyCheckinPanel">
+    <div class="row"><span class="tile gold">✦</span><div style="flex:1;min-width:0"><h3 id="checkinTitle">Your daily reward</h3><p id="checkinDetail">Claim today's points and build your streak.</p></div><strong id="checkinReward">+10 pts</strong></div>
+    <div class="cell"><span>Weekly streak bonus</span><strong id="checkinWeeklyBonus">+40 points on day 7</strong></div>
+    <button class="btn" id="checkinButton" type="button" onclick="claimDailyCheckin()">Claim daily reward</button>
+    <p class="note">One claim per UTC day. Your streak resets if you miss a day.</p>
+  </div>
 
+  <div id="earnAds" hidden>
+    <div class="section-head"><div><span class="eyebrow">Rewarded ads</span><h2>Watch &amp; earn</h2></div></div>
+    <div class="panel provider" id="monetagCard" hidden><div class="row"><span class="tile">▶</span><h3>Monetag</h3><span class="badge" id="monetagBadge">Checking</span></div><p id="monetagDetail">Checking availability.</p><button class="btn" id="watchAdButton" data-ad="monetag" type="button" onclick="watchRewardedAd()" disabled>Watch ad</button></div>
+    <div class="panel provider" id="adsunCard" hidden><div class="row"><span class="tile green">▶</span><h3>AdSun</h3><span class="badge" id="adsunBadge">Checking</span></div><p id="adsunDetail">Checking availability.</p><button class="btn" id="watchAdsunButton" data-ad="adsun" type="button" onclick="watchAdsunRewardedAd()" disabled>Watch ad</button></div>
+  </div>
+  <div class="section-head"><div><span class="eyebrow">EarnWave official</span><h2>Official Tasks</h2></div><span class="badge">10 pts each</span></div>
+  <p class="note">Join official EarnWave channels and communities. Completion is verified before points are added.</p>
+  <div id="officialTaskList"><div class="empty">Loading official tasks…</div></div>
   <div class="panel" id="adSafetyReportPanel">
     <h3>Report an inappropriate ad</h3>
     <p class="note">If you see adult, sexual, gambling, betting or casino content, send a screenshot. Reports are checked automatically for duplicates and abuse. Verified reports earn 100 points.</p>
@@ -807,23 +822,6 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
     <input id="adSafetyScreenshot" type="file" accept="image/jpeg,image/png,image/webp">
     <button class="btn" id="adSafetySubmit" type="button" onclick="submitAdSafetyReport()">Submit report</button>
     <div id="myAdSafetyReports"><p class="note">Your report history will appear here.</p></div>
-  </div>
-  <div id="earnAds" hidden>
-    <div class="section-head"><div><span class="eyebrow">Rewarded ads</span><h2>Watch &amp; earn</h2></div></div>
-    <div class="panel provider" id="monetagCard" hidden><div class="row"><span class="tile">▶</span><h3>Monetag</h3><span class="badge" id="monetagBadge">Checking</span></div><p id="monetagDetail">Checking availability.</p><button class="btn" id="watchAdButton" data-ad="monetag" type="button" onclick="watchRewardedAd()" disabled>Watch ad</button></div>
-    <div class="panel provider" id="adsunCard" hidden><div class="row"><span class="tile green">▶</span><h3>AdSun</h3><span class="badge" id="adsunBadge">Checking</span></div><p id="adsunDetail">Checking availability.</p><button class="btn" id="watchAdsunButton" data-ad="adsun" type="button" onclick="watchAdsunRewardedAd()" disabled>Watch ad</button></div>
-  </div>
-  <div class="section-head"><div><span class="eyebrow">EarnWave official</span><h2>Official Tasks</h2></div><span class="badge">10 pts each</span></div>
-  <p class="note">Join official EarnWave channels and communities. Completion is verified before points are added.</p>
-  <div id="officialTaskList"><div class="empty">Loading official tasks…</div></div>
-  <div class="section-head"><div><span class="eyebrow">Available opportunities</span><h2>Tasks</h2></div></div>
-  <div id="taskList"><div class="empty">Loading tasks…</div></div>
-  <div class="section-head"><div><span class="eyebrow">Daily reward</span><h2>Check-in</h2></div><span class="badge" id="checkinStreak">Day 1 / 7</span></div>
-  <div class="panel" id="dailyCheckinPanel">
-    <div class="row"><span class="tile gold">✦</span><div style="flex:1;min-width:0"><h3 id="checkinTitle">Your daily reward</h3><p id="checkinDetail">Claim today's points and build your streak.</p></div><strong id="checkinReward">+10 pts</strong></div>
-    <div class="cell"><span>Weekly streak bonus</span><strong id="checkinWeeklyBonus">+40 points on day 7</strong></div>
-    <button class="btn" id="checkinButton" type="button" onclick="claimDailyCheckin()">Claim daily reward</button>
-    <p class="note">One claim per UTC day. Your streak resets if you miss a day.</p>
   </div>
 </section>
 
