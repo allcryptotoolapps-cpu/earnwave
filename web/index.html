@@ -893,7 +893,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
         <div id="campaignImagePreview" class="campaign-image-preview hidden"></div>
         <div class="form-grid">
           <div><label for="campaignTargetCount">Target completions</label><input id="campaignTargetCount" type="number" min="1" max="100000" value="100"></div>
-          <div><label for="campaignRewardUsdt">Reward per completion (USDT)</label><input id="campaignRewardUsdt" type="number" min="0.001" step="0.001" value="0.01"></div>
+          <div><label for="campaignRewardUsdt">Reward per completion (USDT)</label><input id="campaignRewardUsdt" type="number" min="0.01" step="0.001" value="0.01"></div>
         </div>
         <p class="note" id="campaignEstimate">Estimated budget: 1.00 USDT</p>
         <button class="btn" type="button" onclick="createDiscoveryCampaign()">Submit campaign for review</button>
@@ -1183,6 +1183,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
     <div class="panel" id="financePanel">
       <h3>Money overview</h3>
       <p class="note">Only admins can see this.</p>
+      <label for="campaignCommissionPercent">Campaign commission (%) · new campaigns only</label><div class="row"><input id="campaignCommissionPercent" type="number" min="0" max="50" step="0.01" value="20"><button class="btn secondary" type="button" onclick="saveCampaignCommission()">Save commission</button></div>
       <div id="financeBody"></div>
     </div>
     <div class="panel" id="adRevenuePanel">
@@ -2743,6 +2744,13 @@ async function downloadDatabaseBackup(){
     toast("Backup download started.");
   } catch (e) { toast(e.message, true); }
 }
+async function saveCampaignCommission(){
+  const percent=el("campaignCommissionPercent")?.value||"";
+  if(!percent||!Number.isFinite(Number(percent))||Number(percent)<0||Number(percent)>50)return toast("Commission must be between 0% and 50%.",true);
+  if(!confirm("Set campaign commission to "+percent+"% for new campaigns? Existing campaigns will not change."))return;
+  try{const d=await api("/api/admin/campaign-commission",{method:"POST",body:JSON.stringify({percent})});toast(d.message||"Commission updated.");await loadAdminFinance();}
+  catch(e){toast(e.message,true);}
+}
 async function loadAdminFinance(){
   const box=el("financeBody");
   if(!box||!isAdmin)return;
@@ -2767,6 +2775,10 @@ async function loadAdminFinance(){
       const value=!today&&!all?"None":today.toLocaleString("en-US")+" today · "+all.toLocaleString("en-US")+" all time";
       return '<div class="cell"><span>'+pair[1]+'</span><strong>'+value+'</strong></div>';
     }).join("");
+    const campaign=d.campaign_finance||{};
+    if(el("campaignCommissionPercent"))el("campaignCommissionPercent").value=campaign.commission_percent||"20";
+    const campaignRows='<div class="group"><div class="cell"><span>EarnWave campaign commission</span><strong>'+money(campaign.commission_usdt)+' USDT</strong></div><div class="cell"><span>User rewards paid from campaigns</span><strong>'+money(campaign.rewards_paid_usdt)+' USDT</strong></div><div class="cell"><span>Unused reward pool refunded</span><strong>'+money(campaign.unused_refunds_usdt)+' USDT</strong></div><div class="cell"><span>Rejected campaign refunds</span><strong>'+money(campaign.rejected_refunds_usdt)+' USDT</strong></div><div class="cell"><span>Commission awaiting approval</span><strong>'+money(campaign.pending_commission_usdt)+' USDT</strong></div></div>';
+    const ledger=(campaign.ledger||[]).slice(0,20).map(r=>'<div class="cell"><div><strong>#'+Number(r.campaign_id)+' · '+esc(r.type)+'</strong><div class="sub">Advertiser '+Number(r.advertiser_id)+' · '+esc(r.note||"")+'</div></div><strong>'+money(r.amount_usdt)+' USDT</strong></div>').join("");
     const providerRevenue=d.provider_revenue||{};
     const providerRows=["monetag","adsun"].map(key=>{
       const p=providerRevenue[key]||{};
@@ -2780,7 +2792,9 @@ async function loadAdminFinance(){
       +'<div class="stat"><small>AD NET</small><strong>'+money(d.ad_net_usdt)+'</strong><em>Recorded revenue minus ad rewards</em></div>'
       +'<div class="stat"><small>ADVERTISER BALANCE</small><strong>'+money(d.advertiser_available_usdt)+'</strong><em>USDT ready to use</em></div>'
       +'<div class="stat"><small>LOCKED IN CAMPAIGNS</small><strong>'+money(d.advertiser_reserved_usdt)+'</strong><em>USDT set aside</em></div>'
-      +'</div><div class="block"><h2>Provider breakdown</h2></div><div class="group">'+providerRows+'</div>'
+      +'</div><div class="block"><h2>Campaign accounting</h2></div>'+campaignRows
+      +'<div class="block"><h2>Recent campaign ledger</h2></div><div class="group">'+(ledger||'<div class="cell">No campaign ledger entries yet.</div>')+'</div>'
+      +'<div class="block"><h2>Provider breakdown</h2></div><div class="group">'+providerRows+'</div>'
       +'<div class="group" style="margin-top:12px"><div class="cell"><span>Deposits waiting</span><strong>'+queue(d.pending_deposits)+'</strong></div>'
       +'<div class="cell"><span>Withdrawals waiting</span><strong>'+queue(d.pending_withdrawals)+'</strong></div>'
       +'<div class="cell"><span>Withdrawals approved</span><strong>'+queue(d.approved_withdrawals)+'</strong></div></div>'
@@ -3063,6 +3077,7 @@ startApp();
 
 let discoveryCategory="";
 let discoveryImageUrl="";
+let campaignCommissionRate=20;
 function setCampaignCategory(category){
   discoveryCategory=category||"";
   document.querySelectorAll("#campaignCategories [data-category]").forEach(b=>b.classList.toggle("active",b.dataset.category===discoveryCategory));
@@ -3075,7 +3090,9 @@ function syncCampaignTaskTypes(){
 }
 function updateCampaignEstimate(){
   const target=Number(el("campaignTargetCount")?.value||0),reward=Number(el("campaignRewardUsdt")?.value||0);
-  setText("campaignEstimate","Estimated budget: "+money(target*reward,4)+" USDT");
+  const rate=Math.max(0,Math.min(50,Number(campaignCommissionRate)||20)),poolRatio=(100-rate)/100;
+  const requestedPool=Math.max(0,target*reward),gross=Math.max(1,Math.ceil((requestedPool/poolRatio)*1e8)/1e8);
+  setText("campaignEstimate","Total budget: "+money(gross,4)+" USDT · EarnWave "+rate+"%: "+money(gross*rate/100,4)+" · User reward pool "+(100-rate)+"%: "+money(gross*poolRatio,4));
 }
 ["campaignTargetCount","campaignRewardUsdt"].forEach(id=>el(id)?.addEventListener("input",updateCampaignEstimate));
 el("campaignImage")?.addEventListener("change",()=>{
@@ -3098,9 +3115,10 @@ async function createDiscoveryCampaign(){
   const target_url=(el("campaignTargetUrl")?.value||"").trim(),target_count=Number(el("campaignTargetCount")?.value);
   const reward_usdt=(el("campaignRewardUsdt")?.value||"").trim();
   if(!title||!description||!/^https:\/\//i.test(target_url))return toast("Enter a title, instructions and HTTPS destination link.",true);
-  if(!Number.isInteger(target_count)||target_count<1||target_count>100000||!reward_usdt||!Number.isFinite(Number(reward_usdt))||Number(reward_usdt)<=0)return toast("Enter a valid target and reward.",true);
-  if(target_count*Number(reward_usdt)<1)return toast("Minimum campaign budget is 1 USDT.",true);
-  if(!confirm("Reserve "+money(target_count*Number(reward_usdt),4)+" USDT from your advertiser wallet?"))return;
+  if(!Number.isInteger(target_count)||target_count<1||target_count>100000||!reward_usdt||!Number.isFinite(Number(reward_usdt))||Number(reward_usdt)<0.01)return toast("Minimum reward per completion is 0.01 USDT.",true);
+  const rate=Math.max(0,Math.min(50,Number(campaignCommissionRate)||20)),poolRatio=(100-rate)/100;
+  const requestedPool=target_count*Number(reward_usdt),gross=Math.max(1,Math.ceil((requestedPool/poolRatio)*1e8)/1e8);
+  if(!confirm("Total charge: "+money(gross,4)+" USDT\nEarnWave commission ("+rate+"%): "+money(gross*rate/100,4)+" USDT\nUser reward pool ("+(100-rate)+"%): "+money(gross*poolRatio,4)+" USDT\nContinue?"))return;
   const button=document.querySelector('button[onclick="createDiscoveryCampaign()"]');if(button){button.disabled=true;button.textContent="Uploading and submitting…";}
   try{
     const image_url=await uploadDiscoveryImage();
@@ -3122,6 +3140,7 @@ async function loadCampaigns(){
       api("/api/discovery/campaigns?category="+encodeURIComponent(discoveryCategory)+"&q="+encodeURIComponent(q)),
       (discoveryCategory===""||discoveryCategory==="telegram"?api("/api/campaigns").catch(()=>({campaigns:[]})):Promise.resolve({campaigns:[]}))
     ]);
+    campaignCommissionRate=Number(d.commission_percent||20);
     const modern=d.campaigns||[];
     const legacy=(discoveryCategory&&discoveryCategory!=="telegram"?[]:(legacyData.campaigns||[]))
       .filter(c=>!q||String(c.title||"").toLowerCase().includes(q.toLowerCase()))
@@ -3131,7 +3150,7 @@ async function loadCampaigns(){
       const done=!!c.status,auto=(c.task_type==="telegram_channel"||c.task_type==="telegram_group"),img=c.image_url?'<img class="discovery-cover" src="'+esc(c.image_url)+'" alt="">':'<div class="discovery-cover"></div>';
       const status=done?'<span class="badge">'+esc(c.status==="approved"?"Completed":c.status==="pending"?"Under review":"Rejected")+'</span>':'<span class="badge green">Open</span>';
       const action=done?'':c.legacy?(c.status==="pending"?'<button class="btn" type="button" onclick="verifyLegacyCampaign('+c.id+')">Verify membership</button>':'<button class="btn" type="button" onclick="openLegacyCampaign('+c.id+')">Join channel</button>'):auto?'<button class="btn" type="button" onclick="openDiscoveryTelegram('+c.id+')">Open & verify</button>':'<button class="btn" type="button" onclick="openDiscoveryProof('+c.id+')">Complete task</button>';
-      return '<article class="panel discovery-card">'+img+'<div class="discovery-card-body"><div class="discovery-meta"><span>'+esc(c.platform)+' · '+esc(c.task_label)+'</span>'+status+'</div><h3>'+esc(c.title)+'</h3><p>'+esc(c.description)+'</p><div class="row"><div><div class="discovery-reward">+'+Number(c.reward_points).toLocaleString()+' Points</div><small class="note">≈ '+money(c.reward_usdt,3)+' USDT</small></div><small class="note">'+Number(c.completed)+' / '+Number(c.target)+' completed</small></div><div class="discovery-actions">'+action+'<button class="btn secondary" type="button" onclick="openDiscoveryDestination('+c.id+')">View link</button></div><div id="discoveryProof'+c.id+'" class="hidden"><textarea id="discoveryProofText'+c.id+'" rows="2" maxlength="2000" placeholder="Paste your proof or completion link"></textarea><button class="btn" type="button" onclick="submitDiscoveryCampaign('+c.id+',false)">Submit proof</button></div></div></article>';
+      return '<article class="panel discovery-card">'+img+'<div class="discovery-card-body"><div class="discovery-meta"><span>'+esc(c.platform)+' · '+esc(c.task_label)+'</span>'+status+'</div><h3>'+esc(c.title)+'</h3><p>'+esc(c.description)+'</p><div class="row"><div><div class="discovery-reward">+'+money(c.reward_usdt,3)+' USDT</div><small class="note">'+Number(c.reward_points).toLocaleString()+' Points per completion</small></div><small class="note">'+Number(c.completed)+' / '+Number(c.target)+' completed</small></div><div class="discovery-actions">'+action+'<button class="btn secondary" type="button" onclick="openDiscoveryDestination('+c.id+')">View link</button></div><div id="discoveryProof'+c.id+'" class="hidden"><textarea id="discoveryProofText'+c.id+'" rows="2" maxlength="2000" placeholder="Paste your proof or completion link"></textarea><button class="btn" type="button" onclick="submitDiscoveryCampaign('+c.id+',false)">Submit proof</button></div></div></article>';
     }).join("");
     window.discoveryCampaignCache=campaigns;
     await loadMyCampaigns();
@@ -3174,7 +3193,7 @@ async function loadMyCampaigns(){
     const [d,legacy]=await Promise.all([api("/api/discovery/my-campaigns"),api("/api/my-campaigns").catch(()=>({campaigns:[]}))]);
     const items=(d.campaigns||[]).map(c=>({...c,legacy:false}));
     (legacy.campaigns||[]).forEach(c=>items.push({...c,platform:"Telegram",completed:c.joined,legacy:true}));
-    box.innerHTML=!items.length?'<p class="note">You have not created any campaigns yet.</p>':items.map(c=>'<div class="panel"><div class="row"><strong>'+esc(c.title)+'</strong><span class="badge">'+esc(c.status)+'</span></div><p class="note">'+esc(c.platform||"Telegram")+' · '+Number(c.completed||0)+'/'+Number(c.target||0)+' completions</p><div class="row"><span>Budget / spent</span><strong>'+money(c.budget,3)+' / '+money(c.spent,3)+' USDT</strong></div><div class="row"><span>Remaining</span><strong>'+money(c.remaining,3)+' USDT</strong></div></div>').join("");
+    box.innerHTML=!items.length?'<p class="note">You have not created any campaigns yet.</p>':items.map(c=>'<div class="panel"><div class="row"><strong>'+esc(c.title)+'</strong><span class="badge">'+esc(c.status)+'</span></div><p class="note">'+esc(c.platform||"Telegram")+' · '+Number(c.completed||0)+'/'+Number(c.target||0)+' completions</p><div class="row"><span>Advertiser payment</span><strong>'+money(c.budget,3)+' USDT</strong></div><div class="row"><span>EarnWave commission</span><strong>'+money(c.commission||0,3)+' USDT</strong></div><div class="row"><span>User reward pool</span><strong>'+money(c.reward_pool||c.budget,3)+' USDT</strong></div><div class="row"><span>Rewards paid</span><strong>'+money(c.spent,3)+' USDT</strong></div><div class="row"><span>Unused pool</span><strong>'+money(c.remaining,3)+' USDT</strong></div></div>').join("");
   }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
 }
 async function loadDiscoveryAdmin(){
@@ -3183,7 +3202,7 @@ async function loadDiscoveryAdmin(){
   try{
     const [campaigns,proofs]=await Promise.all([api("/api/admin/discovery/campaigns"),api("/api/admin/discovery/queue")]);
     const cb=el("discoveryCampaignQueue"),pb=el("discoveryProofQueue");
-    if(cb)cb.innerHTML=!campaigns.items.length?'<p class="note">No campaigns awaiting approval.</p>':campaigns.items.map(c=>'<div class="discovery-admin-item"><strong>'+esc(c.title)+'</strong><p class="note">'+esc(c.platform)+' · '+esc(c.task_type)+' · '+c.target+' slots · '+money(c.budget,3)+' USDT</p><p>'+esc(c.description)+'</p><p><a href="'+esc(c.target_url)+'" target="_blank" rel="noopener">Review campaign destination</a></p>'+(c.image_url?'<img src="'+esc(c.image_url)+'" style="width:100%;max-height:140px;object-fit:cover;border-radius:12px">':'')+'<div class="actions"><button class="btn success smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'approve\')">Publish</button><button class="btn danger smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'reject\')">Reject + refund</button></div></div>').join("");
+    if(cb)cb.innerHTML=!campaigns.items.length?'<p class="note">No campaigns awaiting approval.</p>':campaigns.items.map(c=>'<div class="discovery-admin-item"><strong>'+esc(c.title)+'</strong><p class="note">'+esc(c.platform)+' · '+esc(c.task_type)+' · '+c.target+' slots</p><p class="note">Advertiser payment: '+money(c.budget,3)+' USDT · EarnWave ('+esc(c.commission_rate)+'%): '+money(c.commission,3)+' USDT · User pool: '+money(c.reward_pool,3)+' USDT</p><p>'+esc(c.description)+'</p><p><a href="'+esc(c.target_url)+'" target="_blank" rel="noopener">Review campaign destination</a></p>'+(c.image_url?'<img src="'+esc(c.image_url)+'" style="width:100%;max-height:140px;object-fit:cover;border-radius:12px">':'')+'<div class="actions"><button class="btn success smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'approve\')">Publish</button><button class="btn danger smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'reject\')">Reject + refund</button></div></div>').join("");
     if(pb)pb.innerHTML=!proofs.items.length?'<p class="note">No proof submissions awaiting review.</p>':proofs.items.map(p=>'<div class="discovery-admin-item"><strong>'+esc(p.title)+'</strong><p class="note">User '+p.user_id+' · '+p.reward_points+' Points</p><p>'+esc(p.proof)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewDiscoveryProof('+p.id+',\'approve\')">Approve & pay</button><button class="btn danger smallbtn" onclick="reviewDiscoveryProof('+p.id+',\'reject\')">Reject</button></div></div>').join("");
   }catch(e){const cb=el("discoveryCampaignQueue");if(cb)cb.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
 }

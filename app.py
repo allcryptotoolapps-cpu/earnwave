@@ -1972,6 +1972,19 @@ async def admin_finance(request):
             """SELECT provider,COALESCE(SUM(revenue_usdt),0) AS revenue,
                       COALESCE(SUM(impressions),0) AS impressions
                FROM provider_revenue_entries GROUP BY provider""")
+        campaign_finance = await c.fetchrow(
+            """SELECT
+                 COALESCE(SUM(amount_usdt) FILTER (WHERE entry_type='platform-commission'),0) AS commission,
+                 COALESCE(SUM(amount_usdt) FILTER (WHERE entry_type='user-reward-paid'),0) AS rewards_paid,
+                 COALESCE(SUM(amount_usdt) FILTER (WHERE entry_type='unused-refund'),0) AS unused_refunds,
+                 COALESCE(SUM(amount_usdt) FILTER (WHERE entry_type='campaign-refund'),0) AS rejected_refunds,
+                 COALESCE(SUM(amount_usdt) FILTER (WHERE entry_type='commission-pending'),0)
+                   - COALESCE(SUM(amount_usdt) FILTER (WHERE entry_type='platform-commission'),0)
+                   - COALESCE(SUM(amount_usdt) FILTER (WHERE entry_type='commission-reversed'),0) AS pending_commission
+               FROM campaign_finance_ledger""")
+        campaign_ledger = await c.fetch(
+            """SELECT campaign_id,advertiser_id,entry_type,amount_usdt,note,created_at
+               FROM campaign_finance_ledger ORDER BY created_at DESC,entry_id DESC LIMIT 100""")
         ad_points = await c.fetchval(
             """SELECT COALESCE(SUM(delta),0) FROM points_ledger
                WHERE reason = ANY($1::text[]) AND delta > 0""",
@@ -2004,6 +2017,17 @@ async def admin_finance(request):
         "advertiser_available_usdt": usdt_amount(available),
         "advertiser_reserved_usdt": usdt_amount(reserved),
         "platform_revenue_usdt": usdt_amount(total_revenue),
+        "campaign_finance": {
+            "commission_usdt": usdt_amount(campaign_finance["commission"]),
+            "rewards_paid_usdt": usdt_amount(campaign_finance["rewards_paid"]),
+            "unused_refunds_usdt": usdt_amount(campaign_finance["unused_refunds"]),
+            "rejected_refunds_usdt": usdt_amount(campaign_finance["rejected_refunds"]),
+            "pending_commission_usdt": usdt_amount(max(Decimal("0"), campaign_finance["pending_commission"])),
+            "commission_percent": str(await core.get_setting("campaign_commission_percent", 20)),
+            "ledger": [{"campaign_id":r["campaign_id"],"advertiser_id":r["advertiser_id"],
+                "type":r["entry_type"],"amount_usdt":usdt_amount(r["amount_usdt"]),
+                "note":r["note"],"created_at":r["created_at"].isoformat()} for r in campaign_ledger],
+        },
         "ad_reward_cost_usdt": usdt_amount(ad_reward_cost),
         "ad_net_usdt": usdt_amount(total_revenue - ad_reward_cost),
         "provider_revenue": provider_revenue,
@@ -2014,6 +2038,20 @@ async def admin_finance(request):
         "approved_advertiser_withdrawals": {"count": int(approved_adv["count"]), "usdt": usdt_amount(approved_adv["amount"])},
         "issued": issued,
     })
+
+
+async def admin_campaign_commission(request):
+    await require_admin(request)
+    data = await request.json()
+    try:
+        rate = Decimal(str(data.get("percent")))
+    except Exception:
+        raise web.HTTPBadRequest(text="Enter a valid commission percentage.")
+    if not rate.is_finite() or rate < 0 or rate > 50 or rate.as_tuple().exponent < -2:
+        raise web.HTTPBadRequest(text="Commission must be between 0% and 50%, with at most 2 decimals.")
+    await core.set_setting("campaign_commission_percent", str(rate))
+    return json_response({"ok": True, "percent": str(rate),
+        "message": f"Campaign commission set to {rate}% for new campaigns."})
 
 
 async def admin_summary(request):
@@ -2397,6 +2435,7 @@ async def create_web_app():
     app.router.add_get("/api/admin/referrals/review-queue", admin_referral_review_queue)
     app.router.add_post("/api/admin/referrals/review", admin_referral_review)
     app.router.add_get("/api/admin/finance", admin_finance)
+    app.router.add_post("/api/admin/campaign-commission", admin_campaign_commission)
     app.router.add_get("/api/admin/ad-revenue", admin_ad_revenue_list)
     app.router.add_post("/api/admin/ad-revenue", admin_ad_revenue_save)
     advanced_ads.register_routes(app, core, require_admin)
