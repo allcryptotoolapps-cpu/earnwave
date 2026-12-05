@@ -1195,10 +1195,12 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <h4>Monetag · Zone 12401546</h4><p class="note" id="adsMonetagConfig">Checking provider configuration…</p>
       <label for="adsMonetagReward">Points per confirmed ad</label><input id="adsMonetagReward" type="number" min="1" max="10000" value="10">
       <label class="choice"><input id="adsMonetagEnabled" type="checkbox"> Enable Monetag</label>
+      <label class="choice"><input id="adsMonetagPolicyConfirmed" type="checkbox"> I verified Monetag excludes adult/18+, dating, gambling, betting and casino ads.</label>
       <div class="divider"></div>
       <h4>AdSun · Block 50410</h4><p class="note" id="adsAdsunConfig">Checking provider configuration…</p>
       <label for="adsAdsunReward">Points per confirmed ad</label><input id="adsAdsunReward" type="number" min="1" max="10000" value="10">
       <label class="choice"><input id="adsAdsunEnabled" type="checkbox"> Enable AdSun</label>
+      <label class="choice"><input id="adsAdsunPolicyConfirmed" type="checkbox"> I verified AdSun excludes adult/18+, dating, gambling, betting and casino ads.</label>
       <button class="btn" type="button" onclick="saveAdminAdsSettings()">Save ad settings</button>
     </div>
     <div class="panel" id="financePanel">
@@ -2808,6 +2810,8 @@ async function loadAdminAdsSettings(){
     if(el("adsAdsunReward"))el("adsAdsunReward").value=d.adsun.reward_points;
     if(el("adsMonetagEnabled"))el("adsMonetagEnabled").checked=!!d.monetag.enabled;
     if(el("adsAdsunEnabled"))el("adsAdsunEnabled").checked=!!d.adsun.enabled;
+    if(el("adsMonetagPolicyConfirmed"))el("adsMonetagPolicyConfirmed").checked=!!d.monetag.policy_confirmed;
+    if(el("adsAdsunPolicyConfirmed"))el("adsAdsunPolicyConfirmed").checked=!!d.adsun.policy_confirmed;
     setText("adsMonetagConfig",(d.monetag.configured?"Callback secret configured":"Callback secret missing")+" · "+d.monetag.rewarded_today+" rewarded today");
     setText("adsAdsunConfig",(d.adsun.configured?"Callback secret configured":"Callback secret missing")+" · "+d.adsun.rewarded_today+" rewarded today");
   }catch(e){toast(e.message,true);}
