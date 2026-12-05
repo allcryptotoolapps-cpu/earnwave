@@ -766,6 +766,10 @@ details.fold summary{min-height:49px;font-size:14px}
       </div>
     </div>
 
+    <div class="section-head"><div><span class="eyebrow">EarnWave-owned destinations</span><h2>Official Tasks</h2></div><span class="badge">10 pts each</span></div>
+    <p class="note">Join EarnWave's official Telegram community or follow its social pages. Telegram membership is verified automatically; other social tasks are reviewed from submitted proof.</p>
+    <div id="officialTaskList"><div class="empty">Loading official tasks…</div></div>
+
     <div class="section-head"><div><span class="eyebrow">Learn and grow</span><h2>Community earning</h2></div></div>
     <div class="panel" id="dailyKnowledgePanel">
       <div class="row"><span class="tile">✦</span><div style="flex:1"><h3>Daily Knowledge</h3><p class="note">Earn points for each correct answer.</p></div><span class="badge" id="dailyKnowledgeReward">Daily</span></div>
@@ -1253,6 +1257,19 @@ details.fold summary{min-height:49px;font-size:14px}
       <input id="newTaskReward" type="number" min="1" inputmode="numeric">
       <button class="btn" type="button" onclick="addAdminTask()">Add task</button>
     </div>
+    <div class="panel" id="officialTaskAdminPanel">
+      <h3>Manage Official EarnWave Tasks</h3>
+      <p class="note">Only EarnWave-owned destinations belong here. Every task pays a fixed 10 Points. Telegram channel/group membership is auto-verified when the bot has access; social follows use admin proof review.</p>
+      <label for="officialTaskTitle">Task title</label><input id="officialTaskTitle" maxlength="120" placeholder="Join EarnWave Official Channel">
+      <label for="officialTaskDescription">Instructions</label><input id="officialTaskDescription" maxlength="500" placeholder="Join and stay in our official community">
+      <label for="officialTaskPlatform">Platform</label><select id="officialTaskPlatform"><option value="telegram">Telegram</option><option value="x">X / Twitter</option><option value="other">Other social</option></select>
+      <label for="officialTaskType">Task type</label><select id="officialTaskType"><option value="telegram_channel">Telegram channel join</option><option value="telegram_group">Telegram group join</option><option value="social_follow">Social follow (proof review)</option></select>
+      <label for="officialTaskUrl">Official destination URL</label><input id="officialTaskUrl" type="url" maxlength="500" placeholder="https://t.me/your_channel">
+      <label for="officialTaskChatId">Telegram chat username / ID (Telegram tasks only)</label><input id="officialTaskChatId" maxlength="120" placeholder="@YourChannel">
+      <button class="btn" type="button" onclick="createOfficialTask()">Publish official task · 10 pts</button>
+      <div class="divider"></div><h4>Configured official tasks</h4><div id="officialTaskAdminList"><p class="note">Loading…</p></div>
+      <h4>Social proof awaiting review</h4><div id="officialTaskQueue"><p class="note">Loading…</p></div>
+    </div>
     <div class="panel">
       <h3>Deactivate a task</h3>
       <label for="deactivateTaskId">Task ID</label>
@@ -1526,10 +1543,10 @@ function navigate(page){
   if (section) section.classList.add("active");
   haptic("select");
   if (page === "wallet") refreshWallet();
-  if (page === "tasks") { loadTasks(); loadAdStatus(); loadDailyCheckin(); loadCommunityEarning(); }
-  if (page === "campaigns") loadCampaigns();
+  if (page === "tasks") { loadTasks(); loadAdStatus(); loadDailyCheckin(); loadOfficialTasks(); loadCommunityEarning(); }
+  if (page === "campaigns") { loadCampaigns(); loadCampaignCommunity(); }
   if (page === "profile") { loadAchievements(); loadNotifications(); loadVipMembership(); loadProfileThemes(); }
-  if (page === "admin") { loadAdminSummary(); loadAdminList(); loadAdminVipOverview(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadAdminVipSupport(); loadDiscoveryAdmin(); }
+  if (page === "admin") { loadAdminSummary(); loadAdminList(); loadAdminVipOverview(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadAdminVipSupport(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); }
   if (page === "home") { loadHomeHistory(); loadLeaderboard("weekly"); }
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
 }
@@ -2148,8 +2165,8 @@ async function reviewCommunityJob(id,action){
 
 async function loadCommunityEarning(){
   if (!tg || !tg.initData) return;
-  await Promise.all([loadDailyKnowledge(),loadSkillChallenges(),loadJobsBoard(),loadSponsorChallenges(),loadMyCommunityContributions()]);
-  if (isAdmin) { const p=el("communityAdminPanel"); if(p)p.classList.remove("hidden"); await Promise.all([loadCommunityAdminQueue(),loadCommunityJobQueue(),loadSponsorAdminQueue(),loadCommunityContributionQueue()]); }
+  await Promise.all([loadDailyKnowledge(),loadSkillChallenges(),loadMyCommunityContributions()]);
+  if (isAdmin) { const p=el("communityAdminPanel"); if(p)p.classList.remove("hidden"); await Promise.all([loadCommunityAdminQueue(),loadCommunityContributionQueue()]); }
 }
 async function loadDailyKnowledge(){
   const box=el("dailyKnowledgeBody"); if(!box)return;
@@ -2206,6 +2223,75 @@ async function reviewCommunitySkill(id,action){
   catch(e){toast(e.message,true);}
 }
 
+async function loadOfficialTasks(){
+  const box=el("officialTaskList");
+  if(!box)return;
+  try{
+    const d=await api("/api/official-tasks");
+    const items=d.tasks||[];
+    box.innerHTML=!items.length?'<div class="empty">Official tasks will appear here when the official channel, group and social links are configured.</div>':items.map(t=>{
+      const status=t.status||"";
+      const done=status==="approved"||status==="pending";
+      const badge=status?'<span class="badge '+(status==="approved"?"green":status==="rejected"?"red":"yellow")+'">'+esc(chipLabel(status))+'</span>':'';
+      const join='<a class="btn secondary smallbtn" href="'+esc(t.url)+'" target="_blank" rel="noopener noreferrer">Open official page</a>';
+      const action=t.task_type==="social_follow"
+        ?(done?badge:'<label for="officialProof'+Number(t.id)+'">Proof / public profile link</label><input id="officialProof'+Number(t.id)+'" maxlength="2000" placeholder="Your public profile or proof link"><button class="btn smallbtn" type="button" onclick="submitOfficialTask('+Number(t.id)+')">Submit proof</button>')
+        :(status==="approved"?badge:status==="pending"?badge:'<button class="btn smallbtn" type="button" onclick="verifyOfficialTask('+Number(t.id)+')">Verify membership · +10 pts</button>');
+      return '<div class="panel"><div class="row"><div style="flex:1"><h3>'+esc(t.title)+'</h3><p class="note">'+esc(t.description||t.platform)+' · 10 Points</p></div><span class="badge">10 pts</span></div>'+join+action+'</div>';
+    }).join("");
+  }catch(e){showError("officialTaskList","Could not load official tasks.",e.message);}
+}
+async function verifyOfficialTask(id){
+  try{
+    const d=await api("/api/official-tasks/"+Number(id)+"/verify",{method:"POST",body:"{}"});
+    toast(d.message||"Official task verified.");
+    await Promise.all([loadOfficialTasks(),loadMe(),loadHomeHistory()]);
+  }catch(e){toast(e.message,true);}
+}
+async function submitOfficialTask(id){
+  const proof=(el("officialProof"+Number(id))?.value||"").trim();
+  if(!proof)return toast("Add your proof first.",true);
+  try{
+    const d=await api("/api/official-tasks/"+Number(id)+"/submit",{method:"POST",body:JSON.stringify({proof})});
+    toast(d.message||"Proof submitted.");
+    await loadOfficialTasks();
+  }catch(e){toast(e.message,true);}
+}
+async function loadOfficialTaskAdmin(){
+  if(!isAdmin)return;
+  try{
+    const [d,q]=await Promise.all([api("/api/admin/official-tasks"),api("/api/admin/official-tasks/queue")]);
+    const list=el("officialTaskAdminList"),queue=el("officialTaskQueue");
+    if(list)list.innerHTML=!(d.items||[]).length?'<p class="note">No official tasks configured yet.</p>':d.items.map(t=>'<div class="cell"><div style="flex:1"><strong>'+esc(t.title)+'</strong><small class="note">'+esc(t.task_type)+' · '+esc(t.url)+' · '+(t.active?'Active':'Paused')+'</small></div>'+(t.active?'<button class="btn danger smallbtn" onclick="disableOfficialTask('+t.id+')">Pause</button>':'<span class="badge">Paused</span>')+'</div>').join("");
+    if(queue)queue.innerHTML=!(q.items||[]).length?'<p class="note">No social proof awaiting review.</p>':q.items.map(x=>'<div class="panel"><strong>'+esc(x.title)+'</strong><p class="note">User '+esc(x.user_id)+' · fixed 10 points</p><p>'+esc(x.proof)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewOfficialTask('+x.id+',\'approve\')">Approve</button><button class="btn danger smallbtn" onclick="reviewOfficialTask('+x.id+',\'reject\')">Reject</button></div></div>').join("");
+  }catch(e){showError("officialTaskAdminList","Could not load official tasks.",e.message);}
+}
+async function createOfficialTask(){
+  const data={
+    title:(el("officialTaskTitle")?.value||"").trim(),
+    description:(el("officialTaskDescription")?.value||"").trim(),
+    platform:el("officialTaskPlatform")?.value||"telegram",
+    task_type:el("officialTaskType")?.value||"telegram_channel",
+    destination_url:(el("officialTaskUrl")?.value||"").trim(),
+    destination_chat_id:(el("officialTaskChatId")?.value||"").trim()
+  };
+  try{
+    const d=await api("/api/admin/official-tasks",{method:"POST",body:JSON.stringify(data)});
+    toast(d.message||"Official task published.");
+    ["officialTaskTitle","officialTaskDescription","officialTaskUrl","officialTaskChatId"].forEach(id=>{if(el(id))el(id).value="";});
+    await Promise.all([loadOfficialTaskAdmin(),loadOfficialTasks()]);
+  }catch(e){toast(e.message,true);}
+}
+async function disableOfficialTask(id){
+  if(!confirm("Pause this official task? Existing approved completions remain unchanged."))return;
+  try{await api("/api/admin/official-tasks/"+Number(id)+"/disable",{method:"POST",body:"{}"});toast("Official task paused.");await loadOfficialTaskAdmin();await loadOfficialTasks();}
+  catch(e){toast(e.message,true);}
+}
+async function reviewOfficialTask(id,action){
+  if(!confirm((action==="approve"?"Approve and award 10 Points?":"Reject this proof?")))return;
+  try{const d=await api("/api/admin/official-tasks/review",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Review saved.");await Promise.all([loadOfficialTaskAdmin(),loadOfficialTasks(),loadAdminSummary()]);}
+  catch(e){toast(e.message,true);}
+}
 async function loadTasks(){
   const box = el("taskList");
   if (!box) return;
@@ -2257,6 +2343,10 @@ async function createCampaign(){
     await refreshWallet();
     await loadCampaigns();
   } catch (e) { toast(e.message, true); }
+}
+async function loadCampaignCommunity(){
+  await Promise.all([loadJobsBoard(),loadSponsorChallenges()]);
+  if(isAdmin)await Promise.all([loadCommunityJobQueue(),loadSponsorAdminQueue()]);
 }
 async function loadCampaigns(){
   const box = el("campaignList");
