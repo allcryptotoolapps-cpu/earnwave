@@ -1941,7 +1941,7 @@ async def create_campaign(message: Message):
             "The full amount is reserved pending admin approval."
         )
         for aid in ADMIN_IDS:
-            try: await bot.send_message(aid,f"Campaign #{cid}: {title}\nAdvertiser {uid}\n{link}\nBudget {budget}\n/campaigns")
+            try: await bot.send_message(aid,f"Campaign #{cid}: {title}\nAdvertiser {uid}\nTotal charge {gross_budget}\nCommission {commission}\nReward pool {reward_pool}\n{link}\n/campaigns")
             except Exception: pass
     except (ValueError,IndexError): await message.answer("Use: /createcampaign TITLE | https://t.me/channel | TARGET | REWARD")
     except Exception as e:
