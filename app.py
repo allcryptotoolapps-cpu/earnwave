@@ -422,6 +422,87 @@ async def add_notification(c, user_id, kind, title, message, dedupe_key):
     )
 
 
+
+async def api_announcements(request):
+    async with core.db_pool.acquire() as c:
+        rows=await c.fetch("SELECT announcement_id,title,message,created_at FROM announcements WHERE is_published=TRUE ORDER BY announcement_id DESC LIMIT 10")
+    return json_response({"items":[{"id":int(r["announcement_id"]),"title":r["title"],"message":r["message"],"created_at":r["created_at"].isoformat()} for r in rows]})
+
+
+async def api_support_tickets(request):
+    uid=request["tg_user"]["id"]
+    async with core.db_pool.acquire() as c:
+        rows=await c.fetch("SELECT ticket_id,subject,message,status,admin_reply,created_at,updated_at FROM user_support_tickets WHERE user_id=$1 ORDER BY ticket_id DESC LIMIT 20",uid)
+    return json_response({"items":[{"id":int(r["ticket_id"]),"subject":r["subject"],"message":r["message"],"status":r["status"],"reply":r["admin_reply"],"created_at":r["created_at"].isoformat(),"updated_at":r["updated_at"].isoformat()} for r in rows]})
+
+
+async def api_support_ticket_create(request):
+    uid=request["tg_user"]["id"]; data=await body_json(request)
+    subject=" ".join(str(data.get("subject","")).split())[:120]
+    message=" ".join(str(data.get("message","")).split())[:3000]
+    if len(subject)<4 or len(message)<10: raise web.HTTPBadRequest(text="Enter a subject and a message of at least 10 characters.")
+    async with core.db_pool.acquire() as c:
+        recent=await c.fetchval("SELECT COUNT(*) FROM user_support_tickets WHERE user_id=$1 AND created_at>NOW()-INTERVAL '24 hours'",uid)
+        if int(recent or 0)>=5: raise web.HTTPTooManyRequests(text="You can open up to 5 support tickets per day.")
+        row=await c.fetchrow("INSERT INTO user_support_tickets(user_id,subject,message) VALUES($1,$2,$3) RETURNING ticket_id",uid,subject,message)
+    return json_response({"ok":True,"id":int(row["ticket_id"]),"message":"Support request submitted."},201)
+
+
+async def admin_support_tickets(request):
+    await require_admin(request)
+    async with core.db_pool.acquire() as c:
+        rows=await c.fetch("SELECT ticket_id,user_id,subject,message,status,admin_reply,created_at FROM user_support_tickets WHERE status<>'closed' ORDER BY created_at ASC LIMIT 100")
+    return json_response({"items":[{"id":int(r["ticket_id"]),"user_id":int(r["user_id"]),"subject":r["subject"],"message":r["message"],"status":r["status"],"reply":r["admin_reply"],"created_at":r["created_at"].isoformat()} for r in rows]})
+
+
+async def admin_support_reply(request):
+    await require_admin(request); data=await body_json(request)
+    try: tid=int(data.get("id"))
+    except Exception: raise web.HTTPBadRequest(text="Invalid ticket ID.")
+    reply=" ".join(str(data.get("reply","")).split())[:3000]
+    status=str(data.get("status","answered")).lower()
+    if not reply or status not in {"answered","closed"}: raise web.HTTPBadRequest(text="Enter a reply and valid status.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            row=await c.fetchrow("UPDATE user_support_tickets SET admin_reply=$2,status=$3,replied_by=$4,replied_at=NOW(),updated_at=NOW() WHERE ticket_id=$1 AND status<>'closed' RETURNING user_id",tid,reply,status,request["tg_user"]["id"])
+            if not row: raise web.HTTPNotFound(text="Open support ticket not found.")
+            await add_notification(c,row["user_id"],"support","Support replied","EarnWave support replied to your ticket #"+str(tid),"support:"+str(tid)+":"+status+":"+str(int(time.time())))
+            await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'support_reply','support_ticket',$2,$3::jsonb)",request["tg_user"]["id"],str(tid),json.dumps({"status":status}))
+    return json_response({"ok":True,"message":"Support reply saved."})
+
+
+async def admin_create_announcement(request):
+    await require_admin(request); data=await body_json(request)
+    title=" ".join(str(data.get("title","")).split())[:120]
+    message=" ".join(str(data.get("message","")).split())[:3000]
+    if len(title)<4 or len(message)<10: raise web.HTTPBadRequest(text="Enter a title and message.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            row=await c.fetchrow("INSERT INTO announcements(title,message,created_by) VALUES($1,$2,$3) RETURNING announcement_id",title,message,request["tg_user"]["id"])
+            users=await c.fetch("SELECT user_id FROM users WHERE is_banned=FALSE")
+            for u in users:
+                await add_notification(c,u["user_id"],"announcement",title,message,"announcement:"+str(row["announcement_id"])+":"+str(u["user_id"]))
+            await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'publish_announcement','announcement',$2,$3::jsonb)",request["tg_user"]["id"],str(row["announcement_id"]),json.dumps({"title":title}))
+    return json_response({"ok":True,"id":int(row["announcement_id"]),"message":"Announcement published and users notified."})
+
+
+async def admin_activity_log(request):
+    await require_admin(request)
+    async with core.db_pool.acquire() as c:
+        rows=await c.fetch("SELECT audit_id,admin_id,action,target_type,target_id,detail,created_at FROM admin_audit_log ORDER BY audit_id DESC LIMIT 100")
+    return json_response({"items":[{"id":int(r["audit_id"]),"admin_id":int(r["admin_id"]),"action":r["action"],"target_type":r["target_type"],"target_id":r["target_id"],"detail":r["detail"] if isinstance(r["detail"],dict) else (json.loads(r["detail"]) if r["detail"] else {}),"created_at":r["created_at"].isoformat()} for r in rows]})
+
+
+async def api_referral_quality(request):
+    uid=request["tg_user"]["id"]
+    async with core.db_pool.acquire() as c:
+        total=int(await c.fetchval("SELECT COUNT(*) FROM users WHERE referred_by=$1",uid) or 0)
+        paid=int(await c.fetchval("SELECT COUNT(*) FROM users WHERE referred_by=$1 AND referral_paid=TRUE",uid) or 0)
+        pending=int(await c.fetchval("SELECT COUNT(*) FROM referral_review_queue WHERE referrer_id=$1 AND status='pending'",uid) or 0)
+        rejected=int(await c.fetchval("SELECT COUNT(*) FROM referral_review_queue WHERE referrer_id=$1 AND status='rejected'",uid) or 0)
+    return json_response({"total":total,"rewarded":paid,"pending_review":pending,"not_qualified":rejected})
+
+
 async def api_notifications(request):
     uid = request["tg_user"]["id"]
     async with core.db_pool.acquire() as c:
@@ -1721,7 +1802,7 @@ async def api_wallet(request):
 async def api_history(request):
     uid=request["tg_user"]["id"]
     async with core.db_pool.acquire() as c:
-        w=await c.fetch("SELECT withdrawal_id,amount,wallet,status,txid,created_at FROM withdrawals WHERE user_id=$1 ORDER BY withdrawal_id DESC LIMIT 15",uid)
+        w=await c.fetch("SELECT withdrawal_id,amount,wallet,status,txid,rejection_reason,created_at FROM withdrawals WHERE user_id=$1 ORDER BY withdrawal_id DESC LIMIT 15",uid)
         a=await c.fetch("SELECT tx_id,tx_type,amount,network,status,created_at FROM advertiser_transactions WHERE user_id=$1 ORDER BY tx_id DESC LIMIT 15",uid)
         ledger = await c.fetch(
         """SELECT ledger_id, delta, reason, created_at FROM points_ledger
@@ -1733,7 +1814,7 @@ async def api_history(request):
             return "No points"
         return f"{number:+,} points"
     items=[]
-    for r in w: items.append({"id":r["withdrawal_id"],"type":"Withdrawal","amount":f"{int(r['amount']):,} points","network":r["wallet"].split("|",1)[0],"status":r["status"],"txid":r["txid"] or "","created_at":r["created_at"].isoformat()})
+    for r in w: items.append({"id":r["withdrawal_id"],"type":"Withdrawal","amount":f"{int(r['amount']):,} points","network":r["wallet"].split("|",1)[0],"status":r["status"],"txid":r["txid"] or "","rejection_reason":r["rejection_reason"] or "","created_at":r["created_at"].isoformat()})
     for r in a:
         kind = str(r["tx_type"] or "")
         title = "Deposit" if kind == "deposit" else "Withdrawal" if kind == "withdrawal" else kind.replace("_", " ").title()
@@ -1938,6 +2019,8 @@ async def admin_referral_review(request):
                    reviewed_by=$3,reviewed_at=NOW() WHERE review_id=$4""",
                 status,awarded,request["tg_user"]["id"],review_id
             )
+            await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,$2,'referral_review',$3,$4::jsonb)",
+                request["tg_user"]["id"],"referral_"+status,str(review_id),json.dumps({"referrer_id":int(row["referrer_id"]),"referred_user_id":int(row["referred_user_id"]),"points_awarded":awarded}))
     return json_response({"ok":True,"message":"Referral "+status+(" and bonus awarded." if awarded else ".")})
 
 
@@ -2178,7 +2261,7 @@ async def admin_list(request):
     async with core.db_pool.acquire() as c:
         if kind=="users": rows=await c.fetch("SELECT user_id,points,is_banned FROM users ORDER BY user_id DESC LIMIT 100")
         elif kind=="submissions": rows=await c.fetch("SELECT submission_id,user_id,task_id,proof,status FROM submissions WHERE status='pending' ORDER BY submission_id DESC LIMIT 100")
-        elif kind=="withdrawals": rows=await c.fetch("SELECT withdrawal_id,user_id,amount,wallet,status,txid FROM withdrawals WHERE status IN ('pending','approved') ORDER BY withdrawal_id DESC LIMIT 100")
+        elif kind=="withdrawals": rows=await c.fetch("SELECT withdrawal_id,user_id,amount,wallet,status,txid,rejection_reason,reviewed_by,reviewed_at FROM withdrawals WHERE status IN ('pending','approved') ORDER BY withdrawal_id DESC LIMIT 100")
         elif kind=="deposits": rows=await c.fetch("SELECT tx_id,user_id,amount,network,reference,status FROM advertiser_transactions WHERE tx_type='deposit' AND status='pending' ORDER BY tx_id DESC LIMIT 100")
         elif kind=="campaigns": rows=await c.fetch("SELECT campaign_id,advertiser_id,title,channel_link,total_budget,status FROM campaigns WHERE status IN ('pending_payment','pending_review','active') ORDER BY campaign_id DESC LIMIT 100")
         elif kind=="advwithdrawals": rows=await c.fetch("SELECT withdrawal_id,user_id,amount,network,wallet,status,txid FROM advertiser_withdrawals WHERE status IN ('pending','approved') ORDER BY withdrawal_id DESC LIMIT 100")
@@ -2215,6 +2298,8 @@ async def admin_action(request):
                 adjustment_id = await c.fetchval("""INSERT INTO admin_point_adjustments(admin_id,user_id,delta,note)
                   VALUES($1,$2,$3,$4) RETURNING adjustment_id""", request["tg_user"]["id"], item_id, delta, note)
                 await core.apply_points(c, item_id, delta, "admin", "admin_adjustment", str(adjustment_id), f"admin_adjust:{adjustment_id}")
+                await c.execute("""INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail)
+                    VALUES($1,'adjust_user_points','user',$2,$3::jsonb)""",request["tg_user"]["id"],str(item_id),json.dumps({"delta":delta,"before":int(user["points"]),"after":int(new_balance),"reason":note,"adjustment_id":int(adjustment_id)}))
             elif action in ("approve-submission","reject-submission"):
                 r=await c.fetchrow("SELECT s.user_id,t.reward FROM submissions s JOIN tasks t USING(task_id) WHERE s.submission_id=$1 AND s.status='pending' FOR UPDATE OF s",item_id)
                 if not r: raise web.HTTPNotFound(text="Pending submission not found")
@@ -2222,16 +2307,22 @@ async def admin_action(request):
                 await c.execute("UPDATE submissions SET status=$1 WHERE submission_id=$2",status,item_id)
                 if status=="approved":
                     await core.apply_points(c, r["user_id"], r["reward"], "task", "submission", str(item_id), f"task_approve:{item_id}")
+                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'approve_task_reward','user',$2,$3::jsonb)",request["tg_user"]["id"],str(r["user_id"]),json.dumps({"submission_id":item_id,"reward_points":int(r["reward"])}))
                     await add_notification(c, r["user_id"], "reward", "Task approved", f"Your task was approved. {int(r['reward']):,} points were added.", f"task:{item_id}:approved")
                 else:
                     await add_notification(c, r["user_id"], "task", "Task not approved", "Your task submission was not approved. You can review the task requirements before trying another task.", f"task:{item_id}:rejected")
             elif action in ("approve-withdrawal","reject-withdrawal"):
                 status="approved" if action.startswith("approve") else "rejected"
-                r=await c.fetchrow("UPDATE withdrawals SET status=$1 WHERE withdrawal_id=$2 AND status='pending' RETURNING user_id,amount",status,item_id)
+                reason=" ".join(str(data.get("reason","")).split())[:500]
+                if status=="rejected" and len(reason)<5:
+                    raise web.HTTPBadRequest(text="A clear rejection reason (at least 5 characters) is required.")
+                r=await c.fetchrow("""UPDATE withdrawals SET status=$1,rejection_reason=$2,reviewed_by=$3,reviewed_at=NOW()
+                    WHERE withdrawal_id=$4 AND status='pending' RETURNING user_id,amount""",status,reason if status=="rejected" else "",request["tg_user"]["id"],item_id)
                 if not r: raise web.HTTPNotFound(text="Pending withdrawal not found")
                 if status=="rejected":
                     await core.apply_points(c, r["user_id"], r["amount"], "withdraw_refund", "withdrawal", str(item_id), f"withdraw_refund:{item_id}")
-                    await add_notification(c, r["user_id"], "withdrawal", "Withdrawal rejected", f"Your {int(r['amount']):,}-point withdrawal was rejected and the points were returned.", f"user-withdrawal:{item_id}:rejected")
+                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'reject_withdrawal_refund','user',$2,$3::jsonb)",request["tg_user"]["id"],str(r["user_id"]),json.dumps({"withdrawal_id":item_id,"refund_points":int(r["amount"]),"reason":reason}))
+                    await add_notification(c, r["user_id"], "withdrawal", "Withdrawal rejected", f"Your {int(r['amount']):,}-point withdrawal was rejected. Reason: {reason}. The points were returned.", f"user-withdrawal:{item_id}:rejected")
                 else:
                     await add_notification(c, r["user_id"], "withdrawal", "Withdrawal approved", f"Your {int(r['amount']):,}-point withdrawal was approved and is awaiting payment.", f"user-withdrawal:{item_id}:approved")
             elif action=="mark-withdrawal-paid":
@@ -2241,6 +2332,7 @@ async def admin_action(request):
                 r=await c.fetchrow("UPDATE withdrawals SET status='paid',txid=$1 WHERE withdrawal_id=$2 AND status='approved' RETURNING user_id",txid,item_id)
                 if not r: raise web.HTTPNotFound(text="Approved withdrawal not found or TXID already used")
                 await add_notification(c, r["user_id"], "withdrawal", "Withdrawal paid", "Your withdrawal has been marked as paid. Check your wallet for the transfer.", f"user-withdrawal:{item_id}:paid")
+                await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'mark_withdrawal_paid','user',$2,$3::jsonb)",request["tg_user"]["id"],str(r["user_id"]),json.dumps({"withdrawal_id":item_id,"txid":txid}))
             elif action in ("approve-campaign","reject-campaign"):
                 if action=="approve-campaign":
                     r=await c.fetchrow(
@@ -2456,6 +2548,10 @@ async def create_web_app():
     app.router.add_get("/api/daily-checkin", api_daily_checkin_status)
     app.router.add_post("/api/daily-checkin/claim", api_daily_checkin)
     app.router.add_get("/api/achievements", api_achievements)
+    app.router.add_get("/api/announcements", api_announcements)
+    app.router.add_get("/api/support/tickets", api_support_tickets)
+    app.router.add_post("/api/support/tickets", api_support_ticket_create)
+    app.router.add_get("/api/referral/quality", api_referral_quality)
     app.router.add_get("/api/notifications", api_notifications)
     app.router.add_post("/api/notifications/read", api_notifications_read)
     app.router.add_get("/api/me", api_me)
@@ -2502,6 +2598,10 @@ async def create_web_app():
     app.router.add_get("/api/admin/deposits/review", admin_deposit_review)
     app.router.add_post("/api/admin/deposits/credit", admin_deposit_credit_late)
     app.router.add_get("/api/admin/summary", admin_summary)
+    app.router.add_get("/api/admin/activity-log", admin_activity_log)
+    app.router.add_get("/api/admin/support/tickets", admin_support_tickets)
+    app.router.add_post("/api/admin/support/reply", admin_support_reply)
+    app.router.add_post("/api/admin/announcements", admin_create_announcement)
     app.router.add_get("/api/admin/referrals/review-queue", admin_referral_review_queue)
     app.router.add_post("/api/admin/referrals/review", admin_referral_review)
     app.router.add_get("/api/admin/finance", admin_finance)
@@ -2538,6 +2638,24 @@ async def main():
     await ad_safety.setup_database(core)
 
     async with core.db_pool.acquire() as c:
+        await c.execute("ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS rejection_reason TEXT NOT NULL DEFAULT ''")
+        await c.execute("ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS reviewed_by BIGINT")
+        await c.execute("ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ")
+        await c.execute("""CREATE TABLE IF NOT EXISTS admin_audit_log(
+            audit_id BIGSERIAL PRIMARY KEY,admin_id BIGINT NOT NULL,action TEXT NOT NULL,
+            target_type TEXT NOT NULL,target_id TEXT NOT NULL,detail JSONB NOT NULL DEFAULT '{}'::jsonb,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await c.execute("CREATE INDEX IF NOT EXISTS admin_audit_log_created ON admin_audit_log(audit_id DESC)")
+        await c.execute("""CREATE TABLE IF NOT EXISTS user_support_tickets(
+            ticket_id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(user_id),
+            subject TEXT NOT NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','answered','closed')),
+            admin_reply TEXT NOT NULL DEFAULT '',replied_by BIGINT,replied_at TIMESTAMPTZ,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await c.execute("CREATE INDEX IF NOT EXISTS user_support_tickets_user ON user_support_tickets(user_id,ticket_id DESC)")
+        await c.execute("CREATE INDEX IF NOT EXISTS user_support_tickets_queue ON user_support_tickets(status,updated_at DESC)")
+        await c.execute("""CREATE TABLE IF NOT EXISTS announcements(
+            announcement_id BIGSERIAL PRIMARY KEY,title TEXT NOT NULL,message TEXT NOT NULL,
+            is_published BOOLEAN NOT NULL DEFAULT TRUE,created_by BIGINT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         await c.execute("""CREATE TABLE IF NOT EXISTS user_notifications(
             notification_id BIGSERIAL PRIMARY KEY,
             user_id BIGINT NOT NULL,
