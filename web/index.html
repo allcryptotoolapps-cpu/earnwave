@@ -776,6 +776,22 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
 .frame-sample-monolith{border-radius:13px;outline:2px solid #7fd6c0;outline-offset:3px}
 .frame-sample-monolith i{border-radius:8px}
 .vip-visual-lock{color:var(--muted);font-size:12px;margin-top:8px}
+
+/* Official task cards: clean vertical layout, no overlapping action buttons. */
+#officialTaskList{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+#tasks .official-task-card{display:block;margin:0;padding:16px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.025))}
+.official-task-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
+.official-task-copy{flex:1;min-width:0}
+.official-task-copy h3{margin:0;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.official-task-copy .note{margin-top:6px;overflow-wrap:anywhere}
+.official-task-reward{flex:0 0 auto;color:#d8ffe9;background:rgba(61,214,140,.13);border:1px solid rgba(61,214,140,.18)}
+.official-task-actions{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-top:14px;width:100%;min-width:0}
+.official-task-actions .official-task-open,.official-task-actions .official-task-verify,.official-task-actions .official-task-submit{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin:0;padding:0 14px;border-radius:13px;white-space:normal;text-align:center}
+.official-task-actions .official-task-open{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.2);box-shadow:none}
+.official-task-proof{display:flex;flex-direction:column;gap:8px;min-width:0;width:100%}
+.official-task-proof label{margin:2px 0 0}
+.official-task-proof input{width:100%;min-width:0}
+.official-task-status{display:flex;align-items:center;min-height:42px;padding:0 2px}
 </style>
 </head>
 <body>
@@ -839,13 +855,13 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
   <div id="officialTaskList"><div class="empty">Loading official tasks…</div></div>
   <div class="panel" id="adSafetyReportPanel">
     <h3>Report an inappropriate ad</h3>
-    <p class="note">If you see adult, sexual, gambling, betting or casino content, send a screenshot. Reports are checked automatically for duplicates and abuse. Verified reports earn 100 points.</p>
+    <p class="note">Report 18+, sexual, gambling, betting, casino or other inappropriate ads from Monetag, AdSun or any other advertiser. For Other advertiser, include the advertiser or app/site name in your description. Attach a screenshot; verified reports earn 100 points.</p>
     <label for="adSafetyProvider">Ad provider</label>
-    <select id="adSafetyProvider"><option value="monetag">Monetag</option><option value="adsun">AdSun</option></select>
+    <select id="adSafetyProvider" onchange="toggleOtherAdProvider()"><option value="monetag">Monetag</option><option value="adsun">AdSun</option><option value="other">Other advertiser</option></select>
     <label for="adSafetyCategory">What did you see?</label>
     <select id="adSafetyCategory"><option value="adult">Adult / 18+ content</option><option value="sexual">Sexual / obscene content</option><option value="gambling">Gambling</option><option value="betting">Betting</option><option value="casino">Casino</option><option value="other">Other unsuitable content</option></select>
     <label for="adSafetyDescription">Short description</label>
-    <textarea id="adSafetyDescription" rows="3" maxlength="1000" placeholder="Describe what appeared in the ad…"></textarea>
+    <textarea id="adSafetyDescription" rows="3" maxlength="1000" placeholder="Describe the ad. If Other advertiser, include its name or the app/site where it appeared…"></textarea>
     <label for="adSafetyScreenshot">Screenshot (JPG, PNG or WebP · max 1 MB)</label>
     <input id="adSafetyScreenshot" type="file" accept="image/jpeg,image/png,image/webp">
     <button class="btn" id="adSafetySubmit" type="button" onclick="submitAdSafetyReport()">Submit report</button>
@@ -2368,6 +2384,13 @@ async function reviewCommunityJob(id,action){
 }
 
 
+function toggleOtherAdProvider(){
+  const isOther=el("adSafetyProvider")?.value==="other";
+  const description=el("adSafetyDescription");
+  if(description)description.placeholder=isOther
+    ?"Describe the inappropriate ad and include the advertiser or app/site name…"
+    :"Describe what appeared in the ad…";
+}
 async function submitAdSafetyReport(){
   const button=el("adSafetySubmit"), file=el("adSafetyScreenshot")?.files?.[0];
   const description=(el("adSafetyDescription")?.value||"").trim();
@@ -2397,7 +2420,7 @@ async function loadMyAdSafetyReports(){
     const d=await api("/api/ad-safety/my-reports");
     box.innerHTML=!d.items?.length?'<p class="note">No reports submitted yet.</p>':
       '<div class="divider"></div><strong>Your recent reports</strong>'+d.items.map(r=>
-      '<div class="row" style="margin-top:10px"><span>'+esc(r.provider)+' · '+esc(r.category)+'</span><span class="badge">'+esc(r.status)+'</span></div>'+
+      '<div class="row" style="margin-top:10px"><span>'+(r.provider==="other"?"Other advertiser":esc(r.provider))+" · "+esc(r.category)+'</span><span class="badge">'+esc(r.status)+'</span></div>'+
       (r.reward_points?'<p class="note">+'+Number(r.reward_points)+' points credited</p>':'')+
       (r.review_note?'<p class="note">'+esc(r.review_note)+'</p>':'')+
       '<p class="note">'+esc(r.created_at)+'</p>').join("");
@@ -2442,11 +2465,11 @@ async function loadOfficialTasks(){
       const status=t.status||"";
       const done=status==="approved"||status==="pending";
       const badge=status?'<span class="badge '+(status==="approved"?"green":status==="rejected"?"red":"yellow")+'">'+esc(chipLabel(status))+'</span>':'';
-      const join='<a class="btn secondary" href="'+esc(t.url)+'" target="_blank" rel="noopener noreferrer">Open official page</a>';
+      const join='<a class="btn secondary official-task-open" href="'+esc(t.url)+'" target="_blank" rel="noopener noreferrer">↗ Open official page</a>';
       const action=t.task_type==="social_follow"
-        ?(done?badge:'<div class="official-task-proof"><label for="officialProof'+Number(t.id)+'">Proof / public profile link</label><input id="officialProof'+Number(t.id)+'" maxlength="2000" placeholder="Your public profile or proof link"><button class="btn" type="button" onclick="submitOfficialTask('+Number(t.id)+')">Submit proof</button></div>')
-        :(status==="approved"?badge:status==="pending"?badge:'<button class="btn" type="button" onclick="verifyOfficialTask('+Number(t.id)+')">Verify membership · +10 pts</button>');
-      return '<div class="panel official-task-card"><div class="row"><div style="flex:1;min-width:0"><h3>'+esc(t.title)+'</h3><p class="note">'+esc(t.description||t.platform)+' · 10 Points</p></div><span class="badge">10 pts</span></div><div class="official-task-actions">'+join+action+'</div></div>';
+        ?(done?'<div class="official-task-status">'+badge+'</div>':'<div class="official-task-proof"><label for="officialProof'+Number(t.id)+'">Proof / public profile link</label><input id="officialProof'+Number(t.id)+'" maxlength="2000" placeholder="Your public profile or proof link"><button class="btn official-task-submit" type="button" onclick="submitOfficialTask('+Number(t.id)+')">Submit proof</button></div>')
+        :(done?'<div class="official-task-status">'+badge+'</div>':'<button class="btn official-task-verify" type="button" onclick="verifyOfficialTask('+Number(t.id)+')">Verify membership · +10 pts</button>');
+      return '<article class="panel official-task-card"><div class="official-task-heading"><div class="official-task-copy"><h3>'+esc(t.title)+'</h3><p class="note">'+esc(t.description||t.platform)+'</p></div><span class="badge official-task-reward">+10 pts</span></div><div class="official-task-actions">'+join+action+'</div></article>';
     }).join("");
   }catch(e){showError("officialTaskList","Could not load official tasks.",e.message);}
 }
