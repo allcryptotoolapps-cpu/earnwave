@@ -2469,8 +2469,12 @@ async function submitDiscoveryCampaign(id,auto){
 }
 async function loadMyCampaigns(){
   const box=el("myCampaignList");if(!box||!tg?.initData)return;
-  try{const d=await api("/api/discovery/my-campaigns");box.innerHTML=!d.campaigns?.length?'<p class="note">You have not created any campaigns yet.</p>':d.campaigns.map(c=>'<div class="panel"><div class="row"><strong>'+esc(c.title)+'</strong><span class="badge">'+esc(c.status)+'</span></div><p class="note">'+esc(c.platform)+' · '+c.completed+'/'+c.target+' completions</p><div class="row"><span>Budget / spent</span><strong>'+money(c.budget,3)+' / '+money(c.spent,3)+' USDT</strong></div><div class="row"><span>Remaining</span><strong>'+money(c.remaining,3)+' USDT</strong></div></div>').join("");}
-  catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+  try{
+    const [d,legacy]=await Promise.all([api("/api/discovery/my-campaigns"),api("/api/my-campaigns").catch(()=>({campaigns:[]}))]);
+    const items=(d.campaigns||[]).map(c=>({...c,legacy:false}));
+    (legacy.campaigns||[]).forEach(c=>items.push({...c,platform:"Telegram",completed:c.joined,legacy:true}));
+    box.innerHTML=!items.length?'<p class="note">You have not created any campaigns yet.</p>':items.map(c=>'<div class="panel"><div class="row"><strong>'+esc(c.title)+'</strong><span class="badge">'+esc(c.status)+'</span></div><p class="note">'+esc(c.platform||"Telegram")+' · '+Number(c.completed||0)+'/'+Number(c.target||0)+' completions</p><div class="row"><span>Budget / spent</span><strong>'+money(c.budget,3)+' / '+money(c.spent,3)+' USDT</strong></div><div class="row"><span>Remaining</span><strong>'+money(c.remaining,3)+' USDT</strong></div></div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
 }
 async function loadDiscoveryAdmin(){
   if(!isAdmin)return;
