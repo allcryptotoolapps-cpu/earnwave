@@ -657,6 +657,7 @@ async def api_history(request):
         "task": "Task reward",
         "campaign": "Campaign reward",
         "referral": "Friend joined",
+        "daily_checkin": "Daily check-in reward",
         "admin": "Adjustment",
         "withdraw_refund": "Refund",
     }
