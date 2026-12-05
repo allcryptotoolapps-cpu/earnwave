@@ -681,6 +681,61 @@ details.fold summary{min-height:49px;font-size:14px}
 .campaign-image-preview img{width:100%;max-height:170px;object-fit:cover;border-radius:14px}
 .discovery-admin-item{padding:12px;border:1px solid var(--line);border-radius:14px;margin:10px 0}
 @media(max-width:380px){.form-grid{grid-template-columns:1fr}}
+/* VIP-wide atmosphere: lightweight CSS-only overlays, no interaction blocking. */
+#vipLiveEffect{position:fixed;inset:0;z-index:18;display:none;overflow:hidden;pointer-events:none;opacity:.24;mix-blend-mode:screen}
+body.vip-effect-rain #vipLiveEffect,body.vip-effect-snow #vipLiveEffect,body.vip-effect-galaxy #vipLiveEffect,body.vip-effect-aurora #vipLiveEffect{display:block}
+#vipLiveEffect::before,#vipLiveEffect::after{content:"";position:absolute;inset:-55%;pointer-events:none}
+body.vip-effect-rain #vipLiveEffect::before,body.vip-effect-rain #vipLiveEffect::after{background-image:repeating-linear-gradient(105deg,transparent 0 18px,rgba(174,214,255,.34) 19px,transparent 20px 48px);background-size:48px 100%;transform:rotate(10deg);animation:ew-rainfall .72s linear infinite}
+body.vip-effect-rain #vipLiveEffect::after{opacity:.48;animation-duration:1.05s;animation-delay:-.4s}
+@keyframes ew-rainfall{from{translate:0 -12%}to{translate:-3% 18%}}
+body.vip-effect-snow #vipLiveEffect::before,body.vip-effect-snow #vipLiveEffect::after{background-image:radial-gradient(circle,rgba(255,255,255,.8) 0 1px,transparent 2px),radial-gradient(circle,rgba(190,225,255,.65) 0 1.4px,transparent 2.5px);background-size:58px 72px,103px 117px;background-position:0 0,31px 40px;animation:ew-snowfall 15s linear infinite}
+body.vip-effect-snow #vipLiveEffect::after{opacity:.5;animation-duration:22s;animation-delay:-8s;transform:scale(1.2)}
+@keyframes ew-snowfall{from{translate:0 -12%}to{translate:-5% 24%}}
+body.vip-effect-galaxy #vipLiveEffect::before{background-image:radial-gradient(circle,rgba(255,255,255,.95) 0 1px,transparent 2px),radial-gradient(circle,rgba(172,143,255,.75) 0 1px,transparent 2px),radial-gradient(ellipse at 50% 50%,rgba(94,66,180,.12),transparent 58%);background-size:83px 91px,127px 139px,100% 100%;animation:ew-stars 5s ease-in-out infinite alternate}
+body.vip-effect-galaxy #vipLiveEffect::after{background:radial-gradient(ellipse at 22% 38%,rgba(84,164,255,.12),transparent 35%),radial-gradient(ellipse at 78% 65%,rgba(179,100,255,.13),transparent 36%);animation:ew-galaxy 16s ease-in-out infinite alternate}
+@keyframes ew-stars{from{opacity:.38;transform:scale(1)}to{opacity:.95;transform:scale(1.02)}}
+@keyframes ew-galaxy{from{transform:translate3d(-2%,1%,0)}to{transform:translate3d(2%,-1%,0)}}
+body.vip-effect-aurora #vipLiveEffect::before{inset:-35%;filter:blur(24px);background:linear-gradient(112deg,transparent 20%,rgba(49,211,190,.13) 38%,rgba(74,134,255,.16) 52%,rgba(165,101,255,.12) 66%,transparent 82%);transform:rotate(-12deg);animation:ew-aurora 18s ease-in-out infinite alternate}
+body.vip-effect-aurora #vipLiveEffect::after{inset:-35%;filter:blur(32px);background:linear-gradient(70deg,transparent 25%,rgba(59,207,171,.1) 44%,rgba(119,104,255,.13) 62%,transparent 80%);animation:ew-aurora 23s ease-in-out infinite alternate-reverse}
+@keyframes ew-aurora{from{transform:translate3d(-4%,2%,0) rotate(-12deg)}to{transform:translate3d(4%,-2%,0) rotate(-4deg)}}
+@media(prefers-reduced-motion:reduce){#vipLiveEffect::before,#vipLiveEffect::after{animation:none!important}}
+/* Theme-driven VIP profile and subtle app chrome accents. */
+#profile[data-theme="obsidian"]{--profile-accent:#cbd5e1;--profile-accent-soft:rgba(203,213,225,.2);--profile-glow:rgba(203,213,225,.1)}
+#profile[data-theme="imperial"]{--profile-accent:#e4c88a;--profile-accent-soft:rgba(228,200,138,.24);--profile-glow:rgba(228,200,138,.12)}
+#profile[data-theme="jade"]{--profile-accent:#7ddeb4;--profile-accent-soft:rgba(125,222,180,.22);--profile-glow:rgba(125,222,180,.12)}
+#profile[data-theme="aurora"]{--profile-accent:#55d8ec;--profile-accent-soft:rgba(85,216,236,.24);--profile-glow:rgba(85,216,236,.13)}
+#profile[data-theme="crimson"]{--profile-accent:#f06b86;--profile-accent-soft:rgba(240,107,134,.23);--profile-glow:rgba(240,107,134,.12)}
+#profile[data-theme="celestial"]{--profile-accent:#b28aff;--profile-accent-soft:rgba(178,138,255,.24);--profile-glow:rgba(178,138,255,.13)}
+#profile[data-theme="glacier"]{--profile-accent:#96d2ff;--profile-accent-soft:rgba(150,210,255,.24);--profile-glow:rgba(150,210,255,.13)}
+#profile[data-theme] .panel,#profile[data-theme] .vip-membership-card{border-color:var(--profile-accent-soft);box-shadow:0 12px 32px rgba(0,0,0,.16),0 0 22px var(--profile-glow)}
+#profile[data-theme] .section-head .eyebrow,#profile[data-theme] .profile-pane>.lede{color:var(--profile-accent)}
+#profile[data-theme] .segment button.active{box-shadow:0 0 18px var(--profile-glow)}
+body[data-vip-active="true"] .topbar{border-bottom:1px solid var(--app-vip-accent-soft);box-shadow:0 5px 22px var(--app-vip-glow)}
+body[data-vip-active="true"] .nav-btn[data-page="profile"]{filter:drop-shadow(0 0 8px var(--app-vip-glow))}
+body[data-profile-theme="obsidian"]{--app-vip-accent:#cbd5e1;--app-vip-accent-soft:rgba(203,213,225,.22);--app-vip-glow:rgba(203,213,225,.12)}
+body[data-profile-theme="imperial"]{--app-vip-accent:#e4c88a;--app-vip-accent-soft:rgba(228,200,138,.24);--app-vip-glow:rgba(228,200,138,.14)}
+body[data-profile-theme="jade"]{--app-vip-accent:#7ddeb4;--app-vip-accent-soft:rgba(125,222,180,.22);--app-vip-glow:rgba(125,222,180,.12)}
+body[data-profile-theme="aurora"]{--app-vip-accent:#55d8ec;--app-vip-accent-soft:rgba(85,216,236,.24);--app-vip-glow:rgba(85,216,236,.13)}
+body[data-profile-theme="crimson"]{--app-vip-accent:#f06b86;--app-vip-accent-soft:rgba(240,107,134,.23);--app-vip-glow:rgba(240,107,134,.12)}
+body[data-profile-theme="celestial"]{--app-vip-accent:#b28aff;--app-vip-accent-soft:rgba(178,138,255,.24);--app-vip-glow:rgba(178,138,255,.13)}
+body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-soft:rgba(150,210,255,.24);--app-vip-glow:rgba(150,210,255,.13)}
+#profile .vip .avatar[data-frame="halo"]{box-shadow:0 0 0 4px var(--profile-accent-soft),0 0 24px var(--profile-glow)}
+#profile .vip .avatar[data-frame="filigree"]{border:2px solid var(--profile-accent);box-shadow:0 0 0 3px var(--profile-accent-soft),inset 0 0 0 2px rgba(0,0,0,.35)}
+#profile .vip .avatar[data-frame="crown"]{border:2px solid var(--profile-accent);box-shadow:0 0 0 3px var(--profile-accent-soft),0 0 18px var(--profile-glow);position:relative}
+#profile .vip .avatar[data-frame="crown"]::after{content:"♛";position:absolute;right:-8px;top:-13px;color:var(--profile-accent);font-size:18px;text-shadow:0 2px 8px #000}
+#profile .vip .avatar[data-frame="monolith"]{border-radius:22px;border:2px solid var(--profile-accent);box-shadow:0 0 22px var(--profile-glow)}
+#profile .identity h2[data-accent="silver"]{color:#e2e8f0}
+#profile .identity h2[data-accent="gold"]{color:#e4c88a;text-shadow:0 0 18px rgba(228,200,138,.28)}
+#profile .identity h2[data-accent="jade"]{color:#7ddeb4;text-shadow:0 0 18px rgba(125,222,180,.24)}
+#profile .identity h2[data-accent="aurora"]{color:#55d8ec;text-shadow:0 0 18px rgba(85,216,236,.25)}
+#profile .identity h2[data-accent="crimson"]{color:#f06b86;text-shadow:0 0 18px rgba(240,107,134,.24)}
+#profile .identity h2[data-accent="violet"]{color:#b28aff;text-shadow:0 0 18px rgba(178,138,255,.25)}
+.vip-visual-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.vip-visual-option{border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--text);border-radius:13px;padding:12px;text-align:left;min-height:54px}
+.vip-visual-option.selected{border-color:var(--profile-accent);box-shadow:0 0 16px var(--profile-glow);background:var(--profile-accent-soft)}
+.vip-visual-option small{display:block;color:var(--muted);margin-top:3px}
+.vip-visual-option:disabled{opacity:.42;cursor:not-allowed}
+.vip-visual-lock{color:var(--muted);font-size:12px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -3144,6 +3199,7 @@ async function verifyLegacyCampaign(id){
   catch(e){toast(e.message,true);}
 }
 </script>
+<div id="vipLiveEffect" aria-hidden="true"></div>
 </body>
 </html>
 +Number(p.cpm_usdt||0).toFixed(6)+'</strong></div>';
