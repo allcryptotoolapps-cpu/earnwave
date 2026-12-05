@@ -1444,6 +1444,15 @@ async function loadVipMembership(){
     setText("vipCardName",c?c.name:"Standard Member");
     setText("vipCardCode",c?c.code.toUpperCase():"STANDARD");
     setText("vipCardExpiry",c?"Active until "+when(c.expires_at):"No active VIP plan. Explore the available tiers.");
+    const heroBadge=el("vipHeroBadge");
+    if(heroBadge){heroBadge.hidden=!(c&&c.vip_badge_enabled);heroBadge.textContent=c?c.badge_label:"VIP MEMBER";}
+    const priorityBox=el("vipPrioritySupport");
+    if(priorityBox)priorityBox.classList.toggle("hidden",!(c&&c.priority_support_enabled));
+    const entitlementBox=el("vipEntitlementPanel");
+    if(entitlementBox){
+      entitlementBox.classList.toggle("hidden",!c);
+      entitlementBox.innerHTML=c?'<div class="cell"><span>VIP Badge</span><strong>'+(c.vip_badge_enabled?'Enabled':'Not included')+'</strong></div><div class="cell"><span>Priority Support</span><strong>'+(c.priority_support_enabled?'Enabled':'Not included')+'</strong></div><div class="cell"><span>Early Access</span><strong>'+(c.early_access_enabled?'Enabled':'Not included')+'</strong></div>':'';
+    }
     const benefits=el("vipCurrentBenefits");
     if(benefits) benefits.innerHTML=c&&c.benefits.length?c.benefits.map(x=>'<div class="cell"><span>✦</span><strong>'+esc(x)+'</strong></div>').join(""):'<div class="cell"><span>Status</span><strong>'+(c?"Active":"Standard member")+'</strong></div>';
     const plans=el("vipPlanList");
