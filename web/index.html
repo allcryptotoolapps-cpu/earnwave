@@ -793,35 +793,6 @@ details.fold summary{min-height:49px;font-size:14px}
     <div class="section-head"><div><span class="eyebrow">Your activity</span><h2>My Contributions</h2></div></div>
     <div id="myCommunityContributions"><p class="note">Loading contributions…</p></div>
 
-    <div class="section-head"><div><span class="eyebrow">Advertiser funded</span><h2>Sponsor Challenges</h2></div></div>
-    <div class="panel" id="sponsorChallengePostPanel">
-      <h3>Create a sponsor challenge</h3><p class="note">Your advertiser wallet reserves the full budget. Admin approval publishes it.</p>
-      <label for="sponsorChallengeTitle">Title</label><input id="sponsorChallengeTitle" maxlength="160" placeholder="Product knowledge quiz">
-      <label for="sponsorChallengeDescription">Description</label><textarea id="sponsorChallengeDescription" rows="2" maxlength="2000" placeholder="Explain what this sponsored challenge is about."></textarea>
-      <label for="sponsorChallengeQuestion">Question</label><input id="sponsorChallengeQuestion" maxlength="500" placeholder="Which feature does this product provide?">
-      <label for="sponsorChallengeOptions">Options (one per line)</label><textarea id="sponsorChallengeOptions" rows="4" placeholder="Option A&#10;Option B&#10;Option C"></textarea>
-      <label for="sponsorChallengeAnswer">Correct option number (starting at 1)</label><input id="sponsorChallengeAnswer" type="number" min="1" max="6" value="1">
-      <label for="sponsorChallengeReward">Reward per correct answer (points)</label><input id="sponsorChallengeReward" type="number" min="10" max="100000" step="1" value="20">
-      <label for="sponsorChallengeSlots">Maximum participants</label><input id="sponsorChallengeSlots" type="number" min="1" max="500" value="100">
-      <p class="note">Budget is reserved upfront. Incorrect answers use a participant slot but receive no reward.</p>
-      <button class="btn" type="button" onclick="createSponsorChallenge()">Submit sponsor challenge</button>
-    </div>
-    <div id="sponsorChallengeList"><p class="note">Loading sponsor challenges…</p></div>
-
-    <div class="section-head"><div><span class="eyebrow">Small paid tasks</span><h2>Community Jobs Board</h2></div></div>
-    <div class="panel" id="communityJobPostPanel">
-      <h3>Post a job</h3><p class="note">Your advertiser wallet funds the reward. Funds are reserved until approved work is paid in points.</p>
-      <label for="communityJobTitle">Job title</label><input id="communityJobTitle" maxlength="160" placeholder="Translate a short article">
-      <label for="communityJobCategory">Category</label><input id="communityJobCategory" maxlength="60" placeholder="Writing, Translation, Design…">
-      <label for="communityJobReward">Reward per approved worker (USDT)</label><input id="communityJobReward" type="number" min="0.01" step="0.001" value="0.05">
-      <label for="communityJobSlots">Number of workers</label><input id="communityJobSlots" type="number" min="1" max="100" value="20">
-      <label for="communityJobDescription">Instructions and delivery requirements</label><textarea id="communityJobDescription" rows="3" maxlength="3000" placeholder="Describe the work and what proof users must submit."></textarea>
-      <p class="note">Minimum total budget: 1 USDT. Reward is converted at 1 USDT = 1,000 points.</p>
-      <button class="btn" type="button" onclick="createCommunityJob()">Publish funded job</button>
-    </div>
-    <div id="communityJobsList"><p class="note">Loading jobs…</p></div>
-    <div class="section-head"><div><span class="eyebrow">Employer dashboard</span><h2>My posted jobs</h2></div></div>
-    <div id="myCommunityJobs"><p class="note">Loading your jobs…</p></div>
 
     <div class="panel hidden" id="communityAdminPanel">
       <div class="section-head"><div><span class="eyebrow">Admin tools</span><h2>Community manager</h2></div></div>
@@ -928,6 +899,36 @@ details.fold summary{min-height:49px;font-size:14px}
 
     <div class="section-head"><div><span class="eyebrow">Advertiser workspace</span><h2>My campaigns</h2></div></div>
     <div id="myCampaignList"><p class="note">Your campaign history will appear here.</p></div>
+
+    <div class="section-head"><div><span class="eyebrow">More sponsored opportunities</span><h2>Sponsor Challenges</h2></div></div>
+    <div class="panel" id="sponsorChallengePostPanel">
+      <h3>Create a sponsor challenge</h3><p class="note">Your advertiser wallet reserves the full budget. Admin approval publishes it.</p>
+      <label for="sponsorChallengeTitle">Title</label><input id="sponsorChallengeTitle" maxlength="160" placeholder="Product knowledge quiz">
+      <label for="sponsorChallengeDescription">Description</label><textarea id="sponsorChallengeDescription" rows="2" maxlength="2000" placeholder="Explain what this sponsored challenge is about."></textarea>
+      <label for="sponsorChallengeQuestion">Question</label><input id="sponsorChallengeQuestion" maxlength="500" placeholder="Which feature does this product provide?">
+      <label for="sponsorChallengeOptions">Options (one per line)</label><textarea id="sponsorChallengeOptions" rows="4" placeholder="Option A&#10;Option B&#10;Option C"></textarea>
+      <label for="sponsorChallengeAnswer">Correct option number (starting at 1)</label><input id="sponsorChallengeAnswer" type="number" min="1" max="6" value="1">
+      <label for="sponsorChallengeReward">Reward per correct answer (points)</label><input id="sponsorChallengeReward" type="number" min="10" max="100000" step="1" value="20">
+      <label for="sponsorChallengeSlots">Maximum participants</label><input id="sponsorChallengeSlots" type="number" min="1" max="500" value="100">
+      <p class="note">Budget is reserved upfront. Incorrect answers use a participant slot but receive no reward.</p>
+      <button class="btn" type="button" onclick="createSponsorChallenge()">Submit sponsor challenge</button>
+    </div>
+    <div id="sponsorChallengeList"><p class="note">Loading sponsor challenges…</p></div>
+
+    <div class="section-head"><div><span class="eyebrow">Small paid tasks</span><h2>Community Jobs Board</h2></div></div>
+    <div class="panel" id="communityJobPostPanel">
+      <h3>Post a job</h3><p class="note">Your advertiser wallet funds the reward. Funds are reserved until approved work is paid in points.</p>
+      <label for="communityJobTitle">Job title</label><input id="communityJobTitle" maxlength="160" placeholder="Translate a short article">
+      <label for="communityJobCategory">Category</label><input id="communityJobCategory" maxlength="60" placeholder="Writing, Translation, Design…">
+      <label for="communityJobReward">Reward per approved worker (USDT)</label><input id="communityJobReward" type="number" min="0.01" step="0.001" value="0.05">
+      <label for="communityJobSlots">Number of workers</label><input id="communityJobSlots" type="number" min="1" max="100" value="20">
+      <label for="communityJobDescription">Instructions and delivery requirements</label><textarea id="communityJobDescription" rows="3" maxlength="3000" placeholder="Describe the work and what proof users must submit."></textarea>
+      <p class="note">Minimum total budget: 1 USDT. Reward is converted at 1 USDT = 1,000 points.</p>
+      <button class="btn" type="button" onclick="createCommunityJob()">Publish funded job</button>
+    </div>
+    <div id="communityJobsList"><p class="note">Loading jobs…</p></div>
+    <div class="section-head"><div><span class="eyebrow">Employer dashboard</span><h2>My posted jobs</h2></div></div>
+    <div id="myCommunityJobs"><p class="note">Loading your jobs…</p></div>
 
     <div class="panel hidden" id="discoveryCampaignAdmin">
       <div class="section-head"><div><span class="eyebrow">Admin moderation</span><h2>Campaign approvals</h2></div></div>
