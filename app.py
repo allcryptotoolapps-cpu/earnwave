@@ -247,13 +247,20 @@ async def api_me(request):
         task_count = await c.fetchval("SELECT COUNT(*) FROM tasks WHERE active=TRUE")
         campaign_count = await c.fetchval("SELECT COUNT(*) FROM campaigns WHERE status='active' AND is_test=FALSE AND verified_joins<target_members")
         paid_refs = await c.fetchval("SELECT COUNT(*) FROM users WHERE referred_by=$1 AND referral_paid=TRUE", uid)
-    bot_info = await core.bot.get_me()
+    username = os.getenv("BOT_USERNAME", "").strip() or "EarnWaveBot"
+    try:
+        bot_info = await core.bot.get_me()
+        if getattr(bot_info, "username", None):
+            username = bot_info.username
+    except Exception as exc:
+        # A transient Telegram outage should not blank the Mini App.
+        print("bot.get_me failed; using fallback username:", repr(exc))
     bonus = await core.get_setting("referral_bonus", core.REFERRAL_BONUS)
     return json_response({
         "user": u, "points": int(row["points"]), "usdt_value": f"{Decimal(row['points']) / Decimal(1000):.3f}",
         "language": row["language"], "is_admin": uid in core.ADMIN_IDS,
         "min_withdraw": int(await core.get_setting("min_withdraw", core.MIN_WITHDRAWAL)),
-        "referrals": int(referrals), "referral_bonus": int(bonus), "referral_link": f"https://t.me/{bot_info.username}?start=ref_{uid}",
+        "referrals": int(referrals), "referral_bonus": int(bonus), "referral_link": f"https://t.me/{username}?start=ref_{uid}",
         "wallet": {"available": f"{wallet['available']:.2f}", "reserved": f"{wallet['reserved']:.2f}"} if wallet else {"available":"0.00","reserved":"0.00"},
         "task_count": int(task_count), "campaign_count": int(campaign_count), "paid_referrals": int(paid_refs)
     })
@@ -866,13 +873,6 @@ async def main():
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )""")
 
-    await core.bot.set_chat_menu_button(
-        menu_button=MenuButtonWebApp(
-            text="Open EarnWave",
-            web_app=WebAppInfo(url=MINI_APP_URL),
-        )
-    )
-
     runner = web.AppRunner(await create_web_app())
     await runner.setup()
 
@@ -882,12 +882,41 @@ async def main():
 
     print(f"EarnWave Mini App listening on port {port}")
 
+    # The Mini App must stay up even if Telegram is briefly unreachable.
+    # Polling is what makes the bot answer /start and the menu commands;
+    # do not also run `python main.py` or the two processes will conflict.
+    bot_task = asyncio.create_task(_run_bot())
     try:
         await asyncio.Event().wait()
     finally:
+        bot_task.cancel()
+        try:
+            await bot_task
+        except asyncio.CancelledError:
+            pass
         await runner.cleanup()
         await core.bot.session.close()
         await core.db_pool.close()
+
+
+async def _run_bot():
+    try:
+        await core.bot.set_chat_menu_button(
+            menu_button=MenuButtonWebApp(
+                text="Open EarnWave",
+                web_app=WebAppInfo(url=MINI_APP_URL),
+            )
+        )
+        print("Telegram menu button points at the Mini App")
+    except Exception as exc:
+        print("Telegram menu button was not updated:", repr(exc))
+    try:
+        print("Starting Telegram bot polling")
+        await core.dp.start_polling(core.bot, handle_signals=False, close_bot_session=False)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        print("Telegram bot polling stopped:", repr(exc))
 
 
 if __name__ == "__main__":
