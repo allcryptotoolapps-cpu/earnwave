@@ -33,6 +33,7 @@ import community_earning
 import campaign_discovery
 import official_tasks
 import content_policy
+import ad_safety
 
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
@@ -2370,6 +2371,7 @@ async def create_web_app():
     stars_payments.register_routes(app, core, require_admin)
     campaign_discovery.register_routes(app, core, require_admin)
     official_tasks.register_routes(app, core, require_admin)
+    ad_safety.register_routes(app, core, require_admin)
     app.router.add_get("/api/tasks", api_tasks)
     app.router.add_get("/api/leaderboard", api_leaderboard)
     app.router.add_get("/api/leaderboard/reward-status", api_leaderboard_reward_status)
@@ -2422,6 +2424,7 @@ async def main():
     await stars_payments.setup_database(core)
     await campaign_discovery.setup_database(core)
     await official_tasks.setup_database(core)
+    await ad_safety.setup_database(core)
 
     async with core.db_pool.acquire() as c:
         await c.execute("""CREATE TABLE IF NOT EXISTS user_notifications(
