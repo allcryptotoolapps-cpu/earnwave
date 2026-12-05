@@ -275,6 +275,42 @@ async def api_ads_status(request):
     })
 
 
+async def add_notification(c, user_id, kind, title, message, dedupe_key):
+    await c.execute(
+        """INSERT INTO user_notifications(user_id,kind,title,message,dedupe_key)
+           VALUES($1,$2,$3,$4,$5) ON CONFLICT(dedupe_key) DO NOTHING""",
+        int(user_id), str(kind)[:40], str(title)[:120], str(message)[:500], str(dedupe_key)[:180],
+    )
+
+
+async def api_notifications(request):
+    uid = request["tg_user"]["id"]
+    async with core.db_pool.acquire() as c:
+        rows = await c.fetch(
+            """SELECT notification_id,kind,title,message,is_read,created_at
+               FROM user_notifications WHERE user_id=$1
+               ORDER BY notification_id DESC LIMIT 50""", uid)
+        unread = await c.fetchval(
+            "SELECT COUNT(*) FROM user_notifications WHERE user_id=$1 AND is_read=FALSE", uid)
+    return json_response({
+        "items": [{
+            "id": int(r["notification_id"]), "kind": r["kind"],
+            "title": r["title"], "message": r["message"],
+            "is_read": bool(r["is_read"]),
+            "created_at": r["created_at"].isoformat() if r["created_at"] else "",
+        } for r in rows],
+        "unread": int(unread or 0),
+    })
+
+
+async def api_notifications_read(request):
+    uid = request["tg_user"]["id"]
+    async with core.db_pool.acquire() as c:
+        result = await c.execute(
+            "UPDATE user_notifications SET is_read=TRUE WHERE user_id=$1 AND is_read=FALSE", uid)
+    return json_response({"ok": True, "message": "Notifications marked as read."})
+
+
 async def api_me(request):
     u = request["tg_user"]
     uid = u["id"]
@@ -356,6 +392,8 @@ async def api_submit_task(request):
             sid=await c.fetchval("""INSERT INTO submissions(user_id,task_id,proof) VALUES($1,$2,$3)
               ON CONFLICT(user_id,task_id) WHERE status IN ('pending','approved') DO NOTHING RETURNING submission_id""",uid,tid,proof)
     if not sid: return json_response({"ok":False,"message":"You already submitted this task."},409)
+    async with core.db_pool.acquire() as c:
+        await add_notification(c, uid, "task", "Task submitted", "Your proof was submitted and is waiting for review.", f"task-submitted:{sid}")
     return json_response({"ok":True,"submission_id":sid,"message":"Task proof submitted."})
 
 
@@ -531,6 +569,8 @@ async def api_verify_campaign(request):
                 await c.execute("UPDATE advertiser_wallets SET reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",reward,campaign["advertiser_id"])
                 if points:
                     await core.apply_points(c, uid, points, "campaign", "campaign_join", str(j["join_id"]), f"campaign_join:{j['join_id']}")
+            if not campaign["is_test"]:
+                await add_notification(c, uid, "reward", "Campaign completed", f"Your channel membership was verified. {points:,} points were added.", f"campaign-join:{j['join_id']}")
             if campaign["verified_joins"]+1>=campaign["target_members"]:
                 remaining=campaign["total_budget"]-spent
                 await c.execute("UPDATE campaigns SET status='completed',budget_reserved=FALSE,updated_at=NOW() WHERE campaign_id=$1",cid)
@@ -610,6 +650,7 @@ async def api_withdraw(request):
             if not user or user["points"]<amount: raise web.HTTPBadRequest(text="Insufficient points")
             wid=await c.fetchval("INSERT INTO withdrawals(user_id,amount,wallet) VALUES($1,$2,$3) RETURNING withdrawal_id",uid,amount,f"{network}|{wallet}")
             await core.apply_points(c, uid, -amount, "withdraw_hold", "withdrawal", str(wid), f"withdraw_hold:{wid}")
+            await add_notification(c, uid, "withdrawal", "Withdrawal requested", f"Your {amount:,}-point withdrawal request is pending review.", f"user-withdrawal:{wid}:requested")
     return json_response({"ok":True,"id":wid,"message":"Withdrawal request submitted. Admin processes payment manually."})
 
 
@@ -626,6 +667,7 @@ async def api_advwithdraw(request):
             await c.execute("UPDATE advertiser_wallets SET available=available-$1,updated_at=NOW() WHERE user_id=$2",amount,uid)
             wid=await c.fetchval("INSERT INTO advertiser_withdrawals(user_id,amount,network,wallet) VALUES($1,$2,$3,$4) RETURNING withdrawal_id",uid,amount,network,wallet)
             await c.execute("INSERT INTO advertiser_transactions(user_id,tx_type,amount,network,reference,status,note) VALUES($1,'withdrawal',$2,$3,$4,'pending',$5)",uid,amount,network,wallet,f"Withdrawal request #{wid}")
+            await add_notification(c, uid, "withdrawal", "Advertiser withdrawal requested", f"Your {amount:.2f} USDT withdrawal request is pending review.", f"adv-withdrawal:{wid}:requested")
     return json_response({"ok":True,"id":wid,"message":"Advertiser withdrawal request submitted."})
 
 
@@ -638,6 +680,8 @@ async def api_deposit_proof(request):
         tx=await c.fetchval("""INSERT INTO advertiser_transactions(user_id,tx_type,amount,network,reference,note)
           VALUES($1,'deposit',$2,$3,$4,'Mini App deposit proof') ON CONFLICT DO NOTHING RETURNING tx_id""",uid,amount,network,txid)
     if not tx: raise web.HTTPConflict(text="This TXID has already been submitted")
+    async with core.db_pool.acquire() as c:
+        await add_notification(c, uid, "deposit", "Deposit submitted", f"Your {amount:.2f} USDT {network} deposit proof is awaiting verification.", f"deposit:{tx}:submitted")
     for aid in core.ADMIN_IDS:
         try: await core.bot.send_message(aid,f"Mini App deposit #{tx}: user {uid}, {amount} USDT {network}, TXID {txid}. /deposits")
         except Exception: pass
@@ -803,26 +847,35 @@ async def admin_action(request):
                 await c.execute("UPDATE submissions SET status=$1 WHERE submission_id=$2",status,item_id)
                 if status=="approved":
                     await core.apply_points(c, r["user_id"], r["reward"], "task", "submission", str(item_id), f"task_approve:{item_id}")
+                    await add_notification(c, r["user_id"], "reward", "Task approved", f"Your task was approved. {int(r['reward']):,} points were added.", f"task:{item_id}:approved")
+                else:
+                    await add_notification(c, r["user_id"], "task", "Task not approved", "Your task submission was not approved. You can review the task requirements before trying another task.", f"task:{item_id}:rejected")
             elif action in ("approve-withdrawal","reject-withdrawal"):
                 status="approved" if action.startswith("approve") else "rejected"
                 r=await c.fetchrow("UPDATE withdrawals SET status=$1 WHERE withdrawal_id=$2 AND status='pending' RETURNING user_id,amount",status,item_id)
                 if not r: raise web.HTTPNotFound(text="Pending withdrawal not found")
                 if status=="rejected":
                     await core.apply_points(c, r["user_id"], r["amount"], "withdraw_refund", "withdrawal", str(item_id), f"withdraw_refund:{item_id}")
+                    await add_notification(c, r["user_id"], "withdrawal", "Withdrawal rejected", f"Your {int(r['amount']):,}-point withdrawal was rejected and the points were returned.", f"user-withdrawal:{item_id}:rejected")
+                else:
+                    await add_notification(c, r["user_id"], "withdrawal", "Withdrawal approved", f"Your {int(r['amount']):,}-point withdrawal was approved and is awaiting payment.", f"user-withdrawal:{item_id}:approved")
             elif action=="mark-withdrawal-paid":
                 txid=str(data.get("txid","")).strip()
                 if not core.valid_txid(txid): raise web.HTTPBadRequest(text="Invalid 64-character TXID")
                 txid=txid.lower().removeprefix("0x")
                 r=await c.fetchrow("UPDATE withdrawals SET status='paid',txid=$1 WHERE withdrawal_id=$2 AND status='approved' RETURNING user_id",txid,item_id)
                 if not r: raise web.HTTPNotFound(text="Approved withdrawal not found or TXID already used")
+                await add_notification(c, r["user_id"], "withdrawal", "Withdrawal paid", "Your withdrawal has been marked as paid. Check your wallet for the transfer.", f"user-withdrawal:{item_id}:paid")
             elif action in ("approve-campaign","reject-campaign"):
                 if action=="approve-campaign":
                     r=await c.fetchrow("UPDATE campaigns SET status='active',updated_at=NOW() WHERE campaign_id=$1 AND status='pending_payment' AND is_test=FALSE RETURNING campaign_id",item_id)
                     if not r: raise web.HTTPNotFound(text="Pending campaign not found")
+                    await add_notification(c, (await c.fetchval("SELECT advertiser_id FROM campaigns WHERE campaign_id=$1", item_id)), "campaign", "Campaign approved", "Your campaign is approved and is now active.", f"campaign:{item_id}:approved")
                 else:
                     r=await c.fetchrow("SELECT advertiser_id,total_budget,budget_reserved FROM campaigns WHERE campaign_id=$1 AND status IN ('pending_payment','pending_review') FOR UPDATE",item_id)
                     if not r: raise web.HTTPNotFound(text="Pending campaign not found")
                     await c.execute("UPDATE campaigns SET status='rejected',budget_reserved=FALSE,updated_at=NOW() WHERE campaign_id=$1",item_id)
+                    await add_notification(c, r["advertiser_id"], "campaign", "Campaign rejected", "Your campaign was rejected. Any reserved campaign budget has been returned to your available balance.", f"campaign:{item_id}:rejected")
                     if r["budget_reserved"]:
                         w=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",r["advertiser_id"])
                         if not w or w["reserved"]<r["total_budget"]: raise web.HTTPConflict(text="Reserved balance mismatch")
@@ -845,6 +898,7 @@ async def admin_deposit_action(request):
                 if not current:
                     raise web.HTTPConflict(text="Deposit already processed")
                 await c.execute("UPDATE advertiser_transactions SET status='rejected' WHERE tx_id=$1", tid)
+                await add_notification(c, row["user_id"], "deposit", "Deposit rejected", "Your deposit proof was rejected and no funds were credited.", f"deposit:{tid}:rejected")
         return json_response({"ok":True,"message":"Deposit rejected."})
     try:
         verified=await core.verify_deposit_on_blockchain(row["network"],row["reference"],row["amount"])
@@ -858,6 +912,7 @@ async def admin_deposit_action(request):
             if not current: raise web.HTTPConflict(text="Deposit already processed")
             await c.execute("UPDATE advertiser_transactions SET status='approved' WHERE tx_id=$1",tid)
             await c.execute("INSERT INTO advertiser_wallets(user_id,available) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET available=advertiser_wallets.available+EXCLUDED.available,updated_at=NOW()",row["user_id"],row["amount"])
+            await add_notification(c, row["user_id"], "deposit", "Deposit credited", f"Your {row['amount']:.2f} USDT deposit was verified and added to your advertiser balance.", f"deposit:{tid}:approved")
     return json_response({"ok":True,"message":f"Verified and credited {row['amount']} USDT."})
 
 
@@ -870,18 +925,23 @@ async def admin_advwithdraw_action(request):
         async with c.transaction():
             if action=="approve":
                 r=await c.fetchrow("UPDATE advertiser_withdrawals SET status='approved' WHERE withdrawal_id=$1 AND status='pending' RETURNING user_id",wid)
-                if r: await c.execute("UPDATE advertiser_transactions SET status='approved' WHERE note=$1 AND status='pending'",f"Withdrawal request #{wid}")
+                if r:
+                    await c.execute("UPDATE advertiser_transactions SET status='approved' WHERE note=$1 AND status='pending'",f"Withdrawal request #{wid}")
+                    await add_notification(c, r["user_id"], "withdrawal", "Advertiser withdrawal approved", "Your advertiser withdrawal was approved and is awaiting payment.", f"adv-withdrawal:{wid}:approved")
             elif action=="reject":
                 r=await c.fetchrow("UPDATE advertiser_withdrawals SET status='rejected' WHERE withdrawal_id=$1 AND status='pending' RETURNING user_id,amount",wid)
                 if r:
                     await c.execute("UPDATE advertiser_wallets SET available=available+$1,updated_at=NOW() WHERE user_id=$2",r["amount"],r["user_id"])
                     await c.execute("UPDATE advertiser_transactions SET status='rejected' WHERE note=$1",f"Withdrawal request #{wid}")
+                    await add_notification(c, r["user_id"], "withdrawal", "Advertiser withdrawal rejected", f"Your {r['amount']:.2f} USDT was returned to your available balance.", f"adv-withdrawal:{wid}:rejected")
             elif action=="paid":
                 txid=str(data.get("txid","")).strip()
                 if not core.valid_txid(txid): raise web.HTTPBadRequest(text="Invalid 64-character TXID")
                 txid=txid.lower().removeprefix("0x")
                 r=await c.fetchrow("UPDATE advertiser_withdrawals SET status='paid',txid=$1 WHERE withdrawal_id=$2 AND status='approved' RETURNING user_id",txid,wid)
-                if r: await c.execute("UPDATE advertiser_transactions SET status='paid' WHERE note=$1",f"Withdrawal request #{wid}")
+                if r:
+                    await c.execute("UPDATE advertiser_transactions SET status='paid' WHERE note=$1",f"Withdrawal request #{wid}")
+                    await add_notification(c, r["user_id"], "withdrawal", "Advertiser withdrawal paid", "Your advertiser withdrawal has been marked as paid.", f"adv-withdrawal:{wid}:paid")
             else: raise web.HTTPBadRequest(text="Unknown action")
             if not r: raise web.HTTPNotFound(text="Request not found or already processed")
     return json_response({"ok":True,"message":"Advertiser withdrawal updated."})
@@ -945,6 +1005,8 @@ async def create_web_app():
     app.router.add_get("/terms.html", terms_page)
     app.router.add_static("/assets/", WEB_DIR, show_index=False)
     app.router.add_get("/health", lambda r: web.Response(text="EarnWave Mini App is running"))
+    app.router.add_get("/api/notifications", api_notifications)
+    app.router.add_post("/api/notifications/read", api_notifications_read)
     app.router.add_get("/api/me", api_me)
     app.router.add_get("/api/tasks", api_tasks)
     app.router.add_post("/api/tasks/submit", api_submit_task)
@@ -981,6 +1043,19 @@ async def main():
     await core.setup_database()
 
     async with core.db_pool.acquire() as c:
+        await c.execute("""CREATE TABLE IF NOT EXISTS user_notifications(
+            notification_id BIGSERIAL PRIMARY KEY,
+            user_id BIGINT NOT NULL,
+            kind TEXT NOT NULL,
+            title TEXT NOT NULL,
+            message TEXT NOT NULL,
+            dedupe_key TEXT NOT NULL UNIQUE,
+            is_read BOOLEAN NOT NULL DEFAULT FALSE,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )""")
+        await c.execute("""CREATE INDEX IF NOT EXISTS user_notifications_inbox
+            ON user_notifications(user_id, notification_id DESC)""")
+
         await c.execute("""CREATE TABLE IF NOT EXISTS monetag_ad_sessions(
             ymid TEXT PRIMARY KEY,
             user_id BIGINT NOT NULL,
