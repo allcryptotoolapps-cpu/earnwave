@@ -634,17 +634,40 @@ VIP_ENTITLEMENT_COLUMNS = {
 
 
 async def get_active_vip_membership(conn, user_id):
-    """Return the user's current active VIP tier and server-side entitlements."""
-    return await conn.fetchrow(
+    """Return paid VIP first, otherwise temporary admin-only test access."""
+    current = await conn.fetchrow(
         """SELECT m.membership_id,m.plan_code,m.started_at,m.expires_at,
                   GREATEST(0,CEIL(EXTRACT(EPOCH FROM (m.expires_at-NOW()))/86400))::int AS days_remaining,
                   p.code AS code,p.name,p.badge_label,p.accent,p.vip_badge_enabled,
-                  p.priority_support_enabled,p.early_access_enabled,p.benefits
+                  p.priority_support_enabled,p.early_access_enabled,p.benefits,
+                  FALSE AS is_test_access
            FROM vip_memberships m JOIN vip_plans p ON p.code=m.plan_code
            WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
-           ORDER BY m.expires_at DESC LIMIT 1""",
-        user_id,
-    )
+           ORDER BY m.expires_at DESC LIMIT 1""", user_id)
+    if current:
+        return current
+    return await conn.fetchrow(
+        """SELECT 0::bigint AS membership_id,'vip_experience'::text AS plan_code,
+                  t.created_at AS started_at,t.expires_at,
+                  GREATEST(0,CEIL(EXTRACT(EPOCH FROM (t.expires_at-NOW()))/86400))::int AS days_remaining,
+                  p.code AS code,p.name,p.badge_label,p.accent,p.vip_badge_enabled,
+                  p.priority_support_enabled,p.early_access_enabled,p.benefits,
+                  TRUE AS is_test_access
+           FROM vip_test_access t JOIN vip_plans p ON p.code='vip_experience'
+           WHERE t.user_id=$1 AND t.expires_at>NOW()""", user_id)
+
+
+async def user_has_vip_entitlement(conn, user_id, entitlement):
+    """Check paid membership or active admin test access."""
+    column = VIP_ENTITLEMENT_COLUMNS.get(str(entitlement))
+    if not column:
+        raise ValueError("Unknown VIP entitlement.")
+    return bool(await conn.fetchval(
+        f"""SELECT
+              EXISTS(SELECT 1 FROM vip_memberships m JOIN vip_plans p ON p.code=m.plan_code
+                     WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW() AND p.{column})
+              OR EXISTS(SELECT 1 FROM vip_test_access t JOIN vip_plans p ON p.code='vip_experience'
+                        WHERE t.user_id=$1 AND t.expires_at>NOW() AND p.{column})""", user_id))
 
 
 async def user_has_vip_entitlement(conn, user_id, entitlement):
@@ -799,6 +822,7 @@ async def api_membership(request):
                 "benefits":list(p["benefits"] or [])}
     return json_response({
         "current": ({"id":int(current["membership_id"]),"status":current["status"],
+                     "is_test_access":bool(current.get("is_test_access",False)),
                      "started_at":current["started_at"],"expires_at":current["expires_at"],"days_remaining":int(current["days_remaining"]),
                      "code":current["code"],"name":current["name"],
                      "badge_label":current["badge_label"],"accent":current["accent"],
@@ -1232,6 +1256,49 @@ async def admin_vip_plan_save(request):
     return json_response({"ok":True,"id":int(row["plan_id"]),"message":"The single VIP Experience plan is fixed at 365 days and 59 Stars."})
 
 
+async def admin_vip_test_access_get(request):
+    admin_id = await require_admin(request)
+    async with core.db_pool.acquire() as c:
+        row = await c.fetchrow(
+            "SELECT expires_at FROM vip_test_access WHERE user_id=$1 AND expires_at>NOW()",
+            admin_id)
+    return json_response({"enabled": bool(row), "expires_at": row["expires_at"] if row else None})
+
+
+async def admin_vip_test_access_set(request):
+    admin_id = await require_admin(request)
+    data = await body_json(request)
+    action = str(data.get("action", "")).strip().lower()
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            if action == "enable":
+                try:
+                    days = int(data.get("days", 1))
+                except (TypeError, ValueError):
+                    raise web.HTTPBadRequest(text="Choose 1 or 7 days.")
+                if days not in (1, 7):
+                    raise web.HTTPBadRequest(text="Test access can be enabled for 1 or 7 days.")
+                exists = await c.fetchval("SELECT 1 FROM users WHERE user_id=$1", admin_id)
+                plan = await c.fetchval("SELECT 1 FROM vip_plans WHERE code='vip_experience' AND is_active=TRUE")
+                if not exists or not plan:
+                    raise web.HTTPConflict(text="Admin account or active VIP Experience plan is missing.")
+                row = await c.fetchrow(
+                    """INSERT INTO vip_test_access(user_id,expires_at,granted_by)
+                       VALUES($1,NOW()+($2::int*INTERVAL '1 day'),$1)
+                       ON CONFLICT(user_id) DO UPDATE
+                         SET expires_at=EXCLUDED.expires_at,granted_by=EXCLUDED.granted_by,created_at=NOW()
+                       RETURNING expires_at""", admin_id, days)
+                result = {"ok": True, "enabled": True, "expires_at": row["expires_at"],
+                          "message": f"VIP test access enabled for {days} day(s). No Stars charged and no sale recorded."}
+            elif action == "disable":
+                await c.execute("DELETE FROM vip_test_access WHERE user_id=$1", admin_id)
+                result = {"ok": True, "enabled": False, "expires_at": None,
+                          "message": "VIP test access disabled. Paid membership, if any, is unchanged."}
+            else:
+                raise web.HTTPBadRequest(text="Choose enable or disable.")
+    return json_response(result)
+
+
 async def admin_vip_membership_action(request):
     await require_admin(request)
     data=await body_json(request)
@@ -1394,7 +1461,7 @@ async def api_campaigns(request):
         async with semaphore:
             return await _campaign_is_public_channel(row["chat_id"])
     allowed = await asyncio.gather(*(check_channel(row) for row in rows))
-    campaigns = [{"id":r["campaign_id"],"title":r["title"],"link":r["channel_link"],"target":r["target_members"],"joined":r["verified_joins"],"reward":str(r["reward_per_join"]),"is_test":r["is_test"],"status":r["my_status"]} for r, is_channel in zip(rows, allowed) if is_channel]
+    campaigns = [{"id":r["campaign_id"],"title":r["title"],"link":r["channel_link"],"target":r["target_members"],"joined":r["verified_joins"],"reward":str(r["reward_per_join"]),"reward_points":int((r["reward_per_join"]*core.POINTS_PER_USDT).to_integral_value(rounding=core.ROUND_DOWN)),"is_test":r["is_test"],"status":r["my_status"]} for r, is_channel in zip(rows, allowed) if is_channel]
     return json_response({"campaigns":campaigns})
 
 
@@ -1451,8 +1518,8 @@ async def api_create_campaign(request):
         reward = parse_amount(raw_reward)
     except web.HTTPException as exc:
         raise web.HTTPBadRequest(text=getattr(exc, "text", None) or "Invalid reward per join.")
-    if reward < Decimal("0.001"):
-        raise web.HTTPBadRequest(text="Reward per join must be at least 0.001 USDT.")
+    if reward < Decimal("0.01"):
+        raise web.HTTPBadRequest(text="Reward per join must be at least 0.01 USDT (10 points).")
 
     try:
         chat = await core.get_public_chat(link)
@@ -1468,9 +1535,10 @@ async def api_create_campaign(request):
         print("Mini App campaign channel validation error:", repr(exc))
         raise web.HTTPBadRequest(text="Could not validate the channel. Check the public t.me link and bot admin rights.")
 
-    budget = (reward * Decimal(target)).quantize(Decimal("0.00000001"))
-    if budget < Decimal("1"):
-        raise web.HTTPBadRequest(text="Campaign budget must be at least 1 USDT.")
+    commission_rate = Decimal(str(await core.get_setting("campaign_commission_percent", "20")))
+    gross_budget, reward_pool, commission = core.campaign_budget_breakdown(reward, target, commission_rate)
+    if gross_budget < Decimal("1"):
+        raise web.HTTPBadRequest(text="Minimum total campaign budget is 1 USDT.")
 
     await core.ensure_wallet(uid)
     async with core.db_pool.acquire() as c:
@@ -1480,38 +1548,34 @@ async def api_create_campaign(request):
                 uid,
             )
             available = wallet["available"] if wallet else Decimal("0")
-            if not wallet or available < budget:
+            if not wallet or available < gross_budget:
                 raise web.HTTPBadRequest(
-                    text=f"Insufficient advertiser balance. Required: {budget:.8f} USDT; available: {available:.8f} USDT."
+                    text=f"Insufficient advertiser balance. Required: {gross_budget:.8f} USDT; available: {available:.8f} USDT."
                 )
 
             await c.execute(
                 """UPDATE advertiser_wallets
                    SET available=available-$1, reserved=reserved+$1, updated_at=NOW()
                    WHERE user_id=$2""",
-                budget,
+                gross_budget,
                 uid,
             )
             cid = await c.fetchval(
                 """INSERT INTO campaigns(
-                       advertiser_id,title,channel_link,target_members,
-                       reward_per_join,total_budget,chat_id,status,is_test,budget_reserved
-                   ) VALUES($1,$2,$3,$4,$5,$6,$7,'pending_payment',FALSE,TRUE)
+                       advertiser_id,title,channel_link,target_members,reward_per_join,total_budget,
+                       gross_budget,commission_amount,commission_rate,chat_id,status,is_test,budget_reserved
+                   ) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending_payment',FALSE,TRUE)
                    RETURNING campaign_id""",
-                uid,
-                title,
-                link,
-                target,
-                reward,
-                budget,
-                str(chat.id),
+                uid,title,link,target,reward,reward_pool,gross_budget,commission,commission_rate,str(chat.id),
             )
+            await core.record_campaign_finance(c,cid,uid,"campaign_fund","advertiser_available",-gross_budget,"created")
+            await core.record_campaign_finance(c,cid,uid,"campaign_fund","advertiser_reserved",gross_budget,"created")
 
     for aid in core.ADMIN_IDS:
         try:
             await core.bot.send_message(
                 aid,
-                f"Campaign #{cid}: {title}\nAdvertiser: {uid}\n{link}\nBudget: {budget} USDT\nUse /campaigns to review.",
+                f"Campaign #{cid}: {title}\nAdvertiser: {uid}\n{link}\nTotal charge: {gross_budget} USDT\nCommission: {commission} USDT\nUser reward pool: {reward_pool} USDT\nUse /campaigns to review.",
             )
         except Exception:
             pass
@@ -1519,8 +1583,12 @@ async def api_create_campaign(request):
     return json_response({
         "ok": True,
         "id": cid,
-        "total_budget": format(budget, "f"),
-        "message": f"Campaign #{cid} created. {budget} USDT reserved. Awaiting admin approval.",
+        "total_budget": format(reward_pool, "f"),
+        "gross_budget": format(gross_budget, "f"),
+        "commission": format(commission, "f"),
+        "commission_percent": format(commission_rate, "f"),
+        "reward_pool": format(reward_pool, "f"),
+        "message": f"Campaign #{cid} created. Total {gross_budget:.8f} USDT (commission {commission_rate}%: {commission:.8f}; user reward pool {reward_pool:.8f}) reserved pending admin approval.",
     })
 
 
@@ -1529,14 +1597,16 @@ async def api_my_campaigns(request):
     uid = request["tg_user"]["id"]
     async with core.db_pool.acquire() as c:
         rows = await c.fetch("""SELECT campaign_id,title,channel_link,target_members,verified_joins,
-          reward_per_join,total_budget,spent,status,budget_reserved,created_at,updated_at
+          reward_per_join,total_budget,gross_budget,commission_amount,commission_rate,spent,status,budget_reserved,created_at,updated_at
           FROM campaigns WHERE advertiser_id=$1 ORDER BY campaign_id DESC LIMIT 100""", uid)
     items=[]
     for r in rows:
         remaining = max(Decimal("0"), r["total_budget"] - r["spent"])
         items.append({"id":r["campaign_id"],"title":r["title"],"link":r["channel_link"],
           "target":r["target_members"],"joined":r["verified_joins"],
-          "reward":str(r["reward_per_join"]),"budget":str(r["total_budget"]),
+          "reward":str(r["reward_per_join"]),"reward_points":int((r["reward_per_join"]*core.POINTS_PER_USDT).to_integral_value(rounding=core.ROUND_DOWN)),
+          "budget":str(r["total_budget"]),"gross_budget":str(r["gross_budget"] or r["total_budget"]),
+          "commission":str(r["commission_amount"] or 0),"commission_percent":str(r["commission_rate"] or 0),
           "spent":str(r["spent"]),"remaining":str(remaining),"status":r["status"],
           "budget_reserved":bool(r["budget_reserved"]),
           "created_at":r["created_at"].isoformat() if r["created_at"] else ""})
@@ -1548,7 +1618,7 @@ async def api_cancel_campaign(request):
     async with core.db_pool.acquire() as c:
         async with c.transaction():
             campaign=await c.fetchrow(
-                """SELECT campaign_id,title,advertiser_id,total_budget,spent,status,budget_reserved
+                """SELECT campaign_id,title,advertiser_id,total_budget,gross_budget,spent,status,budget_reserved
                    FROM campaigns WHERE campaign_id=$1 AND advertiser_id=$2 FOR UPDATE""",
                 cid,uid
             )
@@ -1556,7 +1626,10 @@ async def api_cancel_campaign(request):
                 raise web.HTTPNotFound(text="Campaign not found.")
             if campaign["status"] not in ("pending_payment","pending_review","active"):
                 raise web.HTTPConflict(text="Only pending or active campaigns can be cancelled.")
-            remaining=max(Decimal("0"),campaign["total_budget"]-campaign["spent"])
+            if campaign["status"] in ("pending_payment","pending_review"):
+                remaining=Decimal(campaign["gross_budget"] or campaign["total_budget"])
+            else:
+                remaining=max(Decimal("0"),campaign["total_budget"]-campaign["spent"])
             refunded=Decimal("0")
             if campaign["budget_reserved"] and remaining>0:
                 wallet=await c.fetchrow(
@@ -1569,6 +1642,8 @@ async def api_cancel_campaign(request):
                        updated_at=NOW() WHERE user_id=$2""",remaining,uid
                 )
                 refunded=remaining
+                await core.record_campaign_finance(c,cid,uid,"campaign_refund","advertiser_reserved",-remaining,"cancelled")
+                await core.record_campaign_finance(c,cid,uid,"campaign_refund","advertiser_available",remaining,"cancelled")
             await c.execute(
                 """UPDATE campaigns SET status='cancelled',budget_reserved=FALSE,updated_at=NOW()
                    WHERE campaign_id=$1""",cid
@@ -1653,8 +1728,11 @@ async def api_verify_campaign(request):
             await c.execute("UPDATE campaign_joins SET status='approved' WHERE join_id=$1",j["join_id"])
             await c.execute("UPDATE campaigns SET verified_joins=verified_joins+1,spent=spent+$1,updated_at=NOW() WHERE campaign_id=$2",reward,cid)
             await c.execute("UPDATE advertiser_wallets SET reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",reward,campaign["advertiser_id"])
+            await core.record_campaign_finance(c,cid,campaign["advertiser_id"],"reward_paid","advertiser_reserved",-reward,str(j["join_id"]),uid)
+            await core.record_campaign_finance(c,cid,campaign["advertiser_id"],"reward_paid","user_reward_liability",reward,str(j["join_id"]),uid)
             await core.apply_points(c,uid,points,"campaign","campaign_join",str(j["join_id"]),f"campaign_join:{j['join_id']}")
-            await add_notification(c,uid,"reward","Campaign completed",f"Your channel membership was verified. {points:,} points were added.",f"campaign-join:{j['join_id']}")
+            reward_usdt=Decimal(reward)
+            await add_notification(c,uid,"reward","Campaign completed",f"Your channel membership was verified. {points:,} points (" + "$" + f"{reward_usdt:.2f} USDT) were added.",f"campaign-join:{j['join_id']}")
             if campaign["verified_joins"]+1>=campaign["target_members"]:
                 remaining=campaign["total_budget"]-spent
                 await c.execute("UPDATE campaigns SET status='completed',budget_reserved=FALSE,updated_at=NOW() WHERE campaign_id=$1",cid)
@@ -1662,7 +1740,9 @@ async def api_verify_campaign(request):
                     w=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",campaign["advertiser_id"])
                     if not w or w["reserved"]<remaining: raise web.HTTPConflict(text="Campaign refund accounting mismatch")
                     await c.execute("UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",remaining,campaign["advertiser_id"])
-    return json_response({"ok":True,"points_awarded":points,"message":f"Membership verified! +{points} points."})
+                    await core.record_campaign_finance(c,cid,campaign["advertiser_id"],"campaign_refund","advertiser_reserved",-remaining,"completed")
+                    await core.record_campaign_finance(c,cid,campaign["advertiser_id"],"campaign_refund","advertiser_available",remaining,"completed")
+    return json_response({"ok":True,"points_awarded":points,"reward_usdt":str(reward),"message":f"Membership verified! +{points} points (" + "$" + f"{Decimal(reward):.2f} USDT)."})
 
 
 async def api_wallet(request):
@@ -2016,6 +2096,54 @@ async def admin_finance(request):
     })
 
 
+async def api_campaign_pricing(request):
+    rate=Decimal(str(await core.get_setting("campaign_commission_percent","20")))
+    return json_response({"commission_percent":str(rate),"minimum_reward_usdt":"0.01",
+                          "minimum_campaign_budget_usdt":"1","points_per_usdt":int(core.POINTS_PER_USDT)})
+
+
+async def admin_campaign_settings(request):
+    await require_admin(request)
+    async with core.db_pool.acquire() as c:
+        rate=await core.get_setting("campaign_commission_percent","20")
+        totals=await c.fetchrow(
+            """SELECT
+                 COALESCE(-SUM(amount) FILTER (WHERE event_type='campaign_fund' AND account='advertiser_available'),0) AS gross_funded,
+                 COALESCE(SUM(amount) FILTER (WHERE account='platform_commission_revenue'),0) AS commission,
+                 COALESCE(SUM(amount) FILTER (WHERE account='user_reward_liability'),0) AS rewards,
+                 COALESCE(SUM(amount) FILTER (WHERE event_type='campaign_refund' AND account='advertiser_available'),0) AS refunds
+               FROM campaign_finance_ledger"""
+        )
+        rows=await c.fetch(
+            """SELECT l.ledger_id,l.campaign_id,l.campaign_type,l.advertiser_id,l.user_id,l.event_type,l.account,l.amount,l.reference,l.created_at,
+                      COALESCE(c.title,d.title,'Campaign #'||l.campaign_id::text) AS title
+               FROM campaign_finance_ledger l
+               LEFT JOIN campaigns c ON l.campaign_type='channel' AND c.campaign_id=l.campaign_id
+               LEFT JOIN discovery_campaigns d ON l.campaign_type='discovery' AND d.campaign_id=l.campaign_id
+               ORDER BY l.ledger_id DESC LIMIT 100"""
+        )
+    return json_response({
+        "commission_percent":str(rate),
+        "totals":{k:format(Decimal(totals[k] or 0),".8f") for k in ("gross_funded","commission","rewards","refunds")},
+        "entries":[{k:(format(Decimal(v),".8f") if isinstance(v,Decimal) else v.isoformat() if hasattr(v,"isoformat") else v)
+                    for k,v in dict(r).items()} for r in rows],
+    })
+
+
+async def admin_campaign_settings_save(request):
+    await require_admin(request)
+    data=await body_json(request)
+    try:
+        rate=Decimal(str(data.get("commission_percent")))
+    except Exception:
+        raise web.HTTPBadRequest(text="Enter a valid commission percentage.")
+    if not rate.is_finite() or rate<0 or rate>50 or rate.as_tuple().exponent < -4:
+        raise web.HTTPBadRequest(text="Commission must be between 0 and 50%, with at most 4 decimals.")
+    await core.set_setting("campaign_commission_percent",str(rate))
+    return json_response({"ok":True,"commission_percent":str(rate),
+                          "message":f"Campaign commission set to {rate}% for new campaigns. Existing campaigns are unchanged."})
+
+
 async def admin_summary(request):
     await require_admin(request)
     async with core.db_pool.acquire() as c:
@@ -2150,18 +2278,32 @@ async def admin_action(request):
                 await add_notification(c, r["user_id"], "withdrawal", "Withdrawal paid", "Your withdrawal has been marked as paid. Check your wallet for the transfer.", f"user-withdrawal:{item_id}:paid")
             elif action in ("approve-campaign","reject-campaign"):
                 if action=="approve-campaign":
-                    r=await c.fetchrow("UPDATE campaigns SET status='active',updated_at=NOW() WHERE campaign_id=$1 AND status='pending_payment' AND is_test=FALSE RETURNING campaign_id,advertiser_id",item_id)
+                    r=await c.fetchrow(
+                        """SELECT campaign_id,advertiser_id,title,total_budget,commission_amount,budget_reserved
+                           FROM campaigns WHERE campaign_id=$1 AND status='pending_payment' AND is_test=FALSE FOR UPDATE""",item_id)
                     if not r: raise web.HTTPNotFound(text="Pending campaign not found")
+                    fee=Decimal(r["commission_amount"] or 0)
+                    if r["budget_reserved"] and fee>0:
+                        wallet=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",r["advertiser_id"])
+                        if not wallet or wallet["reserved"] < r["total_budget"] + fee:
+                            raise web.HTTPConflict(text="Reserved balance does not cover commission and reward pool.")
+                        await c.execute("UPDATE advertiser_wallets SET reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",fee,r["advertiser_id"])
+                        await core.record_campaign_finance(c,item_id,r["advertiser_id"],"commission_recognized","advertiser_reserved",-fee,"approved")
+                        await core.record_campaign_finance(c,item_id,r["advertiser_id"],"commission_recognized","platform_commission_revenue",fee,"approved")
+                    await c.execute("UPDATE campaigns SET status='active',updated_at=NOW() WHERE campaign_id=$1",item_id)
                     await add_notification(c, r["advertiser_id"], "campaign", "Campaign approved", "Your campaign is approved and is now active.", f"campaign:{item_id}:approved")
                 else:
-                    r=await c.fetchrow("SELECT advertiser_id,total_budget,budget_reserved FROM campaigns WHERE campaign_id=$1 AND status IN ('pending_payment','pending_review') FOR UPDATE",item_id)
+                    r=await c.fetchrow("SELECT advertiser_id,total_budget,gross_budget,budget_reserved FROM campaigns WHERE campaign_id=$1 AND status IN ('pending_payment','pending_review') FOR UPDATE",item_id)
                     if not r: raise web.HTTPNotFound(text="Pending campaign not found")
+                    refund=Decimal(r["gross_budget"] or r["total_budget"])
                     await c.execute("UPDATE campaigns SET status='rejected',budget_reserved=FALSE,updated_at=NOW() WHERE campaign_id=$1",item_id)
-                    await add_notification(c, r["advertiser_id"], "campaign", "Campaign rejected", "Your campaign was rejected. Any reserved campaign budget has been returned to your available balance.", f"campaign:{item_id}:rejected")
+                    await add_notification(c, r["advertiser_id"], "campaign", "Campaign rejected", "Your campaign was rejected. The full reserved amount, including pending commission, was returned.", f"campaign:{item_id}:rejected")
                     if r["budget_reserved"]:
                         w=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",r["advertiser_id"])
-                        if not w or w["reserved"]<r["total_budget"]: raise web.HTTPConflict(text="Reserved balance mismatch")
-                        await c.execute("UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",r["total_budget"],r["advertiser_id"])
+                        if not w or w["reserved"]<refund: raise web.HTTPConflict(text="Reserved balance mismatch")
+                        await c.execute("UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",refund,r["advertiser_id"])
+                        await core.record_campaign_finance(c,item_id,r["advertiser_id"],"campaign_refund","advertiser_reserved",-refund,"rejected")
+                        await core.record_campaign_finance(c,item_id,r["advertiser_id"],"campaign_refund","advertiser_available",refund,"rejected")
             else: raise web.HTTPNotFound(text="Unknown action")
     return json_response({"ok":True,"message":"Action completed."})
 
@@ -2362,6 +2504,8 @@ async def create_web_app():
     app.router.add_get("/api/admin/vip-stars-orders", admin_vip_stars_orders)
     app.router.add_post("/api/admin/vip-stars-refund", admin_vip_stars_refund)
     app.router.add_get("/api/admin/vip-overview", admin_vip_overview)
+    app.router.add_get("/api/admin/vip-test-access", admin_vip_test_access_get)
+    app.router.add_post("/api/admin/vip-test-access", admin_vip_test_access_set)
     app.router.add_get("/api/admin/vip-plans", admin_vip_plans)
     app.router.add_post("/api/admin/vip-plans", admin_vip_plan_save)
     app.router.add_post("/api/admin/vip-membership", admin_vip_membership_action)
@@ -2379,6 +2523,7 @@ async def create_web_app():
     app.router.add_post("/api/admin/leaderboard/rewards/distribute", admin_distribute_leaderboard_reward)
     app.router.add_post("/api/tasks/submit", api_submit_task)
     app.router.add_get("/api/campaigns", api_campaigns)
+    app.router.add_get("/api/campaigns/pricing", api_campaign_pricing)
     app.router.add_get("/api/my-campaigns", api_my_campaigns)
     app.router.add_post("/api/campaigns/create", api_create_campaign)
     app.router.add_post("/api/campaigns/{cid}/cancel", api_cancel_campaign)
@@ -2397,6 +2542,8 @@ async def create_web_app():
     app.router.add_get("/api/admin/referrals/review-queue", admin_referral_review_queue)
     app.router.add_post("/api/admin/referrals/review", admin_referral_review)
     app.router.add_get("/api/admin/finance", admin_finance)
+    app.router.add_get("/api/admin/campaign-settings", admin_campaign_settings)
+    app.router.add_post("/api/admin/campaign-settings", admin_campaign_settings_save)
     app.router.add_get("/api/admin/ad-revenue", admin_ad_revenue_list)
     app.router.add_post("/api/admin/ad-revenue", admin_ad_revenue_save)
     advanced_ads.register_routes(app, core, require_admin)
@@ -2482,6 +2629,12 @@ async def main():
             started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             expires_at TIMESTAMPTZ NOT NULL,
             granted_by BIGINT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )""")
+        await c.execute("""CREATE TABLE IF NOT EXISTS vip_test_access(
+            user_id BIGINT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+            expires_at TIMESTAMPTZ NOT NULL,
+            granted_by BIGINT NOT NULL,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )""")
         await c.execute("""CREATE TABLE IF NOT EXISTS user_vip_visual_settings(

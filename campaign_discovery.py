@@ -64,6 +64,13 @@ async def setup_database(core):
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+        ALTER TABLE discovery_campaigns ADD COLUMN IF NOT EXISTS gross_budget NUMERIC(20,8) NOT NULL DEFAULT 0;
+        ALTER TABLE discovery_campaigns ADD COLUMN IF NOT EXISTS commission_amount NUMERIC(20,8) NOT NULL DEFAULT 0;
+        ALTER TABLE discovery_campaigns ADD COLUMN IF NOT EXISTS commission_rate NUMERIC(9,6) NOT NULL DEFAULT 0;
+        ALTER TABLE discovery_campaigns ADD COLUMN IF NOT EXISTS budget_reserved BOOLEAN NOT NULL DEFAULT TRUE;
+        UPDATE discovery_campaigns SET gross_budget=total_budget
+          WHERE gross_budget=0 AND total_budget>0;
+        UPDATE discovery_campaigns SET budget_reserved=FALSE WHERE status IN ('completed','rejected');
         CREATE INDEX IF NOT EXISTS discovery_campaigns_feed
           ON discovery_campaigns(status, created_at DESC);
         CREATE TABLE IF NOT EXISTS discovery_campaign_submissions(
@@ -175,34 +182,40 @@ async def create_campaign(request, core):
         raise web.HTTPBadRequest(text="Enter a valid target and reward.")
     if isinstance(raw_target, bool) or str(raw_target).strip() not in (str(target), f"{target}.0"):
         raise web.HTTPBadRequest(text="Target must be a whole number.")
-    if target < 1 or target > 100000 or not reward.is_finite() or reward < Decimal("0.001") or reward.as_tuple().exponent < -8:
-        raise web.HTTPBadRequest(text="Reward must be at least 0.001 USDT and target must be within the allowed range.")
+    if target < 1 or target > 100000 or not reward.is_finite() or reward < Decimal("0.01") or reward.as_tuple().exponent < -8:
+        raise web.HTTPBadRequest(text="Reward must be at least 0.01 USDT (10 points) and target must be within the allowed range.")
     reward = reward.quantize(Decimal("0.00000001"))
-    budget = (reward * target).quantize(Decimal("0.00000001"))
-    if budget < Decimal("1") or budget > Decimal("999999999999.99999999"):
-        raise web.HTTPBadRequest(text="Minimum campaign budget is 1 USDT; maximum budget exceeded.")
+    commission_rate = Decimal(str(await core.get_setting("campaign_commission_percent", "20")))
+    gross_budget, reward_pool, commission = core.campaign_budget_breakdown(reward, target, commission_rate)
+    if gross_budget < Decimal("1") or gross_budget > Decimal("999999999999.99999999"):
+        raise web.HTTPBadRequest(text="Minimum total campaign budget is 1 USDT; maximum budget exceeded.")
     await core.ensure_wallet(uid)
     async with core.db_pool.acquire() as c:
         async with c.transaction():
             wallet = await c.fetchrow("SELECT available FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE", uid)
             available = wallet["available"] if wallet else Decimal("0")
-            if not wallet or available < budget:
-                raise web.HTTPBadRequest(text=f"Insufficient advertiser balance. Required: {budget:.4f} USDT.")
+            if not wallet or available < gross_budget:
+                raise web.HTTPBadRequest(text=f"Insufficient advertiser balance. Required: {gross_budget:.8f} USDT.")
             await c.execute("""UPDATE advertiser_wallets SET available=available-$1,
-                reserved=reserved+$1,updated_at=NOW() WHERE user_id=$2""", budget, uid)
+                reserved=reserved+$1,updated_at=NOW() WHERE user_id=$2""", gross_budget, uid)
             cid = await c.fetchval("""INSERT INTO discovery_campaigns
                 (advertiser_id,title,description,platform,category,task_type,target_url,image_url,
-                 target_count,reward_usdt,total_budget,status)
-                VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'pending')
+                 target_count,reward_usdt,total_budget,gross_budget,commission_amount,commission_rate,status,budget_reserved)
+                VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'pending',TRUE)
                 RETURNING campaign_id""",
-                uid,title,description,platform,category,task_type,target_url,image_url,target,reward,budget)
+                uid,title,description,platform,category,task_type,target_url,image_url,target,reward,reward_pool,gross_budget,commission,commission_rate)
+            await core.record_campaign_finance(c,cid,uid,"campaign_fund","advertiser_available",-gross_budget,"created",campaign_type="discovery")
+            await core.record_campaign_finance(c,cid,uid,"campaign_fund","advertiser_reserved",gross_budget,"created",campaign_type="discovery")
     for admin_id in core.ADMIN_IDS:
         try:
             await core.bot.send_message(admin_id,
-                f"New Discovery Campaign #{cid}\n{title}\nAdvertiser: {uid}\n{platform} · {task_type}\nBudget: {budget} USDT")
+                f"New Discovery Campaign #{cid}\n{title}\nAdvertiser: {uid}\n{platform} · {task_type}\nTotal: {gross_budget} USDT · Commission: {commission} · Reward pool: {reward_pool}")
         except Exception:
             pass
-    return _json({"ok":True,"id":cid,"budget":str(budget),"message":"Campaign submitted for review. Budget reserved."})
+    return _json({"ok":True,"id":cid,"budget":str(reward_pool),"gross_budget":str(gross_budget),
+                   "commission":str(commission),"commission_percent":str(commission_rate),
+                   "reward_pool":str(reward_pool),
+                   "message":f"Campaign submitted. Total {gross_budget:.8f} USDT (commission {commission_rate}%: {commission:.8f}; user reward pool {reward_pool:.8f}) reserved for review."})
 
 
 async def list_campaigns(request, core):
@@ -285,7 +298,9 @@ async def submit_campaign(request, core):
                 await _approve_locked(c,core,locked,sid,uid)
     if initial_status=="approved":
         points=int((camp["reward_usdt"]*core.POINTS_PER_USDT).to_integral_value(rounding=ROUND_DOWN))
-        return _json({"ok":True,"status":"approved","points_awarded":points,"message":f"Verified! +{points:,} points."})
+        reward_usdt=Decimal(camp["reward_usdt"])
+        return _json({"ok":True,"status":"approved","points_awarded":points,"reward_usdt":str(reward_usdt),
+                      "message":f"Verified! +{points:,} points (" + "$" + f"{reward_usdt:.2f} USDT)."})
     return _json({"ok":True,"status":"pending","message":"Proof submitted. Reward will be added after review."})
 
 
@@ -300,12 +315,16 @@ async def _approve_locked(c,core,campaign,submission_id,user_id):
     await c.execute("""UPDATE discovery_campaigns SET completed_count=completed_count+1,
         spent_usdt=spent_usdt+$1,updated_at=NOW() WHERE campaign_id=$2""",reward,campaign["campaign_id"])
     await c.execute("UPDATE advertiser_wallets SET reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",reward,campaign["advertiser_id"])
+    await core.record_campaign_finance(c,campaign["campaign_id"],campaign["advertiser_id"],"reward_paid","advertiser_reserved",-reward,str(submission_id),user_id,campaign_type="discovery")
+    await core.record_campaign_finance(c,campaign["campaign_id"],campaign["advertiser_id"],"reward_paid","user_reward_liability",reward,str(submission_id),user_id,campaign_type="discovery")
     await core.apply_points(c,user_id,points,"campaign","discovery_campaign",str(submission_id),f"discovery_campaign:{submission_id}")
     if campaign["completed_count"]+1>=campaign["target_count"]:
         remaining=campaign["total_budget"]-(campaign["spent_usdt"]+reward)
-        await c.execute("UPDATE discovery_campaigns SET status='completed' WHERE campaign_id=$1",campaign["campaign_id"])
+        await c.execute("UPDATE discovery_campaigns SET status='completed',budget_reserved=FALSE WHERE campaign_id=$1",campaign["campaign_id"])
         if remaining>0:
             await c.execute("UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",remaining,campaign["advertiser_id"])
+            await core.record_campaign_finance(c,campaign["campaign_id"],campaign["advertiser_id"],"campaign_refund","advertiser_reserved",-remaining,"completed",campaign_type="discovery")
+            await core.record_campaign_finance(c,campaign["campaign_id"],campaign["advertiser_id"],"campaign_refund","advertiser_available",remaining,"completed",campaign_type="discovery")
 
 
 async def admin_queue(request, core, require_admin):
@@ -347,26 +366,69 @@ async def my_campaigns(request, core):
     uid=request["tg_user"]["id"]
     async with core.db_pool.acquire() as c:
         rows=await c.fetch("""SELECT campaign_id,title,platform,task_type,target_count,completed_count,
-            reward_usdt,total_budget,spent_usdt,status,created_at
+            reward_usdt,total_budget,gross_budget,commission_amount,commission_rate,spent_usdt,status,created_at
             FROM discovery_campaigns WHERE advertiser_id=$1 ORDER BY campaign_id DESC LIMIT 100""",uid)
     return _json({"campaigns":[{"id":r["campaign_id"],"title":r["title"],"platform":r["platform"],
         "task_type":r["task_type"],"target":r["target_count"],"completed":r["completed_count"],
         "reward_usdt":str(r["reward_usdt"]),"budget":str(r["total_budget"]),
+        "gross_budget":str(r["gross_budget"] or r["total_budget"]),"commission":str(r["commission_amount"] or 0),
+        "commission_percent":str(r["commission_rate"] or 0),
         "spent":str(r["spent_usdt"]),"remaining":str(max(Decimal("0"),r["total_budget"]-r["spent_usdt"])),
         "status":r["status"],"created_at":r["created_at"].isoformat()} for r in rows]})
+
+
+async def cancel_campaign(request, core):
+    uid=request["tg_user"]["id"]
+    try:
+        cid=int(request.match_info["cid"])
+    except Exception:
+        raise web.HTTPBadRequest(text="Invalid campaign.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            campaign=await c.fetchrow(
+                "SELECT * FROM discovery_campaigns WHERE campaign_id=$1 AND advertiser_id=$2 FOR UPDATE",
+                cid,uid,
+            )
+            if not campaign:
+                raise web.HTTPNotFound(text="Campaign not found.")
+            if campaign["status"] not in ("pending","active"):
+                raise web.HTTPConflict(text="Only pending or active campaigns can be cancelled.")
+            refund=Decimal("0")
+            if campaign["budget_reserved"]:
+                if campaign["status"]=="pending":
+                    refund=Decimal(campaign["gross_budget"] or campaign["total_budget"])
+                else:
+                    refund=max(Decimal("0"),campaign["total_budget"]-campaign["spent_usdt"])
+                if refund>0:
+                    wallet=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",uid)
+                    if not wallet or wallet["reserved"]<refund:
+                        raise web.HTTPConflict(text="Reserved campaign balance mismatch; cancellation was not applied.")
+                    await c.execute(
+                        "UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",
+                        refund,uid,
+                    )
+                    await core.record_campaign_finance(c,cid,uid,"campaign_refund","advertiser_reserved",-refund,"cancelled",campaign_type="discovery")
+                    await core.record_campaign_finance(c,cid,uid,"campaign_refund","advertiser_available",refund,"cancelled",campaign_type="discovery")
+            await c.execute(
+                "UPDATE discovery_campaigns SET status='cancelled',budget_reserved=FALSE,updated_at=NOW() WHERE campaign_id=$1",
+                cid,
+            )
+    return _json({"ok":True,"refunded_usdt":str(refund),
+                  "message":f"Campaign cancelled. {refund:.8f} USDT unused budget returned. Earned user rewards and approved commission remain unchanged."})
 
 
 async def admin_campaign_queue(request, core, require_admin):
     await require_admin(request)
     async with core.db_pool.acquire() as c:
         rows=await c.fetch("""SELECT campaign_id,advertiser_id,title,description,platform,category,
-            task_type,target_url,image_url,target_count,reward_usdt,total_budget,created_at
+            task_type,target_url,image_url,target_count,reward_usdt,total_budget,gross_budget,commission_amount,commission_rate,created_at
             FROM discovery_campaigns WHERE status='pending' ORDER BY created_at ASC LIMIT 100""")
     return _json({"items":[{"id":r["campaign_id"],"advertiser_id":r["advertiser_id"],
         "title":r["title"],"description":r["description"],"platform":r["platform"],
         "category":r["category"],"task_type":r["task_type"],"target_url":r["target_url"],
         "image_url":r["image_url"],"target":r["target_count"],"reward_usdt":str(r["reward_usdt"]),
-        "budget":str(r["total_budget"])} for r in rows]})
+        "budget":str(r["total_budget"]),"gross_budget":str(r["gross_budget"] or r["total_budget"]),
+        "commission":str(r["commission_amount"] or 0),"commission_percent":str(r["commission_rate"] or 0)} for r in rows]})
 
 
 async def admin_campaign_review(request, core, require_admin):
@@ -381,16 +443,26 @@ async def admin_campaign_review(request, core, require_admin):
             row=await c.fetchrow("SELECT * FROM discovery_campaigns WHERE campaign_id=$1 FOR UPDATE",cid)
             if not row or row["status"]!="pending": raise web.HTTPConflict(text="Campaign already reviewed.")
             if action=="approve":
+                fee=Decimal(row["commission_amount"] or 0)
+                if row["budget_reserved"] and fee>0:
+                    wallet=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",row["advertiser_id"])
+                    if not wallet or wallet["reserved"] < row["total_budget"] + fee:
+                        raise web.HTTPConflict(text="Reserved balance does not cover campaign commission and reward pool.")
+                    await c.execute("UPDATE advertiser_wallets SET reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",fee,row["advertiser_id"])
+                    await core.record_campaign_finance(c,cid,row["advertiser_id"],"commission_recognized","advertiser_reserved",-fee,"approved",campaign_type="discovery")
+                    await core.record_campaign_finance(c,cid,row["advertiser_id"],"commission_recognized","platform_commission_revenue",fee,"approved",campaign_type="discovery")
                 await c.execute("UPDATE discovery_campaigns SET status='active',updated_at=NOW() WHERE campaign_id=$1",cid)
             else:
-                await c.execute("UPDATE discovery_campaigns SET status='rejected',updated_at=NOW() WHERE campaign_id=$1",cid)
-                remaining=row["total_budget"]-row["spent_usdt"]
-                if remaining>0:
+                refund=Decimal(row["gross_budget"] or row["total_budget"])
+                await c.execute("UPDATE discovery_campaigns SET status='rejected',budget_reserved=FALSE,updated_at=NOW() WHERE campaign_id=$1",cid)
+                if row["budget_reserved"] and refund>0:
                     changed=await c.execute("""UPDATE advertiser_wallets SET available=available+$1,
                         reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2 AND reserved >= $1""",
-                        remaining,row["advertiser_id"])
+                        refund,row["advertiser_id"])
                     if changed!="UPDATE 1":
                         raise web.HTTPConflict(text="Reserved budget mismatch; campaign rejection was not applied.")
+                    await core.record_campaign_finance(c,cid,row["advertiser_id"],"campaign_refund","advertiser_reserved",-refund,"rejected",campaign_type="discovery")
+                    await core.record_campaign_finance(c,cid,row["advertiser_id"],"campaign_refund","advertiser_available",refund,"rejected",campaign_type="discovery")
     return _json({"ok":True,"message":"Campaign published." if action=="approve" else "Campaign rejected and reserved budget released."})
 
 
@@ -399,6 +471,7 @@ def register_routes(app,core,require_admin):
     app.router.add_post("/api/discovery/campaigns",lambda r:create_campaign(r,core))
     app.router.add_get("/api/discovery/campaigns",lambda r:list_campaigns(r,core))
     app.router.add_get("/api/discovery/my-campaigns",lambda r:my_campaigns(r,core))
+    app.router.add_post("/api/discovery/campaigns/{cid}/cancel",lambda r:cancel_campaign(r,core))
     app.router.add_post("/api/discovery/campaigns/{cid}/submit",lambda r:submit_campaign(r,core))
     app.router.add_get("/api/admin/discovery/campaigns",lambda r:admin_campaign_queue(r,core,require_admin))
     app.router.add_post("/api/admin/discovery/campaign-review",lambda r:admin_campaign_review(r,core,require_admin))
