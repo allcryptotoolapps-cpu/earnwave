@@ -900,6 +900,14 @@ details.fold summary{min-height:49px;font-size:14px}
         <p>Unlock permanent profile themes with Telegram Stars. These purchases are separate from VIP Membership.</p>
         <div id="profileThemeStore"><p class="note">Loading the theme store…</p></div>
       </div>
+      <div class="panel" id="starsAffiliateInfo">
+        <span class="eyebrow">Telegram-native rewards</span>
+        <h3>Stars Affiliate Program</h3>
+        <p>Join EarnWave's official Telegram affiliate program to earn Telegram Stars when people you refer make eligible Stars purchases inside the Mini App. Telegram tracks affiliate links and credits commissions directly to your Stars balance.</p>
+        <p class="note">This is separate from EarnWave's regular Points/USDT referral rewards. Ads, points activity, and USDT payments do not generate Stars affiliate commission.</p>
+        <button class="btn secondary" type="button" onclick="openStarsAffiliate()">Open EarnWave on Telegram</button>
+        <p class="note">Bot owner setup: open the bot profile in Telegram, choose Edit, then Affiliate Program to manage commission rate and duration. Telegram controls link creation and commission accounting.</p>
+      </div>
       <div class="panel hidden" id="profileThemeAdmin">
         <h3>Admin · Profile theme products</h3><div id="profileThemeAdminList"><p class="note">Loading…</p></div>
         <div class="divider"></div><h3>Recent Telegram Stars orders</h3><div id="profileStarsOrders"><p class="note">Loading…</p></div>
@@ -1763,6 +1771,11 @@ async function runCampaignPrimaryAction(){
     if (d.link) { if (tg && tg.openLink) tg.openLink(d.link); else window.open(d.link, "_blank"); }
     toast(d.message || "Join the channel, then come back to verify.");
   } catch (e) { toast(e.message, true); }
+}
+
+function openStarsAffiliate(){
+  if(tg&&typeof tg.openTelegramLink==="function")tg.openTelegramLink("https://t.me/EarnWaveOfficialBot");
+  else toast("Open @EarnWaveOfficialBot in Telegram to view its Affiliate Program.",true);
 }
 
 async function loadProfileThemes(){
