@@ -1,6 +1,7 @@
 """Official EarnWave-owned social/community tasks with fixed, server-side rewards."""
 from aiohttp import web
 import re
+from urllib.parse import urlparse
 
 
 def out(data, status=200):
@@ -196,8 +197,9 @@ async def admin_create(request):
             raise web.HTTPBadRequest(text="Telegram channel/group tasks need a Telegram chat username or ID.")
         if not re.fullmatch(r"(?:@[A-Za-z0-9_]{5,}|-?\d{5,})", chat_id):
             raise web.HTTPBadRequest(text="Use a public @channel username or numeric Telegram chat ID.")
-        if "t.me/" not in url.lower():
-            raise web.HTTPBadRequest(text="Telegram task links must point to t.me.")
+        parsed=urlparse(url)
+        if parsed.scheme!="https" or parsed.netloc.lower() not in ("t.me","www.t.me") or not parsed.path.startswith("/"):
+            raise web.HTTPBadRequest(text="Telegram task links must use https://t.me/...")
     elif platform == "telegram":
         raise web.HTTPBadRequest(text="Use Telegram channel/group verification for Telegram tasks.")
     async with core.db_pool.acquire() as c:
