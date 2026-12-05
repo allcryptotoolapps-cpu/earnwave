@@ -113,8 +113,9 @@ async def auth_middleware(request, handler):
         request["tg_user"] = user
         if user["id"] not in core.ADMIN_IDS:
             existing = await core.get_user(user["id"])
-            if not existing:
-                await core.register_user(user["id"], core.referral_id_from_start_param(user.get("start_param")))
+            referral_id = core.referral_id_from_start_param(user.get("start_param"))
+            if not existing or referral_id:
+                await core.register_user(user["id"], referral_id)
                 existing = await core.get_user(user["id"])
             if existing and existing["is_banned"]:
                 return json_response({"error": "Your account is banned."}, 403)
