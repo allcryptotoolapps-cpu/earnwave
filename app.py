@@ -307,6 +307,40 @@ async def api_me(request):
 
 
 
+VIP_ENTITLEMENT_COLUMNS = {
+    "vip_badge": "vip_badge_enabled",
+    "priority_support": "priority_support_enabled",
+    "early_access": "early_access_enabled",
+}
+
+
+async def get_active_vip_membership(conn, user_id):
+    """Return the user's current active VIP tier and server-side entitlements."""
+    return await conn.fetchrow(
+        """SELECT m.membership_id,m.plan_code,m.started_at,m.expires_at,
+                  p.name,p.badge_label,p.accent,p.vip_badge_enabled,
+                  p.priority_support_enabled,p.early_access_enabled,p.benefits
+           FROM vip_memberships m JOIN vip_plans p ON p.code=m.plan_code
+           WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
+           ORDER BY m.expires_at DESC LIMIT 1""",
+        user_id,
+    )
+
+
+async def user_has_vip_entitlement(conn, user_id, entitlement):
+    """Safe reusable entitlement check for future VIP-gated API features."""
+    column = VIP_ENTITLEMENT_COLUMNS.get(str(entitlement))
+    if not column:
+        raise ValueError("Unknown VIP entitlement.")
+    return bool(await conn.fetchval(
+        f"""SELECT p.{column} FROM vip_memberships m
+            JOIN vip_plans p ON p.code=m.plan_code
+            WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
+            ORDER BY m.expires_at DESC LIMIT 1""",
+        user_id,
+    ))
+
+
 async def activate_vip_membership(conn, user_id, plan_code, duration_days, granted_by=None):
     """Activate a tier; buying the same active tier extends its remaining time."""
     current = await conn.fetchrow(
@@ -335,14 +369,7 @@ async def api_membership(request):
             """UPDATE vip_memberships SET status='expired'
                WHERE user_id=$1 AND status='active' AND expires_at <= NOW()""", uid
         )
-        current = await c.fetchrow(
-            """SELECT m.membership_id,m.status,m.started_at,m.expires_at,
-                      p.code,p.name,p.badge_label,p.accent,p.benefits,
-                      p.vip_badge_enabled,p.priority_support_enabled,p.early_access_enabled
-               FROM vip_memberships m JOIN vip_plans p ON p.code=m.plan_code
-               WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
-               ORDER BY m.expires_at DESC LIMIT 1""", uid
-        )
+        current = await get_active_vip_membership(c, uid)
         plans = await c.fetch(
             """SELECT code,name,badge_label,accent,duration_days,price_usdt,
                       price_points,allow_usdt,allow_points,vip_badge_enabled,priority_support_enabled,
@@ -502,6 +529,40 @@ async def admin_vip_payment_action(request):
     return json_response({"ok":True,"message":"Blockchain verified. VIP membership activated."})
 
 
+async def admin_vip_overview(request):
+    await require_admin(request)
+    async with core.db_pool.acquire() as c:
+        totals=await c.fetchrow(
+            """SELECT
+                 COUNT(*) FILTER (WHERE status='active' AND expires_at>NOW()) AS active_members,
+                 COUNT(*) FILTER (WHERE status='active' AND expires_at>NOW()
+                                  AND expires_at<=NOW()+INTERVAL '7 days') AS expiring_7d,
+                 COUNT(*) FILTER (WHERE status='expired') AS expired_records,
+                 COUNT(*) FILTER (WHERE status='revoked') AS revoked_records
+               FROM vip_memberships""")
+        tiers=await c.fetch(
+            """SELECT p.code,p.name,
+                      COUNT(m.membership_id) FILTER (WHERE m.status='active' AND m.expires_at>NOW()) AS active_count
+               FROM vip_plans p LEFT JOIN vip_memberships m ON m.plan_code=p.code
+               GROUP BY p.plan_id,p.code,p.name,p.sort_order
+               ORDER BY p.sort_order,p.plan_id""")
+        revenue=await c.fetchrow(
+            """SELECT
+                 COALESCE(SUM(amount_usdt) FILTER (WHERE payment_method='usdt' AND status='approved'),0) AS usdt_30d,
+                 COALESCE(SUM(amount_points) FILTER (WHERE payment_method='points' AND status='paid'),0) AS points_30d,
+                 COUNT(*) FILTER (WHERE payment_method='usdt' AND status='pending') AS pending_usdt
+               FROM vip_purchase_orders WHERE created_at>=NOW()-INTERVAL '30 days'""")
+    return json_response({
+        "active_members":int(totals["active_members"] or 0),
+        "expiring_7d":int(totals["expiring_7d"] or 0),
+        "expired_records":int(totals["expired_records"] or 0),
+        "revoked_records":int(totals["revoked_records"] or 0),
+        "tiers":[{"code":x["code"],"name":x["name"],"active_count":int(x["active_count"] or 0)} for x in tiers],
+        "revenue_30d":{"usdt":str(revenue["usdt_30d"]),"points":int(revenue["points_30d"] or 0),
+                       "pending_usdt":int(revenue["pending_usdt"] or 0)}
+    })
+
+
 async def admin_vip_plans(request):
     await require_admin(request)
     async with core.db_pool.acquire() as c:
@@ -615,12 +676,9 @@ async def api_vip_support_create(request):
     if len(subject)<4 or len(message)<10:
         raise web.HTTPBadRequest(text="Enter a subject (4+ characters) and message (10+ characters).")
     async with core.db_pool.acquire() as c:
-        membership=await c.fetchrow(
-            """SELECT m.membership_id,p.name FROM vip_memberships m
-               JOIN vip_plans p ON p.code=m.plan_code
-               WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
-                 AND p.priority_support_enabled=TRUE
-               ORDER BY m.expires_at DESC LIMIT 1""",uid)
+        membership=await get_active_vip_membership(c, uid)
+        if membership and not membership["priority_support_enabled"]:
+            membership=None
         if not membership:
             raise web.HTTPForbidden(text="Priority Support is available only with an eligible active VIP plan.")
         open_count=await c.fetchval(
@@ -1341,6 +1399,7 @@ async def create_web_app():
     app.router.add_post("/api/admin/vip-support-action", admin_vip_support_action)
     app.router.add_get("/api/admin/vip-payments", admin_vip_payments)
     app.router.add_post("/api/admin/vip-payment-action", admin_vip_payment_action)
+    app.router.add_get("/api/admin/vip-overview", admin_vip_overview)
     app.router.add_get("/api/admin/vip-plans", admin_vip_plans)
     app.router.add_post("/api/admin/vip-plans", admin_vip_plan_save)
     app.router.add_post("/api/admin/vip-membership", admin_vip_membership_action)
