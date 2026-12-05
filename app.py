@@ -307,6 +307,27 @@ async def api_me(request):
 
 
 
+async def activate_vip_membership(conn, user_id, plan_code, duration_days, granted_by=None):
+    """Activate a tier; buying the same active tier extends its remaining time."""
+    current = await conn.fetchrow(
+        """SELECT plan_code,expires_at FROM vip_memberships
+           WHERE user_id=$1 AND status='active' AND expires_at>NOW()
+           ORDER BY expires_at DESC LIMIT 1 FOR UPDATE""",
+        user_id,
+    )
+    renewal_base = current["expires_at"] if current and current["plan_code"] == plan_code else None
+    await conn.execute(
+        "UPDATE vip_memberships SET status='superseded' WHERE user_id=$1 AND status='active'",
+        user_id,
+    )
+    return await conn.fetchrow(
+        """INSERT INTO vip_memberships(user_id,plan_code,status,started_at,expires_at,granted_by)
+           VALUES($1,$2,'active',NOW(),GREATEST(NOW(),COALESCE($3,NOW()))+($4::int*INTERVAL '1 day'),$5)
+           RETURNING membership_id,expires_at""",
+        user_id, plan_code, renewal_base, int(duration_days), granted_by,
+    )
+
+
 async def api_membership(request):
     uid = request["tg_user"]["id"]
     async with core.db_pool.acquire() as c:
@@ -381,10 +402,7 @@ async def api_membership_purchase(request):
                 try:
                     await core.apply_points(c,uid,-price,"vip_purchase","vip_order",str(order_id),f"vip_points:{order_id}")
                 except ValueError: raise web.HTTPBadRequest(text="Not enough points for this membership.")
-                await c.execute("UPDATE vip_memberships SET status='superseded' WHERE user_id=$1 AND status='active'",uid)
-                sub=await c.fetchrow("""INSERT INTO vip_memberships(user_id,plan_code,status,started_at,expires_at)
-                    VALUES($1,$2,'active',NOW(),NOW()+($3::int*INTERVAL '1 day')) RETURNING membership_id,expires_at""",
-                    uid,code,int(plan["duration_days"]))
+                sub=await activate_vip_membership(c,uid,code,int(plan["duration_days"]))
                 await c.execute("UPDATE vip_purchase_orders SET membership_id=$1,reviewed_at=NOW() WHERE order_id=$2",sub["membership_id"],order_id)
                 return json_response({"ok":True,"status":"active","order_id":int(order_id),"expires_at":sub["expires_at"],"message":"Membership activated successfully."})
             if not plan["allow_usdt"] or Decimal(plan["price_usdt"])<=0:
@@ -462,10 +480,7 @@ async def admin_vip_payment_action(request):
             if reused: raise web.HTTPConflict(text="This transaction hash has already been used for another EarnWave deposit.")
             current=await c.fetchrow("""SELECT * FROM vip_purchase_orders WHERE order_id=$1 AND status='pending' FOR UPDATE""",order_id)
             if not current: raise web.HTTPConflict(text="VIP payment was already processed.")
-            await c.execute("UPDATE vip_memberships SET status='superseded' WHERE user_id=$1 AND status='active'",current["user_id"])
-            sub=await c.fetchrow("""INSERT INTO vip_memberships(user_id,plan_code,status,started_at,expires_at)
-                VALUES($1,$2,'active',NOW(),NOW()+($3::int*INTERVAL '1 day')) RETURNING membership_id,expires_at""",
-                current["user_id"],current["plan_code"],int(order["duration_days"]))
+            sub=await activate_vip_membership(c,current["user_id"],current["plan_code"],int(order["duration_days"]),request["tg_user"]["id"])
             await c.execute("""UPDATE vip_purchase_orders SET status='approved',membership_id=$1,reviewed_at=NOW(),reviewed_by=$2
                 WHERE order_id=$3""",sub["membership_id"],request["tg_user"]["id"],order_id)
     try: await core.bot.send_message(current["user_id"],f"Your VIP membership is now active until {sub['expires_at']}.")
@@ -552,15 +567,7 @@ async def admin_vip_membership_action(request):
                 if not plan: raise web.HTTPNotFound(text="Active VIP plan not found.")
                 exists=await c.fetchval("SELECT 1 FROM users WHERE user_id=$1",uid)
                 if not exists: raise web.HTTPNotFound(text="EarnWave user not found.")
-                await c.execute(
-                    """UPDATE vip_memberships SET status='superseded'
-                       WHERE user_id=$1 AND status='active'""",uid)
-                sub=await c.fetchrow(
-                    """INSERT INTO vip_memberships(user_id,plan_code,status,started_at,expires_at,granted_by)
-                       VALUES($1,$2,'active',NOW(),NOW()+($3::int * INTERVAL '1 day'),$4)
-                       RETURNING membership_id,expires_at""",
-                    uid,code,int(plan["duration_days"]),request["tg_user"]["id"]
-                )
+                sub=await activate_vip_membership(c,uid,code,int(plan["duration_days"]),request["tg_user"]["id"])
                 result={"ok":True,"membership_id":int(sub["membership_id"]),"expires_at":sub["expires_at"]}
             elif action=="revoke":
                 try: mid=int(data.get("membership_id"))
