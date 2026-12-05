@@ -168,7 +168,8 @@ def register_bot_handlers(bot,dp,get_pool,admin_ids):
                       FROM star_purchase_orders o JOIN profile_theme_products p ON p.code=o.product_code
                       WHERE o.order_id=$1 FOR UPDATE OF o""",order_id)
                     owned=await c.fetchval("SELECT 1 FROM profile_theme_ownership WHERE user_id=$1 AND theme_code=$2",uid,row["product_code"]) if row else None
-                    valid=bool(row and row["status"]=="pending" and row["active"] and not owned
+                    banned=await c.fetchval("SELECT is_banned FROM users WHERE user_id=$1",uid)
+                    valid=bool(row and row["status"]=="pending" and row["active"] and not owned and not banned
                       and int(row["user_id"])==uid and int(row["amount_stars"])==int(query.total_amount))
             if not valid: raise ValueError("Order expired or already fulfilled")
             await query.answer(ok=True)
