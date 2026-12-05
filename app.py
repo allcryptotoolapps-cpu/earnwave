@@ -556,27 +556,36 @@ async def api_history(request):
         a=await c.fetch("SELECT tx_id,tx_type,amount,network,status,created_at FROM advertiser_transactions WHERE user_id=$1 ORDER BY tx_id DESC LIMIT 15",uid)
         ledger = await c.fetch(
         """SELECT ledger_id, delta, reason, created_at FROM points_ledger
-           WHERE user_id=$1 AND reason NOT IN ('withdraw_hold','withdraw_refund')
+           WHERE user_id=$1 AND reason <> 'withdraw_hold'
            ORDER BY ledger_id DESC LIMIT 25""", uid)
+    def signed_points(value):
+        number = int(value)
+        if number == 0:
+            return "No points"
+        return f"{number:+,} points"
     items=[]
-    for r in w: items.append({"id":r["withdrawal_id"],"type":"Points withdrawal","amount":f"{r['amount']} points","network":r["wallet"].split("|",1)[0],"status":r["status"],"txid":r["txid"] or "","created_at":r["created_at"].isoformat()})
-    for r in a: items.append({"id":r["tx_id"],"type":r["tx_type"],"amount":f"{r['amount']:.2f} USDT","network":r["network"] or "","status":r["status"],"txid":"","created_at":r["created_at"].isoformat()})
+    for r in w: items.append({"id":r["withdrawal_id"],"type":"Withdrawal","amount":f"{int(r['amount']):,} points","network":r["wallet"].split("|",1)[0],"status":r["status"],"txid":r["txid"] or "","created_at":r["created_at"].isoformat()})
+    for r in a:
+        kind = str(r["tx_type"] or "")
+        title = "Deposit" if kind == "deposit" else "Withdrawal" if kind == "withdrawal" else kind.replace("_", " ").title()
+        items.append({"id":r["tx_id"],"type":title,"amount":f"{Decimal(r['amount']):,.2f} USDT","network":r["network"] or "","status":r["status"],"txid":"","created_at":r["created_at"].isoformat()})
     labels = {
-        "ad_monetag": "Monetag ad",
-        "ad_adsun": "AdSun ad",
-        "ad_monetag_capped": "Monetag ad",
-        "ad_adsun_capped": "AdSun ad",
+        "ad_monetag": "Watched an ad",
+        "ad_adsun": "Watched an ad",
+        "ad_monetag_capped": "Watched an ad",
+        "ad_adsun_capped": "Watched an ad",
         "task": "Task reward",
         "campaign": "Campaign reward",
-        "referral": "Referral bonus",
-        "admin": "Admin adjustment",
+        "referral": "Friend joined",
+        "admin": "Adjustment",
+        "withdraw_refund": "Refund",
     }
     for r in ledger:
         capped = str(r["reason"]).endswith("_capped")
         items.append({
             "id": r["ledger_id"],
-            "type": labels.get(r["reason"], r["reason"]),
-            "amount": f"{int(r['delta']):+} points",
+            "type": labels.get(r["reason"], "Activity"),
+            "amount": signed_points(r["delta"]),
             "network": "",
             "status": "daily limit" if capped else "posted",
             "txid": "",
@@ -716,7 +725,7 @@ async def admin_finance(request):
     for row in issued_rows:
         issued[row["reason"]] = {"today": int(row["today_points"]), "total": int(row["total_points"])}
     def usdt_points(value):
-        return f"{(Decimal(int(value)) / Decimal(1000)):.3f}"
+        return f"{(Decimal(int(value)) / Decimal(1000)):.2f}"
     def usdt_amount(value):
         return f"{Decimal(value or 0):.2f}"
     return json_response({

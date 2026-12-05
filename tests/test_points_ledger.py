@@ -37,8 +37,23 @@ class LedgerContractTests(unittest.TestCase):
         self.assertIn("AD_DAILY_CAP = 20", main_text)
         self.assertIn("ADSUN_MAX_AGE_SECONDS = 15 * 60", main_text)
         self.assertIn('"/api/admin/finance"', app_text)
+        self.assertLess(app_text.index('"/api/admin/finance"'), app_text.index('"/api/admin/{kind}"'))
+        finance = app_text[app_text.index("async def admin_finance"):app_text.index("async def admin_summary")]
+        self.assertIn("await require_admin(request)", finance)
+        self.assertIn("Watched an ad", app_text)
+        self.assertIn("Friend joined", app_text)
         self.assertIn("CREATE TABLE IF NOT EXISTS points_ledger", restore_text)
         self.assertIn("idempotency_key", restore_text)
+        html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Only admins can see this.", html)
+        self.assertIn("OWED TO USERS", html)
+        lowered = html.lower()
+        self.assertNotIn("point liability", lowered)
+        self.assertNotIn("platform revenue", lowered)
+        self.assertNotIn("advertiser available", lowered)
+        self.assertNotIn("advertiser reserved", lowered)
+        self.assertNotIn("points issued", lowered)
+        self.assertNotIn("pending point withdrawals", lowered)
 
 
 class Query(dict):
@@ -246,3 +261,62 @@ class PointsLedgerBehaviorTests(unittest.TestCase):
         self.assertEqual(referrals, 2)
         self.assertEqual(banned_points, 0)
         self.assertFalse(paid)
+
+    def test_finance_returns_403_for_non_admin_and_stays_off_user_pages(self):
+        uid = int(time.time() * 1000) % 1_000_000_000_000 + 750_000_000_000
+        self.track(uid)
+        token = os.environ["BOT_TOKEN"]
+
+        def init_data(user_id):
+            pairs = {
+                "auth_date": str(int(time.time())),
+                "query_id": "finance",
+                "user": json.dumps({"id": user_id, "first_name": "Ada"}),
+            }
+            check = "\n".join(f"{key}={value}" for key, value in sorted(pairs.items()))
+            secret = hmac.new(b"WebAppData", token.encode(), hashlib.sha256).digest()
+            pairs["hash"] = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
+            return urllib.parse.urlencode(pairs)
+
+        async def run():
+            from aiohttp.test_utils import TestClient, TestServer
+            application = await self.api.create_web_app()
+            client = TestClient(TestServer(application))
+            await client.start_server()
+            try:
+                headers = {"X-Telegram-Init-Data": init_data(uid)}
+                finance = await client.get("/api/admin/finance", headers=headers)
+                finance_text = await finance.text()
+                history = await client.get("/api/history", headers=headers)
+                history_text = await history.text()
+                me = await client.get("/api/me", headers=headers)
+                me_text = await me.text()
+                page = await client.get("/")
+                page_text = await page.text()
+                admin_headers = {"X-Telegram-Init-Data": init_data(next(iter(self.core.ADMIN_IDS)))}
+                allowed = await client.get("/api/admin/finance", headers=admin_headers)
+                allowed_text = await allowed.text()
+                return (
+                    finance.status, finance_text, history.status, history_text,
+                    me.status, me_text, page.status, page_text, allowed.status, allowed_text,
+                )
+            finally:
+                await client.close()
+
+        status, body, history_status, history_body, me_status, me_body, page_status, page, allowed_status, allowed_body = self.run_async(run())
+        self.assertEqual(status, 403)
+        self.assertIn("Admin access required", body)
+        for secret in ("user_liability_usdt", "platform_revenue_usdt", "advertiser_available_usdt", "advertiser_reserved_usdt"):
+            self.assertNotIn(secret, body)
+            self.assertNotIn(secret, history_body)
+            self.assertNotIn(secret, me_body)
+        self.assertEqual(history_status, 200)
+        self.assertEqual(me_status, 200)
+        self.assertEqual(page_status, 200)
+        self.assertIn("Only admins can see this.", page)
+        self.assertNotIn("platform revenue", page.lower())
+        self.assertNotIn("point liability", page.lower())
+        self.assertIn('<div id="financeBody"></div>', page)
+        self.assertEqual(allowed_status, 200)
+        self.assertIn("user_liability_usdt", allowed_body)
+        self.assertIn("platform_revenue_usdt", allowed_body)
