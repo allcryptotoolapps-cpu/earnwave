@@ -120,6 +120,9 @@ async def verify_telegram_task(request):
             await core.apply_points(
                 c, uid, 10, "official_task", "official_task",
                 str(task_id), f"official_task:{task_id}:{uid}")
+            await c.execute("""INSERT INTO user_notifications(user_id,kind,title,message,dedupe_key)
+                VALUES($1,'reward','Official task completed','10 Points were added for completing an official EarnWave task.',$2)
+                ON CONFLICT(dedupe_key) DO NOTHING""",uid,f"official-task:{task_id}:{uid}:approved")
     return out({"ok":True,"already_completed":False,"reward_points":10,"message":"Official task verified. 10 Points added."})
 
 
@@ -145,7 +148,9 @@ async def submit_social_proof(request):
             row = await c.fetchrow("""
               INSERT INTO official_task_completions(task_id,user_id,status,proof)
               VALUES($1,$2,'pending',$3)
-              ON CONFLICT(task_id,user_id) DO NOTHING
+              ON CONFLICT(task_id,user_id) DO UPDATE SET
+                status='pending',proof=EXCLUDED.proof,reviewed_by=NULL,reviewed_at=NULL,created_at=NOW()
+              WHERE official_task_completions.status='rejected'
               RETURNING completion_id
             """, task_id, uid, proof)
             if not row:
@@ -263,6 +268,10 @@ async def admin_review(request):
                 await core.apply_points(
                     c, row["user_id"], 10, "official_task", "official_task",
                     str(row["task_id"]), f"official_task:{row['task_id']}:{row['user_id']}")
+                await c.execute("""INSERT INTO user_notifications(user_id,kind,title,message,dedupe_key)
+                    VALUES($1,'reward','Official task approved','Your official EarnWave task was approved. 10 Points were added.',$2)
+                    ON CONFLICT(dedupe_key) DO NOTHING""",row["user_id"],
+                    f"official-task:{row['task_id']}:{row['user_id']}:approved")
     return out({"ok":True,"message":"Official task "+status+"."})
 
 
