@@ -2585,7 +2585,9 @@ function openStarsAffiliate(){
 async function loadProfileThemes(){
   try{
     const d=await api("/api/profile-themes");
-    const vipThemeAccess=!!d.vip_access;
+    // Keep theme unlocks aligned with the visual-settings API entitlement,
+    // including temporary admin test VIP access.
+    const vipThemeAccess=!!(d.vip_access||(vipVisualSettings&&vipVisualSettings.vip_active));
     const allPremiumThemes=["aurora","crimson","celestial","glacier"];
     ownedProfileThemes=FREE_PROFILE_THEMES.concat(d.owned||[],vipThemeAccess?allPremiumThemes:[]);
     if(vipVisualSettings)applyProfileTheme(vipVisualSettings.profile_theme||"obsidian");
