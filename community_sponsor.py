@@ -139,12 +139,17 @@ async def admin_review(request):
     await request.app["sponsor_require_admin"](request); core=request.app["sponsor_core"]; data=await body(request)
     try: cid=int(data.get("id"))
     except (TypeError,ValueError): raise web.HTTPBadRequest(text="Invalid challenge ID.")
+    action=str(data.get("action","")).lower()
+    if action not in ("reject","cancel"):
+      raise web.HTTPBadRequest(text="Choose reject or cancel.")
     async with core.db_pool.acquire() as c:
       async with c.transaction():
         ch=await c.fetchrow("""SELECT sponsor_id,reserved_budget,status FROM community_sponsor_challenges
           WHERE challenge_id=$1 FOR UPDATE""",cid)
         if not ch or ch["status"] not in ("pending_review","active"):
           raise web.HTTPConflict(text="Challenge not found or already closed.")
+        if (ch["status"]=="pending_review" and action!="reject") or (ch["status"]=="active" and action!="cancel"):
+          raise web.HTTPConflict(text="The action does not match this challenge's current status.")
         wallet=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",ch["sponsor_id"])
         if ch["reserved_budget"]>0 and (not wallet or wallet["reserved"]<ch["reserved_budget"]):
           raise web.HTTPConflict(text="Reserved advertiser balance does not cover this challenge refund.")
