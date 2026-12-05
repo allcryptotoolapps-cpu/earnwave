@@ -251,10 +251,18 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
 .collectible{position:relative;height:124px;border-radius:16px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(255,255,255,.16);background:radial-gradient(circle at 50% 20%, rgba(255,255,255,.18), rgba(0,0,0,.35) 72%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
 .frame-preview{width:78px;height:78px;border-radius:50%;padding:3px;display:grid;background:conic-gradient(from 30deg,#fff,#9aa3b5,#fff,#5c6578,#e8ebf2)}
 .mini-avatar{border-radius:50%;display:grid;place-items:center;background:#14161c;color:#fff;font-weight:700;font-size:22px}
-.emblem{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#fff6df,#c4a15a 58%,#3a2a12);box-shadow:0 8px 16px rgba(0,0,0,.35)}
-.emblem svg{width:30px;height:30px;stroke:#3a2a12;fill:none;stroke-width:1.4}
-.nameplate{font-size:32px;font-weight:720;letter-spacing:-.05em;background:linear-gradient(90deg,#fff,#9aa8ff 55%,#2ec5b6);-webkit-background-clip:text;background-clip:text;color:transparent}
-.backdrop-preview{width:92px;height:56px;border-radius:14px;background:linear-gradient(135deg,#7c8cff,#2ec5b6);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.emblem{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#f7f8fa,#9aa3b2 58%,#2c3038);box-shadow:0 8px 16px rgba(0,0,0,.35)}
+.emblem svg{width:30px;height:30px;stroke:#2c3038;fill:none;stroke-width:1.4}
+.nameplate{font-size:32px;font-weight:720;letter-spacing:-.05em;background:linear-gradient(90deg,#fff,#c5cad3 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.backdrop-preview{width:92px;height:56px;border-radius:14px;background:linear-gradient(160deg,#f4f6f8,#9aa3b2 55%,#2a2c31);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+#profile[data-theme="imperial"] .emblem{background:radial-gradient(circle at 40% 30%,#fff6df,#c4a15a 58%,#3a2a12)}
+#profile[data-theme="imperial"] .emblem svg{stroke:#3a2a12}
+#profile[data-theme="imperial"] .nameplate{background:linear-gradient(90deg,#fff6df,#e4c88a 62%,#8a6a32);-webkit-background-clip:text;background-clip:text}
+#profile[data-theme="imperial"] .backdrop-preview{background:linear-gradient(160deg,#fff1cc,#c4a15a 52%,#3a2a12)}
+#profile[data-theme="jade"] .emblem{background:radial-gradient(circle at 40% 30%,#e7fff3,#3dcc98 55%,#0d3b2c)}
+#profile[data-theme="jade"] .emblem svg{stroke:#0d3b2c}
+#profile[data-theme="jade"] .nameplate{background:linear-gradient(90deg,#e9fff4,#7ddeb4 60%,#146b4c);-webkit-background-clip:text;background-clip:text}
+#profile[data-theme="jade"] .backdrop-preview{background:linear-gradient(160deg,#d8ffe9,#1f7a58 50%,#071610)}
 .rarity{position:absolute;top:8px;left:8px;padding:3px 7px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
 .provider .row{align-items:center;gap:10px}
 .provider h3{flex:1;margin:0}
@@ -564,8 +572,8 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
 <nav class="nav" aria-label="Main">
   <button class="nav-btn" data-page="profile" data-theme="obsidian" type="button" onclick="navigate('profile')">
     <svg class="mark mark-obsidian" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.2"/><path d="M6.2 19.2c1.2-2.5 3.2-3.7 5.8-3.7s4.6 1.2 5.8 3.7"/></svg>
-    <svg class="mark mark-imperial" viewBox="0 0 24 24"><path d="M12 3.5 14.2 9H20l-4.6 3.4L17.2 18 12 14.8 6.8 18l1.8-5.6L4 9h5.8z"/></svg>
-    <svg class="mark mark-jade" viewBox="0 0 24 24"><path d="M12 3.2 20 9.2 12 21 4 9.2z"/></svg>
+    <svg class="mark mark-imperial" viewBox="0 0 24 24"><path d="M5 10.5 7.2 6l2.3 3L12 4.5l2.5 4.5 2.3-3 2.2 4.5"/><path d="M5.5 10.5h13v2.2H5.5z"/><circle cx="12" cy="17.2" r="2.4"/><path d="M8.2 20.5c.7-1.5 2-2.2 3.8-2.2s3.1.7 3.8 2.2"/></svg>
+    <svg class="mark mark-jade" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="2.7"/><path d="M7.2 18.8c.9-2.2 2.6-3.3 4.8-3.3s3.9 1.1 4.8 3.3"/><circle cx="17.2" cy="6.2" r="2.1"/></svg>
     <span id="profileNavLabel">Obsidian</span>
   </button>
   <button class="nav-btn active" data-page="home" type="button" onclick="navigate('home')"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
