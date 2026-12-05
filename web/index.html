@@ -813,6 +813,7 @@ details.fold summary{min-height:49px;font-size:14px}
       </div>
       <p class="note">Plans and prices are controlled by EarnWave administrators. Purchase activation follows after payment rules are finalized.</p>
       <div class="section-head"><div><span class="eyebrow">Your account</span><h2>Membership history</h2></div></div><div id="vipHistoryList"></div>
+      <div class="section-head"><div><span class="eyebrow">Payments</span><h2>Purchase history</h2></div></div><div id="vipPaymentHistory"></div>
     </div>
     <div id="profilePaneStyle" class="profile-pane">
       <div class="section-head" style="margin-top:0"><div><span class="eyebrow">My style</span><h2>Choose a theme</h2></div></div>
@@ -1440,6 +1441,8 @@ async function loadVipMembership(){
     }).join(""):'<div class="empty">No membership plans are currently available.</div>';
     const history=el("vipHistoryList");
     if(history) history.innerHTML=(d.history||[]).length?d.history.map(x=>'<div class="vip-history-item"><div class="row"><strong>'+esc(x.name)+'</strong><span class="badge">'+esc(chipLabel(x.status))+'</span></div><p class="note">Started '+esc(when(x.started_at))+' · Expires '+esc(when(x.expires_at))+' · Record #'+Number(x.id)+'</p></div>').join(""):'<div class="empty">Your membership history will appear here.</div>';
+    const payments=el("vipPaymentHistory");
+    if(payments)payments.innerHTML=(d.payment_history||[]).length?d.payment_history.map(x=>'<div class="vip-history-item"><div class="row"><strong>Order #'+Number(x.id)+' · '+esc(x.plan_code)+'</strong><span class="badge">'+esc(chipLabel(x.status))+'</span></div><p class="note">'+(x.method==="usdt"?money(x.amount,8)+" USDT · "+esc(x.network):Number(x.amount).toLocaleString()+" points")+' · '+esc(when(x.created_at))+'</p></div>').join(""):'<div class="empty">No membership purchases yet.</div>';
   }catch(e){showError("vipPlanList","Could not load memberships",e.message);}
 }
 async function loadAdminVipPlans(){
@@ -1447,7 +1450,7 @@ async function loadAdminVipPlans(){
   try{
     const d=await api("/api/admin/vip-plans"), list=el("adminVipPlanList"), select=el("vipGrantPlan");
     if(select)select.innerHTML=(d.plans||[]).filter(p=>p.is_active).map(p=>'<option value="'+esc(p.code)+'">'+esc(p.name)+'</option>').join("")||'<option value="">No active plans</option>';
-    if(list)list.innerHTML=(d.plans||[]).map(p=>'<div class="cell"><div style="flex:1"><strong>'+esc(p.name)+'</strong><div class="sub">'+esc(p.code)+' · '+Number(p.duration_days)+' days · '+(Number(p.price_usdt)>0?money(p.price_usdt,2)+' USDT':'No USDT price')+' · '+(Number(p.price_points)>0?Number(p.price_points).toLocaleString()+' pts':'No points price')+'</div></div><span class="badge">'+(p.is_active?'Active':'Hidden')+'</span></div>').join("");
+    if(list)list.innerHTML=(d.plans||[]).map(p=>'<div class="cell"><div style="flex:1"><strong>'+esc(p.name)+'</strong><div class="sub">'+esc(p.code)+' · '+Number(p.duration_days)+' days · '+(Number(p.price_usdt)>0?money(p.price_usdt,2)+' USDT':'No USDT price')+' · '+(Number(p.price_points)>0?Number(p.price_points).toLocaleString()+' pts':'No points price')+' · '+(p.allow_usdt?'USDT on':'USDT off')+' / '+(p.allow_points?'Points on':'Points off')+'</div></div><span class="badge">'+(p.is_active?'Active':'Hidden')+'</span></div>').join("");
   }catch(e){showError("adminVipPlanList","Could not load VIP plans",e.message);}
 }
 async function saveVipPlan(){
