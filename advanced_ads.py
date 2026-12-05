@@ -1,0 +1,77 @@
+"""Admin-configurable rewarded-ad limits and provider controls."""
+from aiohttp import web
+
+DEFAULTS = {
+    "ads_daily_cap": 20,
+    "ads_monetag_reward_points": 10,
+    "ads_adsun_reward_points": 10,
+    "ads_monetag_enabled": 0,
+    "ads_adsun_enabled": 0,
+}
+
+async def get_setting(conn, key, default=None):
+    value = await conn.fetchval("SELECT value FROM settings WHERE key=$1", key)
+    return default if value is None else value
+
+async def get_int_setting(conn, key, default):
+    try:
+        return int(await get_setting(conn, key, default))
+    except (TypeError, ValueError):
+        return int(default)
+
+async def admin_get(request):
+    await request.app["ads_require_admin"](request)
+    core=request.app["ads_core"]
+    async with core.db_pool.acquire() as c:
+        cap=await get_int_setting(c,"ads_daily_cap",20)
+        monetag_reward=await get_int_setting(c,"ads_monetag_reward_points",10)
+        adsun_reward=await get_int_setting(c,"ads_adsun_reward_points",10)
+        monetag_enabled=bool(await get_int_setting(c,"ads_monetag_enabled",0))
+        adsun_enabled=bool(await get_int_setting(c,"ads_adsun_enabled",0))
+        monetag_today=await c.fetchval("SELECT COUNT(*) FROM points_ledger WHERE reason='ad_monetag' AND created_at >= date_trunc('day',NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'")
+        adsun_today=await c.fetchval("SELECT COUNT(*) FROM points_ledger WHERE reason='ad_adsun' AND created_at >= date_trunc('day',NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'")
+    return web.json_response({
+      "daily_cap":cap,
+      "monetag":{"enabled":monetag_enabled,"configured":bool(__import__("os").getenv("MONETAG_POSTBACK_SECRET","").strip()),"reward_points":monetag_reward,"rewarded_today":int(monetag_today or 0)},
+      "adsun":{"enabled":adsun_enabled,"configured":bool(__import__("os").getenv("ADSUN_REWARD_SECRET","").strip()),"reward_points":adsun_reward,"rewarded_today":int(adsun_today or 0)}
+    })
+
+async def admin_save(request):
+    await request.app["ads_require_admin"](request)
+    try:
+        data=await request.json()
+        if not isinstance(data,dict): raise ValueError
+    except Exception:
+        raise web.HTTPBadRequest(text="Invalid JSON body")
+    try:
+        cap=int(data.get("daily_cap"))
+        monetag_reward=int(data.get("monetag_reward_points"))
+        adsun_reward=int(data.get("adsun_reward_points"))
+    except (TypeError,ValueError):
+        raise web.HTTPBadRequest(text="Daily cap and rewards must be whole numbers.")
+    monetag_enabled=data.get("monetag_enabled")
+    adsun_enabled=data.get("adsun_enabled")
+    if not 1<=cap<=1000 or not 1<=monetag_reward<=10000 or not 1<=adsun_reward<=10000:
+        raise web.HTTPBadRequest(text="Daily cap must be 1–1,000 and each reward 1–10,000 points.")
+    if not isinstance(monetag_enabled,bool) or not isinstance(adsun_enabled,bool):
+        raise web.HTTPBadRequest(text="Provider enabled states must be true or false.")
+    core=request.app["ads_core"]
+    values={
+      "ads_daily_cap":str(cap),
+      "ads_monetag_reward_points":str(monetag_reward),
+      "ads_adsun_reward_points":str(adsun_reward),
+      "ads_monetag_enabled":"1" if monetag_enabled else "0",
+      "ads_adsun_enabled":"1" if adsun_enabled else "0",
+    }
+    async with core.db_pool.acquire() as c:
+      async with c.transaction():
+        for key,value in values.items():
+            await c.execute("""INSERT INTO settings(key,value) VALUES($1,$2)
+              ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value""",key,value)
+    return web.json_response({"ok":True,"message":"Ad settings saved."})
+
+def register_routes(app,core,require_admin):
+    app["ads_core"]=core
+    app["ads_require_admin"]=require_admin
+    app.router.add_get("/api/admin/ads-settings",admin_get)
+    app.router.add_post("/api/admin/ads-settings",admin_save)
