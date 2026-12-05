@@ -646,6 +646,20 @@ details.fold summary{min-height:49px;font-size:14px}
     <div id="skillChallengeList"><p class="note">Loading challenges…</p></div>
 
 
+
+    <div class="section-head"><div><span class="eyebrow">Help the community</span><h2>Community Contributions</h2></div></div>
+    <div class="panel" id="communityContributionPanel">
+      <h3>Share something useful</h3><p class="note">Submit a helpful answer, tutorial, guide, correction, or resource. Admins review it and decide the Points reward.</p>
+      <label for="contributionTitle">Title</label><input id="contributionTitle" maxlength="140" placeholder="A useful guide for new members">
+      <label for="contributionCategory">Category</label><input id="contributionCategory" maxlength="60" placeholder="Tutorial, Help, Resource…">
+      <label for="contributionContent">Your contribution</label><textarea id="contributionContent" rows="4" maxlength="5000" placeholder="Write your original contribution here."></textarea>
+      <label for="contributionUrl">Optional resource link</label><input id="contributionUrl" type="url" maxlength="500" placeholder="https://…">
+      <p class="note">Maximum 3 submissions per day. Rewards are granted only after approval.</p>
+      <button class="btn" type="button" onclick="submitCommunityContribution()">Submit contribution</button>
+    </div>
+    <div class="section-head"><div><span class="eyebrow">Your activity</span><h2>My Contributions</h2></div></div>
+    <div id="myCommunityContributions"><p class="note">Loading contributions…</p></div>
+
     <div class="section-head"><div><span class="eyebrow">Advertiser funded</span><h2>Sponsor Challenges</h2></div></div>
     <div class="panel" id="sponsorChallengePostPanel">
       <h3>Create a sponsor challenge</h3><p class="note">Your advertiser wallet reserves the full budget. Admin approval publishes it.</p>
@@ -692,6 +706,7 @@ details.fold summary{min-height:49px;font-size:14px}
       <label for="communitySkillDescription">Instructions</label><textarea id="communitySkillDescription" rows="3" maxlength="3000" placeholder="Explain the task and what users should submit."></textarea>
       <button class="btn" type="button" onclick="createCommunitySkill()">Publish skill challenge</button>
       <div class="divider"></div><h3>Skill submissions awaiting review</h3><div id="communityReviewQueue"><p class="note">Loading…</p></div>
+      <h3>Community contributions awaiting review</h3><div id="communityContributionQueue"><p class="note">Loading…</p></div>
       <h3>Sponsor challenges awaiting approval</h3><div id="sponsorChallengeQueue"><p class="note">Loading…</p></div>
       <h3>Job submissions awaiting review</h3><div id="communityJobReviewQueue"><p class="note">Loading…</p></div>
       <h3>Recent daily quizzes</h3><div id="communityQuizHistory"><p class="note">Loading…</p></div>
@@ -1424,6 +1439,32 @@ async function loadAdStatus(){
 
 
 
+
+async function loadMyCommunityContributions(){
+  const box=el("myCommunityContributions");if(!box)return;
+  try{const d=await api("/api/community/contributions");
+    box.innerHTML=!d.items.length?'<p class="note">You have not submitted a contribution yet.</p>':d.items.map(x=>'<div class="cell"><span>'+esc(x.title)+'<small class="note">'+esc(x.category)+' · '+esc(x.created_at.slice(0,10))+'</small></span><span class="end"><span class="badge '+(x.status==="approved"?"green":x.status==="rejected"?"red":"yellow")+'">'+esc(chipLabel(x.status))+'</span><small class="note">'+Number(x.reward_points)+' pts</small></span></div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function submitCommunityContribution(){
+  const data={title:(el("contributionTitle")?.value||"").trim(),category:(el("contributionCategory")?.value||"General").trim(),content:(el("contributionContent")?.value||"").trim(),resource_url:(el("contributionUrl")?.value||"").trim()};
+  if(!data.title||!data.content)return toast("Add a title and contribution first.",true);
+  try{const d=await api("/api/community/contributions",{method:"POST",body:JSON.stringify(data)});toast(d.message||"Submitted.");["contributionTitle","contributionCategory","contributionContent","contributionUrl"].forEach(id=>{if(el(id))el(id).value="";});await loadMyCommunityContributions();}
+  catch(e){toast(e.message,true);}
+}
+async function loadCommunityContributionQueue(){
+  const box=el("communityContributionQueue");if(!box||!isAdmin)return;
+  try{const d=await api("/api/admin/community/contributions");
+    box.innerHTML=!d.items.length?'<p class="note">No contributions waiting.</p>':d.items.map(x=>'<div class="panel"><strong>'+esc(x.title)+'</strong><p class="note">User '+esc(x.user_id)+' · '+esc(x.category)+'</p><p>'+esc(x.content)+'</p>'+(x.resource_url?'<p><a href="'+esc(x.resource_url)+'" target="_blank" rel="noopener">Open resource</a></p>':'')+'<div class="actions"><button class="btn success smallbtn" onclick="reviewCommunityContribution('+x.id+',\'approve\')">Approve + reward</button><button class="btn danger smallbtn" onclick="reviewCommunityContribution('+x.id+',\'reject\')">Reject</button></div></div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function reviewCommunityContribution(id,action){
+  let reward=0;if(action==="approve"){const raw=prompt("Points to award (1–10,000):","20");if(raw===null)return;reward=Number(raw);if(!Number.isInteger(reward)||reward<1||reward>10000)return toast("Enter 1–10,000 whole points.",true);}
+  if(!confirm(action==="approve"?"Approve and award "+reward+" points?":"Reject this contribution?"))return;
+  try{const d=await api("/api/admin/community/contributions/review",{method:"POST",body:JSON.stringify({id,action,reward_points:reward})});toast(d.message||"Review saved.");await Promise.all([loadCommunityContributionQueue(),loadMyCommunityContributions(),loadAdminSummary()]);}
+  catch(e){toast(e.message,true);}
+}
+
 async function loadSponsorChallenges(){
   const box=el("sponsorChallengeList");if(!box)return;
   try{const d=await api("/api/community/sponsor-challenges");
@@ -1494,8 +1535,8 @@ async function reviewCommunityJob(id,action){
 
 async function loadCommunityEarning(){
   if (!tg || !tg.initData) return;
-  await Promise.all([loadDailyKnowledge(),loadSkillChallenges(),loadJobsBoard(),loadSponsorChallenges()]);
-  if (isAdmin) { const p=el("communityAdminPanel"); if(p)p.classList.remove("hidden"); await Promise.all([loadCommunityAdminQueue(),loadCommunityJobQueue(),loadSponsorAdminQueue()]); }
+  await Promise.all([loadDailyKnowledge(),loadSkillChallenges(),loadJobsBoard(),loadSponsorChallenges(),loadMyCommunityContributions()]);
+  if (isAdmin) { const p=el("communityAdminPanel"); if(p)p.classList.remove("hidden"); await Promise.all([loadCommunityAdminQueue(),loadCommunityJobQueue(),loadSponsorAdminQueue(),loadCommunityContributionQueue()]); }
 }
 async function loadDailyKnowledge(){
   const box=el("dailyKnowledgeBody"); if(!box)return;
