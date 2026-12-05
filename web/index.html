@@ -855,11 +855,11 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
   <div id="officialTaskList"><div class="empty">Loading official tasks…</div></div>
   <div class="panel" id="adSafetyReportPanel">
     <h3>Report an inappropriate ad</h3>
-    <p class="note">Report 18+, sexual, gambling, betting, casino or other inappropriate ads from Monetag, AdSun or any other advertiser. For Other advertiser, include the advertiser or app/site name in your description. Attach a screenshot; verified reports earn 100 points.</p>
+    <p class="note">Report adult/sexual, gambling/betting, alcohol, nicotine, drugs, weapons, scam or other unsuitable ads from Monetag, AdSun or any other advertiser. For Other advertiser, include the advertiser or app/site name in your description. Attach a screenshot; verified reports earn 100 points.</p>
     <label for="adSafetyProvider">Ad provider</label>
     <select id="adSafetyProvider" onchange="toggleOtherAdProvider()"><option value="monetag">Monetag</option><option value="adsun">AdSun</option><option value="other">Other advertiser</option></select>
     <label for="adSafetyCategory">What did you see?</label>
-    <select id="adSafetyCategory"><option value="adult">Adult / 18+ content</option><option value="sexual">Sexual / obscene content</option><option value="gambling">Gambling</option><option value="betting">Betting</option><option value="casino">Casino</option><option value="other">Other unsuitable content</option></select>
+    <select id="adSafetyCategory"><option value="adult">Adult / 18+ content</option><option value="sexual">Sexual / obscene content</option><option value="gambling">Gambling</option><option value="betting">Betting</option><option value="casino">Casino</option><option value="alcohol">Alcohol</option><option value="nicotine">Tobacco / nicotine</option><option value="drugs">Recreational drugs</option><option value="weapons">Weapons / explosives</option><option value="scam">Scam / misleading offer</option><option value="other">Other unsuitable content</option></select>
     <label for="adSafetyDescription">Short description</label>
     <textarea id="adSafetyDescription" rows="3" maxlength="1000" placeholder="Describe the ad. If Other advertiser, include its name or the app/site where it appeared…"></textarea>
     <label for="adSafetyScreenshot">Screenshot (JPG, PNG or WebP · max 1 MB)</label>
@@ -1187,6 +1187,10 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <details class="faq"><summary>Which networks can I use?</summary><p class="lede">USDT on TRC20 and BEP20. The address must match the network.</p></details>
       <details class="faq"><summary>When do ads pay?</summary><p class="lede">Only after the ad company confirms the view. Your combined daily rewarded-ad limit is set by the EarnWave admin.</p></details>
       <details class="faq"><summary>Why is a campaign missing?</summary><p class="lede">It may be full, private, or not a channel the bot can see. Only active public channels are listed.</p></details>
+      <details class="faq"><summary>When will a withdrawal be paid?</summary><p class="lede">Your request moves from Pending to Approved and then Paid. If it is rejected, the reason appears in Activity &amp; History and the points are returned.</p></details>
+      <details class="faq"><summary>How do I report an unsuitable advertisement?</summary><p class="lede">Use the Report an inappropriate ad form at the bottom of Earn. Include a screenshot and a clear description. An admin reviews every report; points are credited only after verification.</p></details>
+      <details class="faq"><summary>How do advertiser campaigns work?</summary><p class="lede">Advertisers fund campaigns in USDT. The platform commission and user reward pool are shown before funding. Campaigns are reviewed before they become available.</p></details>
+      <details class="faq"><summary>How do I contact support?</summary><p class="lede">Open Notifications, submit a support request and check the ticket for an EarnWave reply.</p></details>
     </div>
     <button class="btn secondary" type="button" onclick="openPage('https://t.me/EarnWaveOfficialBot')">Message the bot</button>
   </section>
@@ -1238,18 +1242,24 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <h4>Monetag · Zone 12401546</h4><p class="note" id="adsMonetagConfig">Checking provider configuration…</p>
       <label for="adsMonetagReward">Points per confirmed ad</label><input id="adsMonetagReward" type="number" min="1" max="10000" value="10">
       <label class="choice"><input id="adsMonetagEnabled" type="checkbox"> Enable Monetag</label>
-      <label class="choice"><input id="adsMonetagPolicyConfirmed" type="checkbox"> I verified Monetag excludes adult/18+, dating, gambling, betting and casino ads.</label>
+      <label class="choice"><input id="adsMonetagPolicyConfirmed" type="checkbox"> I verified Monetag excludes adult/sexual/dating, gambling/betting/lottery, alcohol, nicotine, drugs, weapons and scam ads.</label>
       <div class="divider"></div>
       <h4>AdSun · Block 50410</h4><p class="note" id="adsAdsunConfig">Checking provider configuration…</p>
       <label for="adsAdsunReward">Points per confirmed ad</label><input id="adsAdsunReward" type="number" min="1" max="10000" value="10">
       <label class="choice"><input id="adsAdsunEnabled" type="checkbox"> Enable AdSun</label>
-      <label class="choice"><input id="adsAdsunPolicyConfirmed" type="checkbox"> I verified AdSun excludes adult/18+, dating, gambling, betting and casino ads.</label>
+      <label class="choice"><input id="adsAdsunPolicyConfirmed" type="checkbox"> I verified AdSun excludes adult/sexual/dating, gambling/betting/lottery, alcohol, nicotine, drugs, weapons and scam ads.</label>
       <button class="btn" type="button" onclick="saveAdminAdsSettings()">Save ad settings</button>
     </div>
+    <div class="panel" id="adminReferralQualityPanel"><h3>Referral Quality Insights</h3><p class="note">Aggregate referral outcomes. Suspicious activity remains subject to manual review; no automatic bans.</p><div id="adminReferralQuality"><p class="note">Loading referral metrics…</p></div></div>
     <div class="panel" id="financePanel">
       <h3>Money overview</h3>
       <p class="note">Only admins can see this.</p>
       <div id="financeBody"></div>
+      <div class="divider"></div>
+      <h3>Financial reconciliation</h3>
+      <p class="note">Read-only checks compare current balances with their ledgers and flag accounting records that need admin review. This does not automatically change balances.</p>
+      <button class="btn secondary" type="button" onclick="runFinanceReconciliation()">Run reconciliation now</button>
+      <div id="financeReconciliationStatus"><p class="note">No reconciliation run yet.</p></div>
       <div class="divider"></div>
       <h3>Campaign commission &amp; accounting</h3>
       <p class="note">Commission applies to new campaigns when they are approved. Existing campaigns keep their saved rates.</p>
@@ -1281,8 +1291,9 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
     </div>
     <div class="panel">
       <h3>Database backup</h3>
-      <p>A read-only archive. Save it somewhere private.</p>
+      <p>A read-only archive with a SHA-256 checksum. Save it somewhere private and keep an off-site copy. Scheduled off-site retention requires a separate storage destination.</p>
       <button class="btn secondary" type="button" onclick="downloadDatabaseBackup()">Download database backup</button>
+      <div id="backupHistory"><p class="note">Loading backup history…</p></div>
     </div>
     <label for="adminKind">Queue</label>
     <select id="adminKind" onchange="loadAdminList()">
@@ -2913,6 +2924,7 @@ async function downloadDatabaseBackup(){
     toast("Preparing the backup…");
     const response = await fetch("/api/admin/backup", {headers:{"X-Telegram-Init-Data": tg.initData}});
     if (!response.ok) throw new Error((await response.text()) || "Backup failed.");
+    const checksum = response.headers.get("X-Backup-SHA256") || "";
     const blob = await response.blob();
     const url = URL.createObjectURL(blob);
     const match = (response.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/);
@@ -2920,7 +2932,10 @@ async function downloadDatabaseBackup(){
     link.href = url; link.download = (match && match[1]) || "earnwave-backup.json.gz";
     document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
-    toast("Backup download started.");
+    const compressedBytes = blob.size;
+    await api("/api/admin/backup/record",{method:"POST",body:JSON.stringify({sha256:checksum,compressed_bytes:compressedBytes,table_count:Number(response.headers.get("X-Backup-Table-Count")||0)})});
+    toast("Backup downloaded and checksum recorded." + (checksum ? " SHA-256: " + checksum.slice(0,16) + "…" : ""));
+    await loadBackupHistory();
   } catch (e) { toast(e.message, true); }
 }
 async function loadAdminCampaignSettings(){
@@ -2977,7 +2992,7 @@ async function loadAdminFinance(){
     const earnings=Number(d.platform_revenue_usdt||0)===0?"None":money(d.platform_revenue_usdt);
     box.innerHTML='<div class="stats">'
       +'<div class="stat"><small>OWED TO USERS</small><strong>'+money(d.user_liability_usdt)+'</strong><em>USDT · '+Number(d.user_points||0).toLocaleString("en-US")+' points</em></div>'
-      +'<div class="stat"><small>RECORDED AD REVENUE</small><strong>'+earnings+'</strong><em>USDT from provider dashboards</em></div>'
+      +'<div class="stat"><small>EARNWAVE REVENUE</small><strong>'+earnings+'</strong><em>Ad provider revenue + campaign commission</em></div>'
       +'<div class="stat"><small>AD REWARD COST</small><strong>'+money(d.ad_reward_cost_usdt)+'</strong><em>USDT value of ad rewards</em></div>'
       +'<div class="stat"><small>AD NET</small><strong>'+money(d.ad_net_usdt)+'</strong><em>Recorded revenue minus ad rewards</em></div>'
       +'<div class="stat"><small>ADVERTISER BALANCE</small><strong>'+money(d.advertiser_available_usdt)+'</strong><em>USDT ready to use</em></div>'
@@ -3101,8 +3116,37 @@ async function loadAdminActivityLog(){
  const box=el("adminActivityLog");if(!box||!isAdmin)return;
  try{const d=await api("/api/admin/activity-log");box.innerHTML=!(d.items||[]).length?'<p class="note">No admin actions logged yet.</p>':d.items.map(a=>'<div class="cell"><div style="flex:1"><strong>'+esc(a.action.replaceAll("_"," "))+' · '+esc(a.target_type)+' #'+esc(a.target_id)+'</strong><small class="muted">Admin '+a.admin_id+' · '+esc(JSON.stringify(a.detail||{}))+' · '+esc(new Date(a.created_at).toLocaleString())+'</small></div></div>').join("");}catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
 }
+async function renderFinanceReconciliation(data){
+  const box=el("financeReconciliationStatus");if(!box)return;
+  if(!data||!data.run){box.innerHTML='<p class="note">No reconciliation run yet. Run one to compare ledger balances.</p>';return;}
+  const run=data.run,items=run.summary?.checks||[],tone=run.status==="clean"?"green":"yellow";
+  box.innerHTML='<div class="cell"><span>Last run · '+esc(new Date(run.created_at).toLocaleString())+'</span><strong class="badge '+tone+'">'+esc(run.status.toUpperCase())+'</strong></div>'+
+    '<div class="stats"><div class="stat"><small>CHECKS</small><strong>'+Number(run.summary?.check_count||0)+'</strong></div><div class="stat"><small>FINDINGS</small><strong>'+Number(run.summary?.finding_count||0)+'</strong></div></div>'+
+    (items.length?items.map(x=>'<div class="cell"><div style="flex:1"><strong>'+esc(x.label)+'</strong><div class="sub">'+esc(x.description)+'</div></div><strong>'+Number(x.count||0).toLocaleString()+'</strong></div>').join(""):'<p class="note">No checks available.</p>');
+}
+async function loadFinanceReconciliation(){
+  if(!isAdmin)return;
+  try{const d=await api("/api/admin/finance/reconciliation");await renderFinanceReconciliation(d);}
+  catch(e){const b=el("financeReconciliationStatus");if(b)b.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function runFinanceReconciliation(){
+  const b=el("financeReconciliationStatus");if(b)b.innerHTML='<p class="note">Running read-only checks…</p>';
+  try{const d=await api("/api/admin/finance/reconciliation",{method:"POST",body:JSON.stringify({})});await renderFinanceReconciliation(d);toast(d.message||"Reconciliation complete.");}
+  catch(e){if(b)b.innerHTML='<p class="note">'+esc(e.message)+'</p>';toast(e.message,true);}
+}
+async function loadAdminReferralQuality(){
+  if(!isAdmin)return;const b=el("adminReferralQuality");if(!b)return;
+  try{const d=await api("/api/admin/referral-quality");b.innerHTML='<div class="stats"><div class="stat"><small>TOTAL REFERRALS</small><strong>'+Number(d.total||0).toLocaleString()+'</strong></div><div class="stat"><small>REWARDED</small><strong>'+Number(d.rewarded||0).toLocaleString()+'</strong></div><div class="stat"><small>PENDING REVIEW</small><strong>'+Number(d.pending_review||0).toLocaleString()+'</strong></div><div class="stat"><small>NOT QUALIFIED</small><strong>'+Number(d.not_qualified||0).toLocaleString()+'</strong></div></div><div class="cell"><span>Reward conversion</span><strong>'+Number(d.reward_conversion_percent||0).toFixed(1)+'%</strong></div><div class="cell"><span>New referrals · 30 days</span><strong>'+Number(d.new_30d||0).toLocaleString()+'</strong></div>';}
+  catch(e){b.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function loadBackupHistory(){
+  if(!isAdmin)return;const b=el("backupHistory");if(!b)return;
+  try{const d=await api("/api/admin/backup/history");b.innerHTML=!(d.items||[]).length?'<p class="note">No backup exports recorded yet.</p>':'<div class="block"><h4>Recent backup exports</h4></div>'+d.items.map(x=>'<div class="cell"><div style="flex:1"><strong>'+esc(new Date(x.created_at).toLocaleString())+' · '+esc(x.source)+'</strong><div class="sub">'+Number(x.table_count||0)+' tables · '+Number(x.compressed_bytes||0).toLocaleString()+' bytes · SHA-256 '+esc(x.sha256)+'</div></div></div>').join("");}
+  catch(e){b.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
 async function loadAdminSummary(){
   if (!isAdmin) return;
+  await Promise.all([loadFinanceReconciliation(),loadAdminReferralQuality(),loadBackupHistory()]);
   await loadAdminSupportQueue();
   await loadAdminActivityLog();
   await loadAdminFinance();

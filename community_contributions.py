@@ -1,3 +1,4 @@
+import json
 """Community contribution submissions and moderated Points rewards."""
 from aiohttp import web
 
@@ -80,6 +81,7 @@ async def admin_review(request):
           WHERE contribution_id=$4""",status,reward if status=="approved" else 0,request["tg_user"]["id"],cid)
         if status=="approved":
           await core.apply_points(c,row["user_id"],reward,"community_contribution","contribution",str(cid),f"community_contribution:{cid}")
+        await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,$2,'community_contribution',$3,$4::jsonb)",request["tg_user"]["id"],"community_contribution_"+status,str(cid),json.dumps({"user_id":int(row["user_id"]),"points_awarded":reward if status=="approved" else 0}))
     return out({"ok":True,"message":"Contribution "+("approved; points awarded." if action=="approve" else "rejected.")})
 
 def register_routes(app,core,require_admin):

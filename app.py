@@ -35,6 +35,7 @@ import official_tasks
 import content_policy
 import ad_safety
 import giveaways
+import finance_reconciliation
 
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
@@ -2053,12 +2054,9 @@ async def admin_database_backup(request):
             text="Backup is larger than the in-app export limit. Use pg_dump from a computer."
         )
     compressed = gzip.compress(raw, compresslevel=6)
+    digest = hashlib.sha256(compressed).hexdigest()
     filename = time.strftime("earnwave-backup-%Y%m%d-%H%M%S.json.gz", time.gmtime())
-    return web.Response(
-        body=compressed,
-        content_type="application/gzip",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'}
-    )
+    return web.Response(body=compressed,content_type="application/gzip",headers={"Content-Disposition": f'attachment; filename="{filename}"',"X-Backup-SHA256":digest,"X-Backup-Table-Count":str(len(export["tables"]))})
 
 
 async def admin_finance(request):
@@ -2105,6 +2103,7 @@ async def admin_finance(request):
                WHERE reason = ANY($1::text[]) AND delta > 0""",
             ["ad_monetag", "ad_adsun"],
         )
+        campaign_commission = await c.fetchval("SELECT COALESCE(SUM(amount),0) FROM campaign_finance_ledger WHERE account='platform_commission_revenue' AND amount>0")
     issued = {name: {"today": 0, "total": 0} for name in sources}
     for row in issued_rows:
         issued[row["reason"]] = {"today": int(row["today_points"]), "total": int(row["total_points"])}
@@ -2123,7 +2122,9 @@ async def admin_finance(request):
         return f"{(Decimal(int(value)) / Decimal(1000)):.2f}"
     def usdt_amount(value):
         return f"{Decimal(value or 0):.2f}"
-    total_revenue = sum((Decimal(v["usdt"]) for v in provider_revenue.values()), Decimal("0"))
+    ad_provider_revenue = sum((Decimal(v["usdt"]) for v in provider_revenue.values()), Decimal("0"))
+    campaign_commission_revenue = Decimal(campaign_commission or 0)
+    total_revenue = ad_provider_revenue + campaign_commission_revenue
     ad_reward_cost = Decimal(int(ad_points or 0)) / Decimal(1000)
     return json_response({
         "day_boundary": "UTC",
@@ -2132,8 +2133,10 @@ async def admin_finance(request):
         "advertiser_available_usdt": usdt_amount(available),
         "advertiser_reserved_usdt": usdt_amount(reserved),
         "platform_revenue_usdt": usdt_amount(total_revenue),
+        "ad_provider_revenue_usdt": usdt_amount(ad_provider_revenue),
+        "campaign_commission_revenue_usdt": usdt_amount(campaign_commission_revenue),
         "ad_reward_cost_usdt": usdt_amount(ad_reward_cost),
-        "ad_net_usdt": usdt_amount(total_revenue - ad_reward_cost),
+        "ad_net_usdt": usdt_amount(ad_provider_revenue - ad_reward_cost),
         "provider_revenue": provider_revenue,
         "pending_deposits": {"count": int(pending_deposits["count"]), "usdt": usdt_amount(pending_deposits["amount"])},
         "pending_withdrawals": {"count": int(pending_withdrawals["count"]), "points": int(pending_withdrawals["points"]), "usdt": usdt_points(pending_withdrawals["points"])},
@@ -2279,9 +2282,10 @@ async def admin_action(request):
             if action in ("ban-user", "unban-user"):
                 if item_id in core.ADMIN_IDS:
                     raise web.HTTPForbidden(text="Administrator accounts cannot be changed here")
-                r = await c.fetchrow("UPDATE users SET is_banned=$1 WHERE user_id=$2 RETURNING user_id,is_banned",
-                                     action == "ban-user", item_id)
-                if not r: raise web.HTTPNotFound(text="User not found")
+                previous = await c.fetchrow("SELECT is_banned FROM users WHERE user_id=$1 FOR UPDATE", item_id)
+                if not previous: raise web.HTTPNotFound(text="User not found")
+                r = await c.fetchrow("UPDATE users SET is_banned=$1 WHERE user_id=$2 RETURNING user_id,is_banned",action == "ban-user", item_id)
+                await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,$2,'user',$3,$4::jsonb)",request["tg_user"]["id"],action.replace("-","_"),str(item_id),json.dumps({"before":bool(previous["is_banned"]),"after":bool(r["is_banned"])}))
             elif action == "adjust-user-points":
                 if item_id in core.ADMIN_IDS:
                     raise web.HTTPForbidden(text="Administrator balances cannot be changed here")
@@ -2310,6 +2314,7 @@ async def admin_action(request):
                     await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'approve_task_reward','user',$2,$3::jsonb)",request["tg_user"]["id"],str(r["user_id"]),json.dumps({"submission_id":item_id,"reward_points":int(r["reward"])}))
                     await add_notification(c, r["user_id"], "reward", "Task approved", f"Your task was approved. {int(r['reward']):,} points were added.", f"task:{item_id}:approved")
                 else:
+                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'reject_task_submission','submission',$2,$3::jsonb)",request["tg_user"]["id"],str(item_id),json.dumps({"user_id":int(r["user_id"])}))
                     await add_notification(c, r["user_id"], "task", "Task not approved", "Your task submission was not approved. You can review the task requirements before trying another task.", f"task:{item_id}:rejected")
             elif action in ("approve-withdrawal","reject-withdrawal"):
                 status="approved" if action.startswith("approve") else "rejected"
@@ -2324,6 +2329,7 @@ async def admin_action(request):
                     await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'reject_withdrawal_refund','user',$2,$3::jsonb)",request["tg_user"]["id"],str(r["user_id"]),json.dumps({"withdrawal_id":item_id,"refund_points":int(r["amount"]),"reason":reason}))
                     await add_notification(c, r["user_id"], "withdrawal", "Withdrawal rejected", f"Your {int(r['amount']):,}-point withdrawal was rejected. Reason: {reason}. The points were returned.", f"user-withdrawal:{item_id}:rejected")
                 else:
+                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'approve_withdrawal','user',$2,$3::jsonb)",request["tg_user"]["id"],str(r["user_id"]),json.dumps({"withdrawal_id":item_id,"points":int(r["amount"]),"status":"approved"}))
                     await add_notification(c, r["user_id"], "withdrawal", "Withdrawal approved", f"Your {int(r['amount']):,}-point withdrawal was approved and is awaiting payment.", f"user-withdrawal:{item_id}:approved")
             elif action=="mark-withdrawal-paid":
                 txid=str(data.get("txid","")).strip()
@@ -2348,6 +2354,7 @@ async def admin_action(request):
                         await core.record_campaign_finance(c,item_id,r["advertiser_id"],"commission_recognized","advertiser_reserved",-fee,"approved")
                         await core.record_campaign_finance(c,item_id,r["advertiser_id"],"commission_recognized","platform_commission_revenue",fee,"approved")
                     await c.execute("UPDATE campaigns SET status='active',updated_at=NOW() WHERE campaign_id=$1",item_id)
+                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'approve_campaign','campaign',$2,$3::jsonb)",request["tg_user"]["id"],str(item_id),json.dumps({"advertiser_id":int(r["advertiser_id"]),"commission_usdt":str(fee)}))
                     await add_notification(c, r["advertiser_id"], "campaign", "Campaign approved", "Your campaign is approved and is now active.", f"campaign:{item_id}:approved")
                 else:
                     r=await c.fetchrow("SELECT advertiser_id,total_budget,gross_budget,budget_reserved FROM campaigns WHERE campaign_id=$1 AND status IN ('pending_payment','pending_review') FOR UPDATE",item_id)
@@ -2361,6 +2368,7 @@ async def admin_action(request):
                         await c.execute("UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",refund,r["advertiser_id"])
                         await core.record_campaign_finance(c,item_id,r["advertiser_id"],"campaign_refund","advertiser_reserved",-refund,"rejected")
                         await core.record_campaign_finance(c,item_id,r["advertiser_id"],"campaign_refund","advertiser_available",refund,"rejected")
+                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'reject_campaign','campaign',$2,$3::jsonb)",request["tg_user"]["id"],str(item_id),json.dumps({"advertiser_id":int(r["advertiser_id"]),"refund_usdt":str(refund),"was_reserved":bool(r["budget_reserved"])}))
             else: raise web.HTTPNotFound(text="Unknown action")
     return json_response({"ok":True,"message":"Action completed."})
 
@@ -2392,11 +2400,9 @@ async def admin_deposit_credit_late(request):
     if not result.get("ok"):
         raise web.HTTPBadRequest(text=result.get("error") or "No funds credited")
     async with core.db_pool.acquire() as c:
-        await add_notification(
-            c, result["user_id"], "deposit", "Deposit credited",
-            f"Your {result['amount']} USDT deposit was verified and added to your advertiser balance.",
-            f"deposit-late:{record_id}:credited",
-        )
+        async with c.transaction():
+            await add_notification(c,result["user_id"],"deposit","Deposit credited",f"Your {result['amount']} USDT deposit was verified and added to your advertiser balance.",f"deposit-late:{record_id}:credited")
+            await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'credit_late_deposit','deposit_review',$2,$3::jsonb)",request["tg_user"]["id"],str(record_id),json.dumps({"user_id":int(result["user_id"]),"amount_usdt":str(result["amount"])}))
     return json_response({"ok": True, "message": f"Credited {result['amount']} USDT.", **result})
 
 
@@ -2421,6 +2427,7 @@ async def admin_deposit_action(request):
                     "note": core.DEPOSIT_ATTRIBUTION_NOTE,
                 })
                 await add_notification(c, current["user_id"], "deposit", "Deposit rejected", "Your deposit proof was rejected and no funds were credited.", f"deposit:{tid}:rejected")
+                await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'reject_advertiser_deposit','advertiser_transaction',$2,$3::jsonb)",request["tg_user"]["id"],str(tid),json.dumps({"user_id":int(current["user_id"]),"invoice_id":int(current["invoice_id"]) if current["invoice_id"] else None}))
         return json_response({"ok":True,"message":"Deposit rejected."})
     async with core.db_pool.acquire() as c:
         proof = await c.fetchrow(
@@ -2448,11 +2455,9 @@ async def admin_deposit_action(request):
             raise web.HTTPConflict(text=message)
         raise web.HTTPBadRequest(text=message)
     async with core.db_pool.acquire() as c:
-        await add_notification(
-            c, result["user_id"], "deposit", "Deposit credited",
-            f"Your {result['amount']} USDT deposit was verified and added to your advertiser balance.",
-            f"deposit:{tid}:approved",
-        )
+        async with c.transaction():
+            await add_notification(c,result["user_id"],"deposit","Deposit credited",f"Your {result['amount']} USDT deposit was verified and added to your advertiser balance.",f"deposit:{tid}:approved")
+            await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'approve_advertiser_deposit','advertiser_transaction',$2,$3::jsonb)",request["tg_user"]["id"],str(tid),json.dumps({"user_id":int(result["user_id"]),"amount_usdt":str(result["amount"])}))
     return json_response({"ok":True,"message":f"Verified and credited {result['amount']} USDT. {core.DEPOSIT_ATTRIBUTION_NOTE}"})
 
 
@@ -2464,15 +2469,17 @@ async def admin_advwithdraw_action(request):
     async with core.db_pool.acquire() as c:
         async with c.transaction():
             if action=="approve":
-                r=await c.fetchrow("UPDATE advertiser_withdrawals SET status='approved' WHERE withdrawal_id=$1 AND status='pending' RETURNING user_id",wid)
+                r=await c.fetchrow("UPDATE advertiser_withdrawals SET status='approved' WHERE withdrawal_id=$1 AND status='pending' RETURNING user_id,amount",wid)
                 if r:
                     await c.execute("UPDATE advertiser_transactions SET status='approved' WHERE note=$1 AND status='pending'",f"Withdrawal request #{wid}")
+                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'approve_advertiser_withdrawal','advertiser_withdrawal',$2,$3::jsonb)",request["tg_user"]["id"],str(wid),json.dumps({"user_id":int(r["user_id"]),"amount_usdt":str(r["amount"])}))
                     await add_notification(c, r["user_id"], "withdrawal", "Advertiser withdrawal approved", "Your advertiser withdrawal was approved and is awaiting payment.", f"adv-withdrawal:{wid}:approved")
             elif action=="reject":
                 r=await c.fetchrow("UPDATE advertiser_withdrawals SET status='rejected' WHERE withdrawal_id=$1 AND status='pending' RETURNING user_id,amount",wid)
                 if r:
                     await c.execute("UPDATE advertiser_wallets SET available=available+$1,updated_at=NOW() WHERE user_id=$2",r["amount"],r["user_id"])
                     await c.execute("UPDATE advertiser_transactions SET status='rejected' WHERE note=$1",f"Withdrawal request #{wid}")
+                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'reject_advertiser_withdrawal','advertiser_withdrawal',$2,$3::jsonb)",request["tg_user"]["id"],str(wid),json.dumps({"user_id":int(r["user_id"]),"refund_usdt":str(r["amount"])}))
                     await add_notification(c, r["user_id"], "withdrawal", "Advertiser withdrawal rejected", f"Your {r['amount']:.2f} USDT was returned to your available balance.", f"adv-withdrawal:{wid}:rejected")
             elif action=="paid":
                 txid=str(data.get("txid","")).strip()
@@ -2481,6 +2488,7 @@ async def admin_advwithdraw_action(request):
                 r=await c.fetchrow("UPDATE advertiser_withdrawals SET status='paid',txid=$1 WHERE withdrawal_id=$2 AND status='approved' RETURNING user_id",txid,wid)
                 if r:
                     await c.execute("UPDATE advertiser_transactions SET status='paid' WHERE note=$1",f"Withdrawal request #{wid}")
+                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'pay_advertiser_withdrawal','advertiser_withdrawal',$2,$3::jsonb)",request["tg_user"]["id"],str(wid),json.dumps({"user_id":int(r["user_id"]),"txid":txid}))
                     await add_notification(c, r["user_id"], "withdrawal", "Advertiser withdrawal paid", "Your advertiser withdrawal has been marked as paid.", f"adv-withdrawal:{wid}:paid")
             else: raise web.HTTPBadRequest(text="Unknown action")
             if not r: raise web.HTTPNotFound(text="Request not found or already processed")
@@ -2578,6 +2586,7 @@ async def create_web_app():
     official_tasks.register_routes(app, core, require_admin)
     ad_safety.register_routes(app, core, require_admin)
     giveaways.register_routes(app, core, require_admin, activate_vip_membership)
+    finance_reconciliation.register_routes(app, core, require_admin)
     app.router.add_get("/api/tasks", api_tasks)
     app.router.add_get("/api/leaderboard", api_leaderboard)
     app.router.add_post("/api/tasks/submit", api_submit_task)
@@ -2636,6 +2645,7 @@ async def main():
     await giveaways.setup_database(core)
     await official_tasks.setup_database(core)
     await ad_safety.setup_database(core)
+    await finance_reconciliation.setup_database(core)
 
     async with core.db_pool.acquire() as c:
         await c.execute("ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS rejection_reason TEXT NOT NULL DEFAULT ''")
@@ -2646,6 +2656,8 @@ async def main():
             target_type TEXT NOT NULL,target_id TEXT NOT NULL,detail JSONB NOT NULL DEFAULT '{}'::jsonb,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         await c.execute("CREATE INDEX IF NOT EXISTS admin_audit_log_created ON admin_audit_log(audit_id DESC)")
+        await c.execute("""CREATE TABLE IF NOT EXISTS admin_backup_log(backup_id BIGSERIAL PRIMARY KEY,admin_id BIGINT NOT NULL,sha256 CHAR(64) NOT NULL,compressed_bytes BIGINT NOT NULL,table_count INTEGER NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await c.execute("CREATE INDEX IF NOT EXISTS admin_backup_log_created ON admin_backup_log(backup_id DESC)")
         await c.execute("""CREATE TABLE IF NOT EXISTS user_support_tickets(
             ticket_id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(user_id),
             subject TEXT NOT NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','answered','closed')),
