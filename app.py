@@ -1699,6 +1699,73 @@ async def require_admin(request):
 
 
 
+async def admin_referral_review_queue(request):
+    await require_admin(request)
+    async with core.db_pool.acquire() as c:
+        rows=await c.fetch(
+            """SELECT review_id,referrer_id,referred_user_id,reason,created_at
+               FROM referral_review_queue WHERE status='pending'
+               ORDER BY created_at ASC LIMIT 100"""
+        )
+    return json_response({"items":[
+        {"id":int(r["review_id"]),"referrer_id":int(r["referrer_id"]),
+         "referred_user_id":int(r["referred_user_id"]),"reason":r["reason"],
+         "created_at":r["created_at"].isoformat()} for r in rows
+    ]})
+
+
+async def admin_referral_review(request):
+    await require_admin(request)
+    data=await body_json(request)
+    try:
+        review_id=int(data.get("id"))
+    except (TypeError,ValueError):
+        raise web.HTTPBadRequest(text="Invalid referral review ID.")
+    action=str(data.get("action","")).lower()
+    if action not in ("approve","reject"):
+        raise web.HTTPBadRequest(text="Choose approve or reject.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            row=await c.fetchrow(
+                """SELECT review_id,referrer_id,referred_user_id,status
+                   FROM referral_review_queue WHERE review_id=$1 FOR UPDATE""",
+                review_id
+            )
+            if not row or row["status"]!="pending":
+                raise web.HTTPConflict(text="Referral review not found or already handled.")
+            if action=="approve":
+                referred=await c.fetchrow(
+                    "SELECT referred_by,referral_paid FROM users WHERE user_id=$1 FOR UPDATE",
+                    row["referred_user_id"]
+                )
+                if not referred or int(referred["referred_by"] or 0)!=int(row["referrer_id"]):
+                    raise web.HTTPConflict(text="Referral attribution no longer matches this review.")
+                if referred["referral_paid"]:
+                    raise web.HTTPConflict(text="This referral bonus has already been paid.")
+                bonus=int(await core.get_setting("referral_bonus",core.REFERRAL_BONUS))
+                if bonus<=0:
+                    raise web.HTTPConflict(text="Referral bonus is currently disabled.")
+                await core.apply_points(
+                    c,row["referrer_id"],bonus,"referral","user",str(row["referred_user_id"]),
+                    f"referral:{row['referred_user_id']}"
+                )
+                await c.execute(
+                    "UPDATE users SET referral_paid=TRUE WHERE user_id=$1",
+                    row["referred_user_id"]
+                )
+                status="approved"
+                awarded=bonus
+            else:
+                status="rejected"
+                awarded=0
+            await c.execute(
+                """UPDATE referral_review_queue SET status=$1,points_awarded=$2,
+                   reviewed_by=$3,reviewed_at=NOW() WHERE review_id=$4""",
+                status,awarded,request["tg_user"]["id"],review_id
+            )
+    return json_response({"ok":True,"message":"Referral "+status+(" and bonus awarded." if awarded else ".")})
+
+
 async def admin_database_backup(request):
     """Admin-only, read-only full logical JSON export for the Free Postgres instance."""
     await require_admin(request)
@@ -1817,73 +1884,6 @@ async def admin_finance(request):
         "approved_advertiser_withdrawals": {"count": int(approved_adv["count"]), "usdt": usdt_amount(approved_adv["amount"])},
         "issued": issued,
     })
-
-
-async def admin_referral_review_queue(request):
-    await require_admin(request)
-    async with core.db_pool.acquire() as c:
-        rows=await c.fetch(
-            """SELECT review_id,referrer_id,referred_user_id,reason,created_at
-               FROM referral_review_queue WHERE status='pending'
-               ORDER BY created_at ASC LIMIT 100"""
-        )
-    return json_response({"items":[
-        {"id":int(r["review_id"]),"referrer_id":int(r["referrer_id"]),
-         "referred_user_id":int(r["referred_user_id"]),"reason":r["reason"],
-         "created_at":r["created_at"].isoformat()} for r in rows
-    ]})
-
-
-async def admin_referral_review(request):
-    await require_admin(request)
-    data=await body_json(request)
-    try:
-        review_id=int(data.get("id"))
-    except (TypeError,ValueError):
-        raise web.HTTPBadRequest(text="Invalid referral review ID.")
-    action=str(data.get("action","")).lower()
-    if action not in ("approve","reject"):
-        raise web.HTTPBadRequest(text="Choose approve or reject.")
-    async with core.db_pool.acquire() as c:
-        async with c.transaction():
-            row=await c.fetchrow(
-                """SELECT review_id,referrer_id,referred_user_id,status
-                   FROM referral_review_queue WHERE review_id=$1 FOR UPDATE""",
-                review_id
-            )
-            if not row or row["status"]!="pending":
-                raise web.HTTPConflict(text="Referral review not found or already handled.")
-            if action=="approve":
-                referred=await c.fetchrow(
-                    "SELECT referred_by,referral_paid FROM users WHERE user_id=$1 FOR UPDATE",
-                    row["referred_user_id"]
-                )
-                if not referred or int(referred["referred_by"] or 0)!=int(row["referrer_id"]):
-                    raise web.HTTPConflict(text="Referral attribution no longer matches this review.")
-                if referred["referral_paid"]:
-                    raise web.HTTPConflict(text="This referral bonus has already been paid.")
-                bonus=int(await core.get_setting("referral_bonus",core.REFERRAL_BONUS))
-                if bonus<=0:
-                    raise web.HTTPConflict(text="Referral bonus is currently disabled.")
-                await core.apply_points(
-                    c,row["referrer_id"],bonus,"referral","user",str(row["referred_user_id"]),
-                    f"referral:{row['referred_user_id']}"
-                )
-                await c.execute(
-                    "UPDATE users SET referral_paid=TRUE WHERE user_id=$1",
-                    row["referred_user_id"]
-                )
-                status="approved"
-                awarded=bonus
-            else:
-                status="rejected"
-                awarded=0
-            await c.execute(
-                """UPDATE referral_review_queue SET status=$1,points_awarded=$2,
-                   reviewed_by=$3,reviewed_at=NOW() WHERE review_id=$4""",
-                status,awarded,request["tg_user"]["id"],review_id
-            )
-    return json_response({"ok":True,"message":"Referral "+status+(" and bonus awarded." if awarded else ".")})
 
 
 async def admin_summary(request):
