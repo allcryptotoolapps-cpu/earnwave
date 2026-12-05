@@ -343,6 +343,8 @@ async def user_has_vip_entitlement(conn, user_id, entitlement):
 
 async def activate_vip_membership(conn, user_id, plan_code, duration_days, granted_by=None):
     """Activate a tier; buying the same active tier extends its remaining time."""
+    # Serialize simultaneous purchases/grants even when the user has no current row.
+    await conn.execute("SELECT pg_advisory_xact_lock($1)", int(user_id))
     current = await conn.fetchrow(
         """SELECT plan_code,expires_at FROM vip_memberships
            WHERE user_id=$1 AND status='active' AND expires_at>NOW()
