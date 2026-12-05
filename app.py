@@ -822,6 +822,7 @@ async def api_membership(request):
                 "benefits":list(p["benefits"] or [])}
     return json_response({
         "current": ({"id":int(current["membership_id"]),"status":current["status"],
+                     "is_test_access":bool(current.get("is_test_access",False)),
                      "started_at":current["started_at"],"expires_at":current["expires_at"],"days_remaining":int(current["days_remaining"]),
                      "code":current["code"],"name":current["name"],
                      "badge_label":current["badge_label"],"accent":current["accent"],
