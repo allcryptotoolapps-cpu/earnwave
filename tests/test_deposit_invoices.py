@@ -126,9 +126,11 @@ class DepositInvoiceBehaviorTests(unittest.TestCase):
         self.users = []
         self.txids = []
         self._lookup = self.core.lookup_usdt_transfer
+        self._fetch = self.core.fetch_usdt_transfer
 
     def tearDown(self):
         self.core.lookup_usdt_transfer = self._lookup
+        self.core.fetch_usdt_transfer = self._fetch
         self.core.secrets.randbelow = __import__("secrets").randbelow
         self.loop.run_until_complete(self._cleanup())
 
@@ -167,8 +169,9 @@ class DepositInvoiceBehaviorTests(unittest.TestCase):
         async def fake(network, txid):
             payload = dict(found)
             payload["network"] = network
+            payload.setdefault("recipient", TRON_ADDRESS if network == "TRC20" else BEP_ADDRESS)
             return payload
-        self.core.lookup_usdt_transfer = fake
+        self.core.fetch_usdt_transfer = fake
 
     def test_active_amounts_are_globally_unique_and_retry_on_conflict(self):
         first, second = self.uid(1), self.uid(2)
@@ -411,3 +414,204 @@ class DepositInvoiceBehaviorTests(unittest.TestCase):
             main.raw_value_for_amount("TRC20", Decimal("10.004183")),
             main.raw_value_for_amount("TRC20", Decimal("10")),
         )
+
+    def test_payment_inside_the_grace_window_matches_after_the_invoice_is_closed(self):
+        owner, admin, stranger = self.uid(20), self.uid(21), self.uid(22)
+        txid = "88" * 32
+        self.remember(txid)
+
+        async def run():
+            await self.add_user(owner)
+            await self.add_user(admin)
+            await self.add_user(stranger)
+            invoice = await self.core.create_deposit_invoice(owner, "TRC20", "6")
+            paid_at = datetime.now(timezone.utc) - timedelta(days=3)
+            async with self.core.db_pool.acquire() as conn:
+                await conn.execute(
+                    """UPDATE deposit_invoices
+                       SET status='closed',
+                           created_at=$2,
+                           expires_at=$3,
+                           grace_until=$4
+                       WHERE invoice_id=$1""",
+                    invoice["invoice_id"],
+                    paid_at - timedelta(hours=2),
+                    paid_at - timedelta(hours=1),
+                    paid_at + timedelta(hours=1),
+                )
+            self.patch_lookup({
+                "ok": True, "sender": "TLateAfterGracexxxxxxxxxxxxxxxxx",
+                "value_raw": int(invoice["exact_amount"] * Decimal(10 ** 6)),
+                "chain_timestamp": paid_at,
+            })
+            recorded = await self.core.classify_and_record_deposit("TRC20", txid, stranger)
+            credited = await self.core.credit_late_deposit(admin, recorded["record_id"])
+            async with self.core.db_pool.acquire() as conn:
+                owner_balance = await conn.fetchval("SELECT available FROM advertiser_wallets WHERE user_id=$1", owner)
+                stranger_balance = await conn.fetchval("SELECT available FROM advertiser_wallets WHERE user_id=$1", stranger)
+            return recorded, credited, owner_balance, stranger_balance
+
+        recorded, credited, owner_balance, stranger_balance = self.run_async(run())
+        self.assertEqual(recorded["status"], "late_review")
+        self.assertEqual(recorded["user_id"], owner)
+        self.assertTrue(credited["ok"])
+        self.assertEqual(credited["user_id"], owner)
+        self.assertEqual(owner_balance, Decimal(recorded["exact_amount"]))
+        self.assertEqual(stranger_balance, Decimal("0"))
+
+    def test_overlapping_windows_for_one_amount_go_to_unmatched(self):
+        owner = self.uid(23)
+        txid = "99" * 32
+        self.remember(txid)
+
+        async def run():
+            await self.add_user(owner)
+            invoice = await self.core.create_deposit_invoice(owner, "TRC20", "7")
+            paid_at = datetime.now(timezone.utc) - timedelta(days=2)
+            start = paid_at - timedelta(hours=3)
+            async with self.core.db_pool.acquire() as conn:
+                await conn.execute(
+                    """UPDATE deposit_invoices
+                       SET status='closed', created_at=$2, expires_at=$3, grace_until=$4
+                       WHERE invoice_id=$1""",
+                    invoice["invoice_id"], start, paid_at - timedelta(hours=1), paid_at + timedelta(hours=2),
+                )
+                await conn.execute(
+                    """INSERT INTO deposit_invoices(
+                         user_id, network, base_amount, exact_amount, deposit_address,
+                         status, created_at, expires_at, grace_until
+                       ) VALUES($1,'TRC20',$2,$3,$4,'closed',$5,$6,$7)""",
+                    owner, invoice["exact_amount"], invoice["exact_amount"], TRON_ADDRESS,
+                    start, paid_at - timedelta(hours=1), paid_at + timedelta(hours=2),
+                )
+            self.patch_lookup({
+                "ok": True, "sender": "TAmbiguousxxxxxxxxxxxxxxxxxxxxx",
+                "value_raw": int(invoice["exact_amount"] * Decimal(10 ** 6)),
+                "chain_timestamp": paid_at,
+            })
+            recorded = await self.core.classify_and_record_deposit("TRC20", txid, owner)
+            async with self.core.db_pool.acquire() as conn:
+                linked = await conn.fetchval(
+                    "SELECT COUNT(*) FROM deposit_invoices WHERE txid=$1", self.core.normalize_txid(txid))
+            return recorded, linked
+
+        recorded, linked = self.run_async(run())
+        self.assertEqual(recorded["status"], "unmatched")
+        self.assertEqual(recorded["reason"], "ambiguous_invoice")
+        self.assertEqual(linked, 0)
+
+    def test_a_second_txid_cannot_claim_an_invoice_that_already_has_a_payment(self):
+        owner = self.uid(24)
+        first, second = "ab" * 32, "cd" * 32
+        self.remember(first)
+        self.remember(second)
+
+        async def run():
+            await self.add_user(owner)
+            invoice = await self.core.create_deposit_invoice(owner, "TRC20", "9")
+            when = datetime.now(timezone.utc)
+            value = int(invoice["exact_amount"] * Decimal(10 ** 6))
+            self.patch_lookup({
+                "ok": True, "sender": "TFirstxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "value_raw": value, "chain_timestamp": when,
+            })
+            opened = await self.core.classify_and_record_deposit("TRC20", first, owner)
+            extra = await self.core.classify_and_record_deposit("TRC20", second, owner)
+            async with self.core.db_pool.acquire() as conn:
+                stored = await conn.fetchval(
+                    "SELECT txid FROM deposit_invoices WHERE invoice_id=$1", invoice["invoice_id"])
+            return opened, extra, stored
+
+        opened, extra, stored = self.run_async(run())
+        self.assertEqual(opened["status"], "submitted")
+        self.assertEqual(extra["status"], "unmatched")
+        self.assertEqual(extra["reason"], "invoice_already_has_payment")
+        self.assertEqual(stored, self.core.normalize_txid(first))
+
+    def test_concurrent_different_txids_associate_only_one_payment(self):
+        owner = self.uid(25)
+        first, second = "ee" * 32, "ff" * 32
+        self.remember(first)
+        self.remember(second)
+
+        async def run():
+            await self.add_user(owner)
+            invoice = await self.core.create_deposit_invoice(owner, "TRC20", "11")
+            when = datetime.now(timezone.utc)
+            value = int(invoice["exact_amount"] * Decimal(10 ** 6))
+            self.patch_lookup({
+                "ok": True, "sender": "TRacexxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "value_raw": value, "chain_timestamp": when,
+            })
+            results = await asyncio.gather(
+                self.core.classify_and_record_deposit("TRC20", first, owner),
+                self.core.classify_and_record_deposit("TRC20", second, owner),
+            )
+            async with self.core.db_pool.acquire() as conn:
+                stored = await conn.fetchval(
+                    "SELECT txid FROM deposit_invoices WHERE invoice_id=$1", invoice["invoice_id"])
+                proofs = await conn.fetchval(
+                    "SELECT COUNT(*) FROM advertiser_transactions WHERE invoice_id=$1", invoice["invoice_id"])
+            return results, stored, proofs
+
+        results, stored, proofs = self.run_async(run())
+        associated = [item for item in results if item.get("status") == "submitted"]
+        blocked = [item for item in results if item.get("reason") == "invoice_already_has_payment"]
+        self.assertEqual(len(associated), 1)
+        self.assertEqual(len(blocked), 1)
+        self.assertEqual(proofs, 1)
+        self.assertIn(stored, {self.core.normalize_txid(first), self.core.normalize_txid(second)})
+
+    def test_verification_uses_the_address_stored_on_the_invoice(self):
+        owner, admin = self.uid(26), self.uid(27)
+        txid = "12" * 32
+        other = "13" * 32
+        self.remember(txid)
+        self.remember(other)
+        new_address = "TNewAddressEFGHJKLMNPQRSTUVWxy1234"
+
+        async def run():
+            await self.add_user(owner)
+            await self.add_user(admin)
+            await self.core.set_setting("deposit_address_TRC20", TRON_ADDRESS)
+            invoice = await self.core.create_deposit_invoice(owner, "TRC20", "15")
+            stored = invoice["deposit_address"]
+            await self.core.set_setting("deposit_address_TRC20", new_address)
+            when = datetime.now(timezone.utc)
+            value = int(invoice["exact_amount"] * Decimal(10 ** 6))
+            seen = []
+
+            async def fetch(network, tx_hash):
+                recipient = TRON_ADDRESS if self.core.normalize_txid(tx_hash) == self.core.normalize_txid(txid) else new_address
+                return {
+                    "ok": True, "network": network, "sender": "TPayerxxxxxxxxxxxxxxxxxxxxxxxxx",
+                    "recipient": recipient, "value_raw": value, "chain_timestamp": when,
+                }
+
+            self.core.fetch_usdt_transfer = fetch
+            original_lookup = self.core.lookup_usdt_transfer
+
+            async def watching_lookup(network, tx_hash, deposit_address=None):
+                seen.append(deposit_address)
+                return await original_lookup(network, tx_hash, deposit_address)
+
+            self.core.lookup_usdt_transfer = watching_lookup
+            matched = await self.core.classify_and_record_deposit("TRC20", txid, owner)
+            approved = await self.core.approve_pending_deposit(admin, matched["proof_id"])
+            missed = await self.core.classify_and_record_deposit("TRC20", other, owner)
+            async with self.core.db_pool.acquire() as conn:
+                linked = await conn.fetchval(
+                    "SELECT invoice_id FROM deposit_invoices WHERE txid=$1", self.core.normalize_txid(other))
+                balance = await conn.fetchval("SELECT available FROM advertiser_wallets WHERE user_id=$1", owner)
+            await self.core.set_setting("deposit_address_TRC20", TRON_ADDRESS)
+            return matched, approved, missed, linked, balance, seen, stored
+
+        matched, approved, missed, linked, balance, seen, stored = self.run_async(run())
+        self.assertEqual(stored, TRON_ADDRESS)
+        self.assertEqual(matched["status"], "submitted")
+        self.assertTrue(approved["ok"])
+        self.assertIn(TRON_ADDRESS, seen)
+        self.assertNotEqual(missed.get("invoice_id"), matched["invoice_id"])
+        self.assertEqual(missed["status"], "unmatched")
+        self.assertIsNone(linked)
+        self.assertEqual(balance, Decimal(matched["exact_amount"]))

@@ -1536,7 +1536,7 @@ async function loadDepositReview(){
       const action = item.kind === "late_review"
         ? '<button class="btn smallbtn" type="button" onclick="creditLateDeposit(' + Number(item.record_id) + ')">Credit</button>'
         : "";
-      return '<div class="cell"><div style="flex:1"><div class="title">' + esc(item.kind) + " · " + esc(item.exact_amount) + " " + esc(item.network) + '</div><div class="sub">User ' + esc(item.user_id || "none") + " · " + esc(item.txid) + "</div></div>" + action + "</div>";
+      return '<div class="cell"><div style="flex:1"><div class="title">' + esc(item.kind) + " · " + esc(item.exact_amount) + " " + esc(item.network) + '</div><div class="sub">' + esc(item.reason || "Review") + " · user " + esc(item.user_id || "none") + " · " + esc(item.txid) + "</div></div>" + action + "</div>";
     }).join("") + "</div>";
   } catch (e) { showError("depositReviewBody", "Could not load this.", e.message); }
 }
