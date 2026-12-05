@@ -218,13 +218,32 @@ async def setup_database():
           ON CONFLICT(key) DO UPDATE SET value =
             GREATEST(COALESCE(NULLIF(settings.value,'')::BIGINT,5000),5000)::TEXT
         """)
-        # Existing test campaigns created by the previous version must never
-        # become real paid campaigns after this migration.
-        await c.execute("""
-          UPDATE campaigns
-          SET is_test=TRUE, budget_reserved=FALSE
-          WHERE title LIKE 'TEST:%'
-        """)
+        # Remove legacy test campaigns from all live feeds and safely return
+        # only budget that is still actually reserved in the advertiser wallet.
+        async with c.transaction():
+            await c.execute("UPDATE campaigns SET is_test=TRUE WHERE title ILIKE 'TEST:%'")
+            test_rows = await c.fetch("""
+              SELECT campaign_id,advertiser_id,total_budget,spent,budget_reserved
+              FROM campaigns
+              WHERE is_test=TRUE AND status IN ('active','pending_payment','pending_review')
+              FOR UPDATE
+            """)
+            for test_campaign in test_rows:
+                if test_campaign["budget_reserved"]:
+                    remaining = max(test_campaign["total_budget"] - test_campaign["spent"], Decimal("0"))
+                    wallet = await c.fetchrow(
+                        "SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",
+                        test_campaign["advertiser_id"],
+                    )
+                    refund = min(remaining, wallet["reserved"]) if wallet else Decimal("0")
+                    if refund > 0:
+                        await c.execute("""UPDATE advertiser_wallets
+                          SET available=available+$1,reserved=reserved-$1,updated_at=NOW()
+                          WHERE user_id=$2""",refund,test_campaign["advertiser_id"])
+                await c.execute("""UPDATE campaigns
+                  SET status='rejected',budget_reserved=FALSE,updated_at=NOW()
+                  WHERE campaign_id=$1""",test_campaign["campaign_id"])
+        await c.execute("UPDATE tasks SET active=FALSE WHERE title ILIKE '%test%'")
         await c.execute("""
         CREATE TABLE IF NOT EXISTS admin_audit_log(
           audit_id BIGSERIAL PRIMARY KEY,
