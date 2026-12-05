@@ -638,9 +638,14 @@ details.fold summary{min-height:49px;font-size:14px}
     </div>
     <div class="section-head"><div><span class="eyebrow">Earnwave verified</span><h2>Available tasks</h2></div></div>
     <div id="taskList"><div class="group"><div class="cell"><div style="flex:1"><span class="skel w80"></span><span class="skel w40"></span></div></div></div></div>
-    <div class="section-head"><div><span class="eyebrow">Later</span><h2>Coming soon</h2></div></div>
-    <div class="soon" aria-disabled="true"><span>Daily check-in</span><span class="badge">Coming soon</span></div>
-    <div class="soon" aria-disabled="true"><span>Platform bonuses</span><span class="badge">Coming soon</span></div>
+    <div class="section-head"><div><span class="eyebrow">Daily reward</span><h2>Check in</h2></div><span class="badge" id="checkinStreak">Day 1 / 7</span></div>
+    <div class="panel" id="dailyCheckinPanel">
+      <div class="row"><span class="tile gold">✦</span><div style="flex:1;min-width:0"><h3 id="checkinTitle">Your daily reward</h3><p id="checkinDetail">Claim today's points and build your streak.</p></div><strong id="checkinReward">+10 pts</strong></div>
+      <div class="cell"><span>Weekly streak bonus</span><strong id="checkinWeeklyBonus">+40 points on day 7</strong></div>
+      <button class="btn" id="checkinButton" type="button" onclick="claimDailyCheckin()">Claim daily reward</button>
+      <p class="note">One claim per UTC day. Your streak resets if you miss a day.</p>
+    </div>
+    <div class="soon" aria-disabled="true"><span>More platform bonuses</span><span class="badge">Coming soon</span></div>
   </section>
 
   <section id="campaigns" class="section" aria-label="Campaigns">
@@ -1160,7 +1165,7 @@ function navigate(page){
   if (section) section.classList.add("active");
   haptic("select");
   if (page === "wallet") refreshWallet();
-  if (page === "tasks") { loadTasks(); loadAdStatus(); }
+  if (page === "tasks") { loadTasks(); loadAdStatus(); loadDailyCheckin(); }
   if (page === "campaigns") loadCampaigns();
   if (page === "admin") { loadAdminSummary(); loadAdminList(); }
   if (page === "home") loadHomeHistory();
@@ -1366,6 +1371,51 @@ async function loadAdStatus(){
     const fallback = {playable:false, configured:false, detail:e.message};
     paintProvider("monetag", fallback);
     paintProvider("adsun", fallback);
+  }
+}
+async function loadDailyCheckin(){
+  const button = el("checkinButton");
+  if (!button) return;
+  if (!tg || !tg.initData) {
+    button.disabled = true;
+    setText("checkinDetail", "Open EarnWave from Telegram to claim your daily reward.");
+    return;
+  }
+  try {
+    const d = await api("/api/daily-checkin");
+    setText("checkinStreak", "Day " + Number(d.streak_day || 1) + " / 7");
+    setText("checkinReward", "+" + Number(d.reward_points || 10).toLocaleString() + " pts");
+    setText("checkinWeeklyBonus", "+" + Number(d.weekly_bonus || 40).toLocaleString() + " points on day 7");
+    if (d.claimed) {
+      setText("checkinTitle", "Today's reward claimed");
+      setText("checkinDetail", "You earned " + Number(d.reward_points || 0).toLocaleString() + " points today. Come back after 00:00 UTC.");
+      button.textContent = "Claimed today";
+      button.disabled = true;
+    } else {
+      setText("checkinTitle", "Your daily reward");
+      setText("checkinDetail", "Claim " + Number(d.reward_points || 10).toLocaleString() + " points and keep your streak.");
+      button.textContent = "Claim daily reward";
+      button.disabled = false;
+    }
+  } catch (e) {
+    button.disabled = true;
+    setText("checkinDetail", e.message || "Daily reward is temporarily unavailable.");
+  }
+}
+async function claimDailyCheckin(){
+  const button = el("checkinButton");
+  if (!button || button.disabled) return;
+  button.disabled = true;
+  button.textContent = "Claiming...";
+  try {
+    const d = await api("/api/daily-checkin/claim", {method:"POST", body:JSON.stringify({})});
+    await loadMe();
+    await loadDailyCheckin();
+    await loadHomeHistory();
+    toast(d.already_claimed ? "Today's reward was already claimed." : "+" + Number(d.reward_points || 0).toLocaleString() + " points added.");
+  } catch (e) {
+    toast(e.message || "Could not claim daily reward.", true);
+    await loadDailyCheckin();
   }
 }
 async function loadTasks(){

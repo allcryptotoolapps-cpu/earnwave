@@ -189,6 +189,18 @@ async def setup_database():
           ON points_ledger(user_id, created_at DESC);
         CREATE INDEX IF NOT EXISTS points_ledger_reason_created
           ON points_ledger(reason, created_at DESC);
+
+        CREATE TABLE IF NOT EXISTS daily_checkins(
+          checkin_id BIGSERIAL PRIMARY KEY,
+          user_id BIGINT NOT NULL REFERENCES users(user_id),
+          checkin_date DATE NOT NULL,
+          streak_day SMALLINT NOT NULL CHECK(streak_day BETWEEN 1 AND 7),
+          reward_points BIGINT NOT NULL CHECK(reward_points > 0),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          UNIQUE(user_id, checkin_date)
+        );
+        CREATE INDEX IF NOT EXISTS daily_checkins_user_date
+          ON daily_checkins(user_id, checkin_date DESC);
         """)
         await c.execute("""
           INSERT INTO settings(key,value) VALUES
