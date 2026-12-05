@@ -670,20 +670,6 @@ async def user_has_vip_entitlement(conn, user_id, entitlement):
                         WHERE t.user_id=$1 AND t.expires_at>NOW() AND p.{column})""", user_id))
 
 
-async def user_has_vip_entitlement(conn, user_id, entitlement):
-    """Safe reusable entitlement check for future VIP-gated API features."""
-    column = VIP_ENTITLEMENT_COLUMNS.get(str(entitlement))
-    if not column:
-        raise ValueError("Unknown VIP entitlement.")
-    return bool(await conn.fetchval(
-        f"""SELECT p.{column} FROM vip_memberships m
-            JOIN vip_plans p ON p.code=m.plan_code
-            WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
-            ORDER BY m.expires_at DESC LIMIT 1""",
-        user_id,
-    ))
-
-
 async def activate_vip_membership(conn, user_id, plan_code, duration_days, granted_by=None):
     """Activate a tier; buying the same active tier extends its remaining time."""
     # Serialize simultaneous purchases/grants even when the user has no current row.
@@ -712,10 +698,12 @@ async def api_vip_visual_settings_get(request):
     async with core.db_pool.acquire() as c:
         row=await c.fetchrow("""SELECT live_effect,profile_theme,avatar_frame,name_accent
             FROM user_vip_visual_settings WHERE user_id=$1""",uid)
-        vip_active=bool(await c.fetchval("""SELECT 1 FROM vip_memberships m
-            JOIN vip_plans p ON p.code=m.plan_code
-            WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
-              AND p.code='vip_experience' LIMIT 1""",uid))
+        vip_active=bool(await c.fetchval("""SELECT
+            EXISTS(SELECT 1 FROM vip_memberships m JOIN vip_plans p ON p.code=m.plan_code
+                   WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
+                     AND p.code='vip_experience')
+            OR EXISTS(SELECT 1 FROM vip_test_access t
+                      WHERE t.user_id=$1 AND t.expires_at>NOW())""",uid))
         owned=await c.fetch("SELECT theme_code FROM profile_theme_ownership WHERE user_id=$1",uid)
     saved={
         "live_effect":row["live_effect"] if row else "none",
@@ -751,10 +739,12 @@ async def api_vip_visual_settings_save(request):
     async with core.db_pool.acquire() as c:
         current=await c.fetchrow("""SELECT live_effect,profile_theme,avatar_frame,name_accent
             FROM user_vip_visual_settings WHERE user_id=$1""",uid)
-        vip_active=bool(await c.fetchval("""SELECT 1 FROM vip_memberships m
-            JOIN vip_plans p ON p.code=m.plan_code
-            WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
-              AND p.code='vip_experience' LIMIT 1""",uid))
+        vip_active=bool(await c.fetchval("""SELECT
+            EXISTS(SELECT 1 FROM vip_memberships m JOIN vip_plans p ON p.code=m.plan_code
+                   WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
+                     AND p.code='vip_experience')
+            OR EXISTS(SELECT 1 FROM vip_test_access t
+                      WHERE t.user_id=$1 AND t.expires_at>NOW())""",uid))
         effect=str(data.get("live_effect",current["live_effect"] if current else "none")).lower()
         theme=str(data.get("profile_theme",current["profile_theme"] if current else "obsidian")).lower()
         frame=str(data.get("avatar_frame",current["avatar_frame"] if current else "none")).lower()
