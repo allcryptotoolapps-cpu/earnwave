@@ -636,7 +636,7 @@ VIP_ENTITLEMENT_COLUMNS = {
 async def get_active_vip_membership(conn, user_id):
     """Return paid VIP first, otherwise temporary admin-only test access."""
     current = await conn.fetchrow(
-        """SELECT m.membership_id,m.plan_code,m.started_at,m.expires_at,
+        """SELECT m.membership_id,m.plan_code,m.status,m.started_at,m.expires_at,
                   GREATEST(0,CEIL(EXTRACT(EPOCH FROM (m.expires_at-NOW()))/86400))::int AS days_remaining,
                   p.code AS code,p.name,p.badge_label,p.accent,p.vip_badge_enabled,
                   p.priority_support_enabled,p.early_access_enabled,p.benefits,
@@ -648,6 +648,7 @@ async def get_active_vip_membership(conn, user_id):
         return current
     return await conn.fetchrow(
         """SELECT 0::bigint AS membership_id,'vip_experience'::text AS plan_code,
+                  'active'::text AS status,
                   t.created_at AS started_at,t.expires_at,
                   GREATEST(0,CEIL(EXTRACT(EPOCH FROM (t.expires_at-NOW()))/86400))::int AS days_remaining,
                   p.code AS code,p.name,p.badge_label,p.accent,p.vip_badge_enabled,
