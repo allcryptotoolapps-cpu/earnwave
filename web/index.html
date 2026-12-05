@@ -100,6 +100,11 @@ h2{margin:4px 0 0;font-size:22px;letter-spacing:-.035em;font-weight:680}
 .earn-center em{display:block;margin-top:3px;font-style:normal;font-size:13px;font-weight:400;color:rgba(255,255,255,.86)}
 .earn-center .eyebrow{color:#f3e6c4}
 .wallet-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.home-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.home-shortcuts .wallet-action{min-height:112px}
+.home-shortcuts .badge{margin-left:4px}
+.nav-btn{font-size:9px}
+.nav-btn svg{width:22px;height:22px}
 .wallet-action{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:108px;padding:14px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);text-align:left;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .wallet-action strong{font-size:15px;font-weight:650}
 .wallet-action small{color:var(--muted);font-size:12px;font-weight:400}
@@ -154,8 +159,8 @@ h2{margin:4px 0 0;font-size:22px;letter-spacing:-.035em;font-weight:680}
 .cell{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px}
 .cell+.cell{border-top:1px solid var(--line)}
 .cell .title{font-weight:640;font-size:16px}
-#historyList .cell,#homeHistory .cell,#financeBody .cell{min-height:64px}
-#historyList .end,#homeHistory .end,#financeBody .cell strong{white-space:nowrap;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+#historyList .cell,#financeBody .cell{min-height:64px}
+#historyList .end,#financeBody .cell strong{white-space:nowrap;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
 .cell .sub{margin-top:3px;color:var(--faint);font-size:13px}
 .cell .end{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
 .badge{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--muted);font-size:11px;font-weight:750;letter-spacing:.04em}
@@ -448,7 +453,7 @@ h2{
 .cell{gap:10px;padding:12px 14px}
 .cell .title{font-size:14px;line-height:1.35}
 .cell .sub{font-size:11.5px;line-height:1.4}
-#historyList .end,#homeHistory .end,#financeBody .cell strong{font-size:13.5px}
+#historyList .end,#financeBody .cell strong{font-size:13.5px}
 .badge{font-size:10px}
 label{margin:11px 0 5px;font-size:12px}
 input,textarea,select{border-radius:12px}
@@ -761,117 +766,48 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
   </header>
 
   <section id="home" class="section active" aria-label="Home">
-    <div class="intro">
-      <span class="eyebrow">Your Earnwave</span>
-      <h1 id="greeting">Hello</h1>
-      <p class="lede" id="homeTitle">Every step forward, in one place.</p>
-    </div>
-    <div class="balance">
-      <div class="balance-top">
-        <div class="kicker">Available balance</div>
-        <span class="live-pill" id="balanceLive">Live</span>
-      </div>
-      <div class="amount" id="balance">0<span>pts</span></div>
-      <div class="balance-split">
-        <div><small>USDT value</small><strong id="usdtValue">$0.00</strong></div>
-        <div><small>Min. withdrawal</small><strong id="minWithdraw">5,000 points</strong></div>
-      </div>
-      <div class="equiv" id="rateLine">1,000 points = 1 USDT</div>
-      <div class="balance-actions">
-        <button class="chip-action" type="button" onclick="openSheet('withdrawSheet')"><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>Withdraw</button>
-        <button class="chip-action" type="button" onclick="openHistory()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg>Transactions</button>
-      </div>
-    </div>
-    <div class="section-head">
-      <div><span class="eyebrow">Your activity</span><h2>Progress snapshot</h2></div>
-      <span class="quiet-link">Live data</span>
-    </div>
-    <div class="stats">
-      <div class="stat"><small>Referrals</small><strong id="refCount">0</strong><em>People invited</em></div>
-      <div class="stat"><small>Paid referrals</small><strong id="paidRefCount">0</strong><em id="refBonus">0 points bonus</em></div>
-      <div class="stat"><small>Available tasks</small><strong id="taskCount">0</strong><em>Ready to do</em></div>
-      <div class="stat"><small>Active campaigns</small><strong id="campaignCount">0</strong><em>Open now</em></div>
-    </div>
-    <div class="leaderboard panel" id="leaderboardPanel">
-      <div class="section-head" style="margin-top:0">
-        <div><span class="eyebrow">EarnWave community</span><h2>Leaderboard</h2></div>
-        <span class="badge">Top 50</span>
-      </div>
-      <div class="leaderboard-tabs" role="tablist" aria-label="Leaderboard period">
-        <button class="active" id="leaderboardWeeklyTab" type="button" aria-selected="true" onclick="loadLeaderboard('weekly')">This week</button>
-        <button id="leaderboardAllTab" type="button" aria-selected="false" onclick="loadLeaderboard('all_time')">All time</button>
-      </div>
-      <div class="leaderboard-self" id="leaderboardSelf"><span>Your rank</span><strong>Loading…</strong></div>
-      <div id="leaderboardList"><div class="group"><div class="cell"><div style="flex:1"><span class="skel w80"></span><span class="skel w40"></span></div></div></div></div>
-      <p class="note">Rankings count verified points earned from platform activities. Admin adjustments and refunds do not count. Weekly rankings reset every Monday (UTC).</p>
-    </div>
-    <button class="earn-center" type="button" onclick="openTasks()">
-      <span class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg></span>
-      <span><span class="eyebrow">Earn center</span><strong>Your next reward starts here.</strong><em>Tasks and ads show up when they are ready.</em></span>
-    </button>
-    <div class="section-head">
-      <div><span class="eyebrow">Account</span><h2>Recent activity</h2></div>
-      <button class="quiet-link" type="button" onclick="openHistory()">View all</button>
-    </div>
-    <div id="homeHistory"><div class="group"><div class="cell"><div style="flex:1"><span class="skel w60"></span><span class="skel w40"></span></div></div></div></div>
-  </section>
+  <div class="intro"><span class="eyebrow">Your EarnWave</span><h1 id="greeting">Hello</h1><p class="lede" id="homeTitle">Your balance and account, all in one place.</p></div>
+  <div class="balance">
+    <div class="balance-top"><div class="kicker">Available balance</div><span class="live-pill" id="balanceLive">Live</span></div>
+    <div class="amount" id="balance">0<span>pts</span></div>
+    <div class="balance-split"><div><small>USDT value</small><strong id="usdtValue">$0.00</strong></div><div><small>Min. withdrawal</small><strong id="minWithdraw">5,000 points</strong></div></div>
+    <div class="equiv" id="rateLine">1,000 points = 1 USDT</div>
+    <div class="balance-actions"><button class="chip-action" type="button" onclick="openSheet('withdrawSheet')">Withdraw</button><button class="chip-action" type="button" onclick="navigate('wallet')">Wallet</button></div>
+  </div>
+  <div class="section-head"><div><span class="eyebrow">Your account</span><h2>Overview</h2></div></div>
+  <div class="stats">
+    <div class="stat"><small>Referrals</small><strong id="refCount">0</strong><em>People invited</em></div>
+    <div class="stat"><small>Paid referrals</small><strong id="paidRefCount">0</strong><em id="refBonus">0 points bonus</em></div>
+    <div class="stat"><small>Available tasks</small><strong id="taskCount">0</strong><em>Ready to do</em></div>
+    <div class="stat"><small>Active campaigns</small><strong id="campaignCount">0</strong><em>Open now</em></div>
+  </div>
+  <div class="home-shortcuts">
+    <button class="wallet-action" type="button" onclick="navigate('notifications')"><span class="tile gold">✦</span><strong>Notifications <span class="badge" id="homeUnread">0 new</span></strong><small>Rewards and account updates</small></button>
+    <button class="wallet-action" type="button" onclick="openHistory()"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><strong>Activity &amp; History</strong><small>All rewards and transactions</small></button>
+  </div>
+  <button class="earn-center" type="button" onclick="openTasks()"><span class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg></span><span><span class="eyebrow">Earn center</span><strong>Your next reward starts here.</strong><em>Tasks and verified ads appear when available.</em></span></button>
+</section>
 
   <section id="tasks" class="section" aria-label="Earn">
-    <div class="intro">
-      <span class="eyebrow">Earnwave rewards</span>
-      <h1>Earn</h1>
-      <p class="lede">Pick a task or an ad. We check it before points arrive.</p>
-    </div>
-    <div id="earnAds">
-      <div class="section-head"><div><span class="eyebrow">Rewarded ads</span><h2>Watch and earn</h2></div></div>
-      <div class="panel provider" id="monetagCard">
-        <div class="row"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m10 9 5 3-5 3z"/></svg></span><h3>Monetag</h3><span class="badge" id="monetagBadge">Checking</span></div>
-        <p id="monetagDetail">Checking this ad.</p>
-        <button class="btn" id="watchAdButton" data-ad="monetag" type="button" onclick="watchRewardedAd()" disabled>Watch Monetag</button>
-      </div>
-      <div class="panel provider" id="adsunCard">
-        <div class="row"><span class="tile green"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m10 9 5 3-5 3z"/></svg></span><h3>AdSun</h3><span class="badge" id="adsunBadge">Checking</span></div>
-        <p id="adsunDetail">Checking this ad.</p>
-        <button class="btn" id="watchAdsunButton" data-ad="adsun" type="button" onclick="watchAdsunRewardedAd()" disabled>Watch AdSun</button>
-      </div>
-    </div>
-
-    <div class="section-head"><div><span class="eyebrow">EarnWave-owned destinations</span><h2>Official Tasks</h2></div><span class="badge">10 pts each</span></div>
-    <p class="note">Join EarnWave's official Telegram community or follow its social pages. Telegram membership is verified automatically; other social tasks are reviewed from submitted proof.</p>
-    <div id="officialTaskList"><div class="empty">Loading official tasks…</div></div>
-
-    <div class="section-head"><div><span class="eyebrow">Help the community</span><h2>Community Contributions</h2></div></div>
-    <div class="panel" id="communityContributionPanel">
-      <h3>Share something useful</h3><p class="note">Submit a helpful answer, tutorial, guide, correction, or resource. Admins review it and decide the Points reward.</p>
-      <label for="contributionTitle">Title</label><input id="contributionTitle" maxlength="140" placeholder="A useful guide for new members">
-      <label for="contributionCategory">Category</label><input id="contributionCategory" maxlength="60" placeholder="Tutorial, Help, Resource…">
-      <label for="contributionContent">Your contribution</label><textarea id="contributionContent" rows="4" maxlength="5000" placeholder="Write your original contribution here."></textarea>
-      <label for="contributionUrl">Optional resource link</label><input id="contributionUrl" type="url" maxlength="500" placeholder="https://…">
-      <p class="note">Maximum 3 submissions per day. Rewards are granted only after approval.</p>
-      <button class="btn" type="button" onclick="submitCommunityContribution()">Submit contribution</button>
-    </div>
-    <div class="section-head"><div><span class="eyebrow">Your activity</span><h2>My Contributions</h2></div></div>
-    <div id="myCommunityContributions"><p class="note">Loading contributions…</p></div>
-
-
-    
-
-    <div class="section-head"><div><span class="eyebrow">Earnwave verified</span><h2>Available tasks</h2></div></div>
-    <div id="taskList"><div class="group"><div class="cell"><div style="flex:1"><span class="skel w80"></span><span class="skel w40"></span></div></div></div></div>
-    <div class="section-head"><div><span class="eyebrow">Daily reward</span><h2>Check in</h2></div><span class="badge" id="checkinStreak">Day 1 / 7</span></div>
-    <div class="panel" id="dailyCheckinPanel">
-      <div class="row"><span class="tile gold">✦</span><div style="flex:1;min-width:0"><h3 id="checkinTitle">Your daily reward</h3><p id="checkinDetail">Claim today's points and build your streak.</p></div><strong id="checkinReward">+10 pts</strong></div>
-      <div class="cell"><span>Weekly streak bonus</span><strong id="checkinWeeklyBonus">+40 points on day 7</strong></div>
-      <button class="btn" id="checkinButton" type="button" onclick="claimDailyCheckin()">Claim daily reward</button>
-      <p class="note">One claim per UTC day. Your streak resets if you miss a day.</p>
-    </div>
-    <div class="soon" aria-disabled="true"><span>More platform bonuses</span><span class="badge">Coming soon</span></div>
-  
-    <div class="section-head"><div><span class="eyebrow">Operations</span><h2>Moderation &amp; legacy tools</h2></div></div>
-    
-    
-    
-  </section>
+  <div class="intro"><span class="eyebrow">EarnWave rewards</span><h1>Earn</h1><p class="lede">Complete official tasks, claim your daily reward or watch an approved rewarded ad.</p></div>
+  <div id="earnAds" hidden>
+    <div class="section-head"><div><span class="eyebrow">Rewarded ads</span><h2>Watch &amp; earn</h2></div></div>
+    <div class="panel provider" id="monetagCard" hidden><div class="row"><span class="tile">▶</span><h3>Monetag</h3><span class="badge" id="monetagBadge">Checking</span></div><p id="monetagDetail">Checking availability.</p><button class="btn" id="watchAdButton" data-ad="monetag" type="button" onclick="watchRewardedAd()" disabled>Watch ad</button></div>
+    <div class="panel provider" id="adsunCard" hidden><div class="row"><span class="tile green">▶</span><h3>AdSun</h3><span class="badge" id="adsunBadge">Checking</span></div><p id="adsunDetail">Checking availability.</p><button class="btn" id="watchAdsunButton" data-ad="adsun" type="button" onclick="watchAdsunRewardedAd()" disabled>Watch ad</button></div>
+  </div>
+  <div class="section-head"><div><span class="eyebrow">EarnWave official</span><h2>Official Tasks</h2></div><span class="badge">10 pts each</span></div>
+  <p class="note">Join official EarnWave channels and communities. Completion is verified before points are added.</p>
+  <div id="officialTaskList"><div class="empty">Loading official tasks…</div></div>
+  <div class="section-head"><div><span class="eyebrow">Available opportunities</span><h2>Tasks</h2></div></div>
+  <div id="taskList"><div class="empty">Loading tasks…</div></div>
+  <div class="section-head"><div><span class="eyebrow">Daily reward</span><h2>Check-in</h2></div><span class="badge" id="checkinStreak">Day 1 / 7</span></div>
+  <div class="panel" id="dailyCheckinPanel">
+    <div class="row"><span class="tile gold">✦</span><div style="flex:1;min-width:0"><h3 id="checkinTitle">Your daily reward</h3><p id="checkinDetail">Claim today's points and build your streak.</p></div><strong id="checkinReward">+10 pts</strong></div>
+    <div class="cell"><span>Weekly streak bonus</span><strong id="checkinWeeklyBonus">+40 points on day 7</strong></div>
+    <button class="btn" id="checkinButton" type="button" onclick="claimDailyCheckin()">Claim daily reward</button>
+    <p class="note">One claim per UTC day. Your streak resets if you miss a day.</p>
+  </div>
+</section>
 
   <section id="campaigns" class="section" aria-label="Campaigns">
     <input id="campaignTarget" type="hidden" value="100">
@@ -949,7 +885,43 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
     
   </section>
 
-  <section id="wallet" class="section" aria-label="Wallet">
+  <section id="notifications" class="section" aria-label="Notifications">
+  <button class="back" type="button" onclick="navigate('home')">Back</button>
+  <div class="intro"><span class="eyebrow">Account updates</span><h1>Notifications</h1><p class="lede">Rewards, payment updates and important account alerts.</p></div>
+  <div class="panel" style="margin-bottom:18px">
+      <div class="section-head" style="margin-top:0">
+        <div><span class="eyebrow">Your updates</span><h2>Notification Center <span class="badge" id="notificationUnread">0 new</span></h2></div>
+        <button class="quiet-link" type="button" id="markNotificationsRead" onclick="markNotificationsRead()">Mark all read</button>
+      </div>
+      <div id="notificationList"><div class="empty">Your important updates will appear here.</div></div>
+    </div>
+</section>
+<section id="activity" class="section" aria-label="Activity and history">
+  <button class="back" type="button" onclick="navigate('home')">Back</button>
+  <div class="intro"><span class="eyebrow">Your account record</span><h1>Activity &amp; History</h1><p class="lede">All rewards, deposits, withdrawals and transactions in one place.</p></div>
+  <div id="historyList"><div class="empty">Loading your activity…</div></div>
+</section>
+<section id="leaderboard" class="section" aria-label="Leaderboard">
+  <button class="back" type="button" onclick="navigate('home')">Back</button>
+  <div class="intro"><span class="eyebrow">EarnWave community</span><h1>Leaderboard</h1><p class="lede">Weekly rankings from verified points earned on EarnWave.</p></div>
+  <div class="panel">
+    <div class="row"><div><span class="eyebrow">Weekly champion</span><h2>1,000 Points</h2></div><span class="badge yellow">Locked</span></div>
+    <p class="note">The weekly reward program is fully prepared but remains locked until EarnWave has enough active members.</p>
+    <div class="empty" style="margin-top:12px"><strong>Rewards are not active yet</strong>Rankings can be viewed now. Bonus points will be distributed only after the Admin unlocks the program.</div>
+  </div>
+  <div class="leaderboard panel" id="leaderboardPanel">
+    <div class="section-head" style="margin-top:0"><div><span class="eyebrow">Top performers</span><h2>Weekly rankings</h2></div><span class="badge">Top 50</span></div>
+    <div class="leaderboard-tabs" role="tablist" aria-label="Leaderboard period">
+      <button class="active" id="leaderboardWeeklyTab" type="button" aria-selected="true" onclick="loadLeaderboard('weekly')">This week</button>
+      <button id="leaderboardAllTab" type="button" aria-selected="false" onclick="loadLeaderboard('all_time')">All time</button>
+    </div>
+    <div class="leaderboard-self" id="leaderboardSelf"><span>Your rank</span><strong>Loading…</strong></div>
+    <div id="leaderboardList"><div class="empty">Loading weekly rankings…</div></div>
+    <p class="note">Admin adjustments and refunds do not count. Weekly rankings reset every Monday (UTC).</p>
+  </div>
+</section>
+
+<section id="wallet" class="section" aria-label="Wallet">
     <div class="intro">
       <span class="eyebrow">Your money</span>
       <h1>Wallet</h1>
@@ -974,7 +946,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <div class="cell" style="padding-left:0;padding-right:0"><span>Locked in campaigns</span><strong id="advReserved">0.00 USDT</strong></div>
     </div>
     <div class="section-head"><div><span class="eyebrow">Your record</span><h2>Activity</h2></div></div>
-    <div id="historyList"></div>
+    
   </section>
 
   <section id="profile" class="section" data-theme="obsidian" aria-label="Profile">
@@ -982,13 +954,6 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <span class="eyebrow">Earnwave private collection</span>
       <h1>VIP Atelier</h1>
       <p class="lede">Make your profile unmistakably yours.</p>
-    </div>
-    <div class="panel" style="margin-bottom:18px">
-      <div class="section-head" style="margin-top:0">
-        <div><span class="eyebrow">Your updates</span><h2>Notification Center <span class="badge" id="notificationUnread">0 new</span></h2></div>
-        <button class="quiet-link" type="button" id="markNotificationsRead" onclick="markNotificationsRead()">Mark all read</button>
-      </div>
-      <div id="notificationList"><div class="empty">Your important updates will appear here.</div></div>
     </div>
     <div class="vip">
       <div class="edition">The Earnwave edition</div>
@@ -1277,30 +1242,14 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
     </div>
   
     <div class="section-head"><div><span class="eyebrow">Operations</span><h2>Moderation &amp; legacy tools</h2></div></div>
-    <div class="panel hidden" id="communityAdminPanel">
-      <div class="section-head"><div><span class="eyebrow">Admin tools</span><h2>Community manager</h2></div></div>
-      <p class="note">Legacy submissions only. Daily Quiz and Skill Challenges are retired; no new rewards are created.</p>
-      <h3>Existing skill submissions awaiting review</h3><div id="communityReviewQueue"><p class="note">Loading…</p></div>
-      <h3>Community contributions awaiting review</h3><div id="communityContributionQueue"><p class="note">Loading…</p></div>
+    <div class="panel" id="leaderboardRewardAdmin">
+      <div class="row"><div><span class="eyebrow">Community rewards</span><h3>Weekly leaderboard reward</h3></div><span class="badge yellow" id="leaderboardRewardAdminState">Locked</span></div>
+      <p class="note">The weekly #1 verified earner receives 1,000 Points. Keep this locked until the community is ready.</p>
+      <button class="btn secondary" id="leaderboardRewardToggle" type="button" onclick="toggleLeaderboardRewards()">Unlock weekly rewards</button>
+      <button class="btn" id="leaderboardRewardDistribute" type="button" onclick="distributeLeaderboardReward()" disabled>Distribute this week's reward</button>
+      <p class="note" id="leaderboardRewardAdminNote">Rewards are currently locked.</p>
     </div>
-    <div class="panel hidden" id="discoveryCampaignAdmin">
-      <div class="section-head"><div><span class="eyebrow">Admin moderation</span><h2>Campaign approvals</h2></div></div>
-      <p class="note">Safety review required before publishing: reject adult/18+, sexual, dating, gambling, betting, casino, suspicious or otherwise inappropriate destinations. Reject campaign images containing women's faces/profile photos. Review the destination page and image manually; text filters cannot inspect images or linked pages.</p>
-      <div id="discoveryCampaignQueue"><p class="note">Loading…</p></div>
-      <div class="divider"></div>
-      <h3>Proof submissions</h3>
-      <div id="discoveryProofQueue"><p class="note">Loading…</p></div>
-    </div>
-    <div class="panel hidden" id="campaignCommunityAdmin">
-      <div class="section-head"><div><span class="eyebrow">Admin moderation</span><h2>Legacy records to close</h2></div></div>
-      <p class="note">Community Jobs and Sponsor Challenges are retired. Close old listings to return their unused reserved advertiser budgets. Existing approved user rewards remain unchanged.</p>
-      <h3>Legacy sponsor challenges</h3><div id="sponsorChallengeQueue"><p class="note">Loading…</p></div>
-      <div class="divider"></div>
-      <h3>Legacy community jobs</h3><div id="communityJobApprovalQueue"><p class="note">Loading…</p></div>
-      <div class="divider"></div>
-      <h3>Existing job submissions awaiting review</h3><div id="communityJobReviewQueue"><p class="note">Loading…</p></div>
-    </div>
-  </section>
+</section>
 </div>
 
 <nav class="nav" aria-label="Main">
@@ -1313,6 +1262,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
   <button class="nav-btn active" data-page="home" type="button" onclick="navigate('home')"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
   <button class="nav-btn" data-page="tasks" type="button" onclick="navigate('tasks')"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg><span>Earn</span></button>
   <button class="nav-btn" data-page="campaigns" type="button" onclick="navigate('campaigns')"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 16 0"/><path d="M7 13a5 5 0 0 1 10 0"/><path d="M10 16a2 2 0 0 1 4 0"/><path d="M12 16v4"/></svg><span>Campaigns</span></button>
+  <button class="nav-btn" data-page="leaderboard" type="button" onclick="navigate('leaderboard')"><svg viewBox="0 0 24 24"><path d="m12 3 2.2 5 5.4.5-4.1 3.6 1.2 5.3-4.7-2.8-4.7 2.8-4.7-2.8 1.2-5.3-4.1-3.6 5.4-.5z"/></svg><span>Leaderboard</span></button>
   <button class="nav-btn" data-page="wallet" type="button" onclick="navigate('wallet')"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1"/></svg><span>Wallet</span></button>
 </nav>
 <span id="profileNavGlyph" hidden></span>
@@ -1567,11 +1517,14 @@ function navigate(page){
   if (section) section.classList.add("active");
   haptic("select");
   if (page === "wallet") refreshWallet();
-  if (page === "tasks") { loadTasks(); loadAdStatus(); loadDailyCheckin(); loadOfficialTasks(); loadCommunityEarning(); }
-  if (page === "campaigns") { loadCampaigns(); loadCampaignCommunity(); }
-  if (page === "profile") { loadNotifications(); loadVipMembership(); loadProfileThemes(); }
-  if (page === "admin") { loadAdminSummary(); loadAdminList(); loadAdminVipOverview(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); }
-  if (page === "home") { loadHomeHistory(); loadLeaderboard("weekly"); }
+  if (page === "tasks") { loadTasks(); loadAdStatus(); loadDailyCheckin(); loadOfficialTasks(); }
+  if (page === "campaigns") { loadCampaigns(); }
+  if (page === "profile") { loadVipMembership(); loadProfileThemes(); }
+  if (page === "notifications") loadNotifications();
+  if (page === "activity") loadHistory();
+  if (page === "leaderboard") { loadLeaderboard("weekly"); loadLeaderboardRewardStatus(); }
+  if (page === "admin") { loadAdminSummary(); loadAdminList(); loadAdminVipOverview(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); loadLeaderboardRewardAdmin(); }
+  if (page === "home") { loadNotificationCount(); }
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
 }
 function openAdsSheet(){ refreshAdUi(); openSheet("adsSheet"); }
@@ -1587,6 +1540,8 @@ function refreshAdUi(){
     const enabled = !!provider.enabled;
     const ready = sdkReady(key);
     const playable = !!provider.playable && configured && enabled && ready && !!tg && !!tg.initData && !adCap.cap_reached;
+    const card = el(key + "Card");
+    if (card) card.hidden = !(configured && enabled);
     const badge = el(key + "Badge");
     const detail = el(key + "Detail");
     if (badge) {
@@ -1602,6 +1557,8 @@ function refreshAdUi(){
     }
     document.querySelectorAll('[data-ad="' + key + '"]').forEach(button => { button.disabled = !playable || adBusy; });
   });
+  const adsWrap = el("earnAds");
+  if (adsWrap) adsWrap.hidden = !["monetag","adsun"].some(key => { const p=adStatus[key]||{}; return !!p.configured && !!p.enabled; });
   const note = el("adsSheetNote");
   if (note) {
     const monetagOn = sdkReady("monetag") && adStatus.monetag && adStatus.monetag.playable;
@@ -1692,11 +1649,7 @@ function openTasks(){
   const node = el("taskList");
   if (node) setTimeout(() => node.scrollIntoView({block:"start", behavior: prefersReducedMotion() ? "auto" : "smooth"}), 60);
 }
-function openHistory(){
-  navigate("wallet");
-  const node = el("historyList");
-  if (node) setTimeout(() => node.scrollIntoView({block:"start", behavior: prefersReducedMotion() ? "auto" : "smooth"}), 60);
-}
+function openHistory(){ navigate("activity"); }
 function showError(id, title, message){
   const node = el(id);
   if (node) node.innerHTML = '<div class="empty"><strong>' + esc(title) + "</strong>" + esc(message || "") + "</div>";
@@ -1725,6 +1678,11 @@ async function loadAchievements(){
     showError("achievementList", "Could not load achievements", e.message);
   }
 }
+async function loadNotificationCount(){
+  if (!tg || !tg.initData) return;
+  try { const d=await api("/api/notifications"); setText("homeUnread", Number(d.unread||0)+" new"); }
+  catch(e) { setText("homeUnread",""); }
+}
 async function loadNotifications(){
   const box = el("notificationList");
   if (!box || !tg || !tg.initData) return;
@@ -1733,6 +1691,7 @@ async function loadNotifications(){
     const items = Array.isArray(d.items) ? d.items : [];
     const unread = Number(d.unread || 0);
     setText("notificationUnread", unread + " new");
+    setText("homeUnread", unread + " new");
     const mark = el("markNotificationsRead");
     if (mark) mark.disabled = unread === 0;
     if (!items.length) {
@@ -2153,7 +2112,6 @@ async function claimDailyCheckin(){
     const d = await api("/api/daily-checkin/claim", {method:"POST", body:JSON.stringify({})});
     await loadMe();
     await loadDailyCheckin();
-    await loadHomeHistory();
     toast(d.already_claimed ? "Today's reward was already claimed." : "+" + Number(d.reward_points || 0).toLocaleString() + " points added.");
   } catch (e) {
     toast(e.message || "Could not claim daily reward.", true);
@@ -2161,6 +2119,38 @@ async function claimDailyCheckin(){
   }
 }
 
+async function loadLeaderboardRewardStatus(){
+  try {
+    const d=await api("/api/leaderboard/reward-status");
+    const badge=document.querySelector("#leaderboard .badge.yellow");
+    const note=document.querySelector("#leaderboard .panel .note");
+    const locked=document.querySelector("#leaderboard .empty");
+    if(badge){badge.textContent=d.enabled?"Active":"Locked";badge.className="badge "+(d.enabled?"green":"yellow");}
+    if(note)note.textContent=d.enabled?"The weekly #1 verified earner receives 1,000 Points.":"The weekly reward is prepared but locked until the community is ready.";
+    if(locked)locked.innerHTML=d.enabled?"<strong>Weekly reward active</strong>The top verified earner will receive 1,000 Points after the weekly result is distributed.":"<strong>Rewards are not active yet</strong>Rankings can be viewed now. Bonus points will be distributed only after the Admin unlocks the program.";
+  } catch(e) {}
+}
+async function loadLeaderboardRewardAdmin(){
+  try {
+    const d=await api("/api/leaderboard/reward-status");
+    const badge=el("leaderboardRewardAdminState"), toggle=el("leaderboardRewardToggle"), pay=el("leaderboardRewardDistribute"), note=el("leaderboardRewardAdminNote");
+    if(badge){badge.textContent=d.enabled?"Unlocked":"Locked";badge.className="badge "+(d.enabled?"green":"yellow");}
+    if(toggle)toggle.textContent=d.enabled?"Lock weekly rewards":"Unlock weekly rewards";
+    if(pay)pay.disabled=!d.enabled;
+    if(note)note.textContent=d.enabled?"Reward: 1,000 Points for the weekly #1. Distribution can be triggered once per week.":"Rewards are locked. No bonus Points will be paid.";
+  } catch(e){const n=el("leaderboardRewardAdminNote");if(n)n.textContent=e.message||"Could not load reward settings.";}
+}
+async function toggleLeaderboardRewards(){
+  const badge=el("leaderboardRewardAdminState"),enabled=badge&&badge.textContent==="Unlocked";
+  try{await api("/api/admin/leaderboard/rewards",{method:"POST",body:JSON.stringify({enabled:!enabled})});await loadLeaderboardRewardAdmin();await loadLeaderboardRewardStatus();toast(!enabled?"Weekly leaderboard rewards unlocked.":"Weekly leaderboard rewards locked.");}
+  catch(e){toast(e.message||"Could not update rewards.",true);}
+}
+async function distributeLeaderboardReward(){
+  if(!confirm("Distribute 1,000 Points to this week's #1 verified earner? This can happen only once per week."))return;
+  const b=el("leaderboardRewardDistribute");if(b)b.disabled=true;
+  try{const d=await api("/api/admin/leaderboard/rewards/distribute",{method:"POST",body:JSON.stringify({})});toast(d.message||(d.already_distributed?"This week's reward was already distributed.":"1,000 Points awarded to the weekly winner."));await loadLeaderboardRewardAdmin();}
+  catch(e){toast(e.message||"Could not distribute reward.",true);await loadLeaderboardRewardAdmin();}
+}
 async function loadLeaderboard(period){
   const selected = period === "all_time" ? "all_time" : "weekly";
   const weeklyTab = el("leaderboardWeeklyTab"), allTab = el("leaderboardAllTab");
@@ -2189,31 +2179,6 @@ async function loadLeaderboard(period){
     showError("leaderboardList", "Could not load leaderboard", e.message);
     self.innerHTML = '<span>Your rank</span><strong>Unavailable</strong>';
   }
-}
-
-async function loadMyCommunityContributions(){
-  const box=el("myCommunityContributions");if(!box)return;
-  try{const d=await api("/api/community/contributions");
-    box.innerHTML=!d.items.length?'<p class="note">You have not submitted a contribution yet.</p>':d.items.map(x=>'<div class="cell"><span>'+esc(x.title)+'<small class="note">'+esc(x.category)+' · '+esc(x.created_at.slice(0,10))+'</small></span><span class="end"><span class="badge '+(x.status==="approved"?"green":x.status==="rejected"?"red":"yellow")+'">'+esc(chipLabel(x.status))+'</span><small class="note">'+Number(x.reward_points)+' pts</small></span></div>').join("");
-  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
-}
-async function submitCommunityContribution(){
-  const data={title:(el("contributionTitle")?.value||"").trim(),category:(el("contributionCategory")?.value||"General").trim(),content:(el("contributionContent")?.value||"").trim(),resource_url:(el("contributionUrl")?.value||"").trim()};
-  if(!data.title||!data.content)return toast("Add a title and contribution first.",true);
-  try{const d=await api("/api/community/contributions",{method:"POST",body:JSON.stringify(data)});toast(d.message||"Submitted.");["contributionTitle","contributionCategory","contributionContent","contributionUrl"].forEach(id=>{if(el(id))el(id).value="";});await loadMyCommunityContributions();}
-  catch(e){toast(e.message,true);}
-}
-async function loadCommunityContributionQueue(){
-  const box=el("communityContributionQueue");if(!box||!isAdmin)return;
-  try{const d=await api("/api/admin/community/contributions");
-    box.innerHTML=!d.items.length?'<p class="note">No contributions waiting.</p>':d.items.map(x=>'<div class="panel"><strong>'+esc(x.title)+'</strong><p class="note">User '+esc(x.user_id)+' · '+esc(x.category)+'</p><p>'+esc(x.content)+'</p>'+(x.resource_url?'<p><a href="'+esc(x.resource_url)+'" target="_blank" rel="noopener">Open resource</a></p>':'')+'<div class="actions"><button class="btn success smallbtn" onclick="reviewCommunityContribution('+x.id+',\'approve\')">Approve + reward</button><button class="btn danger smallbtn" onclick="reviewCommunityContribution('+x.id+',\'reject\')">Reject</button></div></div>').join("");
-  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
-}
-async function reviewCommunityContribution(id,action){
-  let reward=0;if(action==="approve"){const raw=prompt("Points to award (1–10,000):","20");if(raw===null)return;reward=Number(raw);if(!Number.isInteger(reward)||reward<1||reward>10000)return toast("Enter 1–10,000 whole points.",true);}
-  if(!confirm(action==="approve"?"Approve and award "+reward+" points?":"Reject this contribution?"))return;
-  try{const d=await api("/api/admin/community/contributions/review",{method:"POST",body:JSON.stringify({id,action,reward_points:reward})});toast(d.message||"Review saved.");await Promise.all([loadCommunityContributionQueue(),loadMyCommunityContributions(),loadAdminSummary()]);}
-  catch(e){toast(e.message,true);}
 }
 
 async function loadSponsorAdminQueue(){
@@ -2255,24 +2220,6 @@ async function reviewCommunityJob(id,action){
   catch(e){toast(e.message,true);}
 }
 
-async function loadCommunityEarning(){
-  if (!tg || !tg.initData) return;
-  await loadMyCommunityContributions();
-  if (isAdmin) { const p=el("communityAdminPanel"); if(p)p.classList.remove("hidden"); await Promise.all([loadCommunityAdminQueue(),loadCommunityContributionQueue()]); }
-}
-async function loadCommunityAdminQueue(){
-  const box=el("communityReviewQueue");if(!box||!isAdmin)return;
-  try{const d=await api("/api/admin/community/queue");
-    box.innerHTML=!d.submissions.length?'<p class="note">No submissions waiting.</p>':d.submissions.map(s=>'<div class="panel"><strong>'+esc(s.title)+'</strong><p class="note">User '+esc(s.user_id)+' · '+Number(s.reward_points)+' points</p><p>'+esc(s.proof)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewCommunitySkill('+s.id+',\'approve\')">Approve</button><button class="btn danger smallbtn" onclick="reviewCommunitySkill('+s.id+',\'reject\')">Reject</button></div></div>').join("");
-    const hist=el("communityQuizHistory");if(hist)hist.innerHTML=!d.quizzes.length?'<p class="note">No quizzes published.</p>':d.quizzes.map(q=>'<div class="cell"><span>'+esc(q.title)+'<small class="note">'+esc(q.date)+' · '+q.question_count+' questions</small></span><strong>'+q.reward_per_correct+' pts</strong></div>').join("");
-  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
-}
-async function reviewCommunitySkill(id,action){
-  if(!confirm((action==="approve"?"Approve and award points":"Reject")+" this submission?"))return;
-  try{const d=await api("/api/admin/community/review",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Review saved.");await loadCommunityAdminQueue();await loadAdminSummary();}
-  catch(e){toast(e.message,true);}
-}
-
 async function loadOfficialTasks(){
   const box=el("officialTaskList");
   if(!box)return;
@@ -2295,7 +2242,7 @@ async function verifyOfficialTask(id){
   try{
     const d=await api("/api/official-tasks/"+Number(id)+"/verify",{method:"POST",body:"{}"});
     toast(d.message||"Official task verified.");
-    await Promise.all([loadOfficialTasks(),loadMe(),loadHomeHistory()]);
+    await Promise.all([loadOfficialTasks(),loadMe()]);
   }catch(e){toast(e.message,true);}
 }
 async function submitOfficialTask(id){
@@ -2703,15 +2650,6 @@ async function loadHistory(){
     box.innerHTML = historyHTML(d.items);
   } catch (e) { showError("historyList", "Could not load activity", e.message); }
 }
-async function loadHomeHistory(){
-  const box = el("homeHistory");
-  if (!box || !tg || !tg.initData) return;
-  try {
-    const d = await api("/api/history");
-    if (!d.items || !d.items.length) { showError("homeHistory", "No activity yet", "New rewards and withdrawals show here."); return; }
-    box.innerHTML = historyHTML(d.items.slice(0, 3));
-  } catch (e) { showError("homeHistory", "Could not load activity", e.message); }
-}
 async function copyText(id){
   const value = (el(id) && el(id).textContent) || "";
   if (!value || value === "Not configured" || value === "Not available") return toast("That address is not set up.", true);
@@ -2763,9 +2701,7 @@ async function loadAdminFinance(){
       ["ad_monetag","Ads, Monetag"],["ad_adsun","Ads, AdSun"],
       ["task","Tasks"],["campaign","Campaigns"],["referral","Friends"],
       ["admin","Adjustments"],["official_task","Official Tasks"],
-      ["daily_checkin","Daily check-in"],["daily_knowledge","Daily Knowledge"],
-      ["skill_challenge","Skill Challenges"],["community_job","Community Jobs"],
-      ["sponsor_challenge","Sponsor Challenges"],["community_contribution","Community Contributions"]
+      ["daily_checkin","Daily check-in"]
     ];
     const money=value=>Number(value||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
     const queue=row=>{
@@ -3036,7 +2972,6 @@ function paintPreview(){
   setText("profileRole", "User");
   const link = el("refLink");
   if (link) link.value = "";
-  showError("homeHistory", "No activity yet", "Your account loads inside Telegram.");
   showError("taskList", "No tasks yet", "Open EarnWave from Telegram to load them.");
   showError("campaignList", "No campaigns yet", "Open EarnWave from Telegram to load them.");
   showError("myCampaignList", "No campaigns yet", "Campaigns you create will show here.");
@@ -3052,11 +2987,11 @@ async function startApp(){
   try {
     await loadMe();
     await loadProfileThemes();
-    await Promise.all([loadTasks(), loadCampaigns(), refreshWallet(), loadHomeHistory(), loadAdStatus(), loadLeaderboard("weekly"), loadVipMembership(), loadCommunityEarning()]);
+    await loadNotificationCount();
   } catch (e) {
     setConnection("Offline", "bad");
     toast(e.message, true);
-    showError("homeHistory", "Could not refresh", e.message);
+    showError("taskList", "Could not refresh", e.message);
   }
 }
 document.addEventListener("keydown", event => {
@@ -3165,7 +3100,7 @@ function openDiscoveryProof(id){const box=el("discoveryProof"+id);if(box)box.cla
 async function submitDiscoveryCampaign(id,auto){
   const proof=auto?"":(el("discoveryProofText"+id)?.value||"").trim();
   if(!auto&&!proof)return toast("Add proof before submitting.",true);
-  try{const d=await api("/api/discovery/campaigns/"+id+"/submit",{method:"POST",body:JSON.stringify({proof})});toast(d.message||"Submitted.");await Promise.all([loadCampaigns(),loadMe(),loadHomeHistory()]);}
+  try{const d=await api("/api/discovery/campaigns/"+id+"/submit",{method:"POST",body:JSON.stringify({proof})});toast(d.message||"Submitted.");await Promise.all([loadCampaigns(),loadMe()]);}
   catch(e){toast(e.message,true);}
 }
 async function loadMyCampaigns(){

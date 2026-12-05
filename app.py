@@ -27,7 +27,6 @@ from aiogram.types import (
 import main as core
 import community_jobs
 import community_sponsor
-import community_contributions
 import stars_payments
 import advanced_ads
 import community_earning
@@ -479,6 +478,75 @@ async def api_me(request):
     })
 
 
+async def api_leaderboard_reward_status(request):
+    enabled = bool(int(await core.get_setting("leaderboard_rewards_enabled", 0)))
+    return json_response({"enabled": enabled, "reward_points": 1000, "period": "weekly"})
+
+
+async def admin_set_leaderboard_rewards(request):
+    await require_admin(request)
+    data = await body_json(request)
+    enabled = data.get("enabled")
+    if not isinstance(enabled, bool):
+        raise web.HTTPBadRequest(text="enabled must be true or false")
+    await core.set_setting("leaderboard_rewards_enabled", 1 if enabled else 0)
+    return json_response({"ok": True, "enabled": enabled})
+
+
+async def admin_distribute_leaderboard_reward(request):
+    await require_admin(request)
+    if not bool(int(await core.get_setting("leaderboard_rewards_enabled", 0))):
+        raise web.HTTPForbidden(text="Weekly leaderboard rewards are locked.")
+    earning_reasons = ["task", "campaign", "referral", "ad_monetag", "ad_adsun", "daily_checkin", "official_task"]
+    excluded_admins = list(core.ADMIN_IDS)
+    async with core.db_pool.acquire() as c:
+        await c.execute("""CREATE TABLE IF NOT EXISTS leaderboard_weekly_rewards (
+            week_start TIMESTAMPTZ PRIMARY KEY,
+            winner_id BIGINT NOT NULL,
+            reward_points INTEGER NOT NULL DEFAULT 1000,
+            awarded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )""")
+        async with c.transaction():
+            week_start = await c.fetchval(
+                "SELECT date_trunc('week', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'"
+            )
+            winner = await c.fetchrow(
+                """SELECT pl.user_id, SUM(pl.delta)::BIGINT AS points
+                   FROM points_ledger pl JOIN users u ON u.user_id=pl.user_id
+                   WHERE pl.delta>0 AND pl.reason=ANY($1::text[])
+                     AND pl.created_at >= $2 AND u.is_banned=FALSE
+                     AND NOT (pl.user_id=ANY($3::bigint[]))
+                   GROUP BY pl.user_id
+                   ORDER BY points DESC, pl.user_id ASC LIMIT 1""",
+                earning_reasons, week_start, excluded_admins,
+            )
+            if not winner:
+                return json_response({"ok": False, "message": "No eligible weekly winner yet."})
+            winner_id = int(winner["user_id"])
+            inserted = await c.fetchrow(
+                """INSERT INTO leaderboard_weekly_rewards(week_start,winner_id,reward_points)
+                   VALUES($1,$2,1000) ON CONFLICT(week_start) DO NOTHING RETURNING winner_id""",
+                week_start, winner_id,
+            )
+            if not inserted:
+                paid = await c.fetchrow(
+                    "SELECT winner_id,reward_points FROM leaderboard_weekly_rewards WHERE week_start=$1",
+                    week_start,
+                )
+                return json_response({"ok": True, "already_distributed": True,
+                    "winner_id": int(paid["winner_id"]), "reward_points": int(paid["reward_points"])})
+            await core.apply_points(
+                c, winner_id, 1000, "leaderboard_reward", "leaderboard_weekly",
+                week_start.isoformat(), f"leaderboard_weekly:{week_start.isoformat()}:{winner_id}"
+            )
+            await add_notification(
+                c, winner_id, "reward", "Weekly leaderboard reward",
+                "Congratulations! You received 1,000 Points for finishing first this week.",
+                f"leaderboard-weekly:{week_start.isoformat()}:{winner_id}"
+            )
+    return json_response({"ok": True, "winner_id": winner_id, "reward_points": 1000})
+
+
 async def api_leaderboard(request):
     uid = request["tg_user"]["id"]
     period = request.query.get("period", "weekly").strip().lower()
@@ -489,8 +557,7 @@ async def api_leaderboard(request):
     # refunds, withdrawals and other balance corrections are intentionally excluded.
     earning_reasons = [
         "task", "campaign", "referral", "ad_monetag", "ad_adsun",
-        "daily_checkin", "daily_knowledge", "skill_challenge",
-        "community_job", "sponsor_challenge", "community_contribution", "official_task",
+        "daily_checkin", "official_task",
     ]
     excluded_admins = list(core.ADMIN_IDS)
     since = None
@@ -2300,12 +2367,14 @@ async def create_web_app():
     community_earning.register_routes(app, core, require_admin)
     community_jobs.register_routes(app, core, require_admin)
     community_sponsor.register_routes(app, core, require_admin)
-    community_contributions.register_routes(app, core, require_admin)
     stars_payments.register_routes(app, core, require_admin)
     campaign_discovery.register_routes(app, core, require_admin)
     official_tasks.register_routes(app, core, require_admin)
     app.router.add_get("/api/tasks", api_tasks)
     app.router.add_get("/api/leaderboard", api_leaderboard)
+    app.router.add_get("/api/leaderboard/reward-status", api_leaderboard_reward_status)
+    app.router.add_post("/api/admin/leaderboard/rewards", admin_set_leaderboard_rewards)
+    app.router.add_post("/api/admin/leaderboard/rewards/distribute", admin_distribute_leaderboard_reward)
     app.router.add_post("/api/tasks/submit", api_submit_task)
     app.router.add_get("/api/campaigns", api_campaigns)
     app.router.add_get("/api/my-campaigns", api_my_campaigns)
