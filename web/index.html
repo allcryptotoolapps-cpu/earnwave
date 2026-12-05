@@ -179,6 +179,11 @@ input:focus,textarea:focus,select:focus{border-color:#fff;box-shadow:0 0 0 4px r
 .empty{padding:26px 16px;text-align:center;border:1px dashed var(--line-strong);border-radius:18px;color:var(--muted)}
 .empty strong{display:block;margin-bottom:4px;color:var(--text);font-size:16px}
 .provider{display:flex;flex-direction:column;gap:8px}
+.official-task-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:14px;min-width:0}
+.official-task-actions .btn{display:flex;width:100%;min-width:0;min-height:48px;margin:0;padding:10px 14px;white-space:normal;text-align:center;line-height:1.3;overflow-wrap:anywhere}
+.official-task-proof{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+.official-task-proof label{margin:2px 0 0}
+.official-task-proof input{min-width:0;width:100%}
 .provider .row{align-items:flex-start}
 .soon{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);color:var(--faint);margin-top:8px}
 details.fold{border-radius:var(--r);border:1px solid var(--line);background:rgba(255,255,255,.035);padding:4px 16px 12px}
@@ -2437,11 +2442,11 @@ async function loadOfficialTasks(){
       const status=t.status||"";
       const done=status==="approved"||status==="pending";
       const badge=status?'<span class="badge '+(status==="approved"?"green":status==="rejected"?"red":"yellow")+'">'+esc(chipLabel(status))+'</span>':'';
-      const join='<a class="btn secondary smallbtn" href="'+esc(t.url)+'" target="_blank" rel="noopener noreferrer">Open official page</a>';
+      const join='<a class="btn secondary" href="'+esc(t.url)+'" target="_blank" rel="noopener noreferrer">Open official page</a>';
       const action=t.task_type==="social_follow"
-        ?(done?badge:'<label for="officialProof'+Number(t.id)+'">Proof / public profile link</label><input id="officialProof'+Number(t.id)+'" maxlength="2000" placeholder="Your public profile or proof link"><button class="btn smallbtn" type="button" onclick="submitOfficialTask('+Number(t.id)+')">Submit proof</button>')
-        :(status==="approved"?badge:status==="pending"?badge:'<button class="btn smallbtn" type="button" onclick="verifyOfficialTask('+Number(t.id)+')">Verify membership · +10 pts</button>');
-      return '<div class="panel"><div class="row"><div style="flex:1"><h3>'+esc(t.title)+'</h3><p class="note">'+esc(t.description||t.platform)+' · 10 Points</p></div><span class="badge">10 pts</span></div>'+join+action+'</div>';
+        ?(done?badge:'<div class="official-task-proof"><label for="officialProof'+Number(t.id)+'">Proof / public profile link</label><input id="officialProof'+Number(t.id)+'" maxlength="2000" placeholder="Your public profile or proof link"><button class="btn" type="button" onclick="submitOfficialTask('+Number(t.id)+')">Submit proof</button></div>')
+        :(status==="approved"?badge:status==="pending"?badge:'<button class="btn" type="button" onclick="verifyOfficialTask('+Number(t.id)+')">Verify membership · +10 pts</button>');
+      return '<div class="panel official-task-card"><div class="row"><div style="flex:1;min-width:0"><h3>'+esc(t.title)+'</h3><p class="note">'+esc(t.description||t.platform)+' · 10 Points</p></div><span class="badge">10 pts</span></div><div class="official-task-actions">'+join+action+'</div></div>';
     }).join("");
   }catch(e){showError("officialTaskList","Could not load official tasks.",e.message);}
 }
