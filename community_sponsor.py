@@ -1,6 +1,7 @@
 """Advertiser-funded community sponsor challenges."""
 from aiohttp import web
 import json
+import content_policy
 
 def out(data): return web.json_response(data)
 async def body(request):
@@ -62,6 +63,9 @@ async def create_challenge(request):
         raise web.HTTPBadRequest(text="Enter a title, description, and question.")
     if not isinstance(options,list) or not 2<=len(options)<=6 or isinstance(answer,bool) or not isinstance(answer,int) or not 0<=answer<len(options):
         raise web.HTTPBadRequest(text="Provide 2–6 options and a valid answer index.")
+    prohibited=content_policy.disallowed_reason(title,desc,question," ".join(str(x) for x in options))
+    if prohibited:
+        raise web.HTTPForbidden(text="This sponsor challenge appears to involve prohibited "+prohibited+" content.")
     options=[" ".join(str(x).split())[:200] for x in options]
     if any(not x for x in options) or not 10<=reward<=100000 or not 1<=slots<=500:
         raise web.HTTPBadRequest(text="Reward must be 10–100,000 points and participants 1–500.")
@@ -124,34 +128,42 @@ async def submit_answer(request):
 async def admin_queue(request):
     await request.app["sponsor_require_admin"](request); core=request.app["sponsor_core"]
     async with core.db_pool.acquire() as c:
-      rows=await c.fetch("""SELECT challenge_id,sponsor_id,title,description,question,options,reward_points,max_participants,reserved_budget
-        FROM community_sponsor_challenges WHERE status='pending_review' ORDER BY created_at LIMIT 100""")
+      rows=await c.fetch("""SELECT challenge_id,sponsor_id,title,description,question,options,reward_points,max_participants,reserved_budget,status
+        FROM community_sponsor_challenges WHERE status IN ('pending_review','active') ORDER BY created_at LIMIT 100""")
     return out({"items":[{"id":r["challenge_id"],"sponsor_id":r["sponsor_id"],"title":r["title"],
       "description":r["description"],"question":r["question"],"options":json.loads(r["options"]) if isinstance(r["options"],str) else r["options"],
       "reward_points":int(r["reward_points"]),"max_participants":int(r["max_participants"]),
-      "budget":str(r["reserved_budget"])} for r in rows]})
+      "budget":str(r["reserved_budget"]),"status":r["status"]} for r in rows]})
 
 async def admin_review(request):
     await request.app["sponsor_require_admin"](request); core=request.app["sponsor_core"]; data=await body(request)
     try: cid=int(data.get("id"))
     except (TypeError,ValueError): raise web.HTTPBadRequest(text="Invalid challenge ID.")
-    action=data.get("action")
-    if action not in ("approve","reject"): raise web.HTTPBadRequest(text="Invalid action.")
+    action=str(data.get("action","")).lower()
+    if action not in ("reject","cancel"):
+      raise web.HTTPBadRequest(text="Choose reject or cancel.")
     async with core.db_pool.acquire() as c:
       async with c.transaction():
-        ch=await c.fetchrow("SELECT sponsor_id,reserved_budget,status FROM community_sponsor_challenges WHERE challenge_id=$1 FOR UPDATE",cid)
-        if not ch or ch["status"]!="pending_review": raise web.HTTPConflict(text="Challenge not found or already reviewed.")
-        if action=="approve":
-          await c.execute("UPDATE community_sponsor_challenges SET status='active',reviewed_by=$1,reviewed_at=NOW() WHERE challenge_id=$2",request["tg_user"]["id"],cid)
-        else:
-          await c.execute("UPDATE community_sponsor_challenges SET status='rejected',reserved_budget=0,reviewed_by=$1,reviewed_at=NOW() WHERE challenge_id=$2",request["tg_user"]["id"],cid)
-          await c.execute("UPDATE advertiser_wallets SET reserved=reserved-$1,available=available+$1,updated_at=NOW() WHERE user_id=$2",ch["reserved_budget"],ch["sponsor_id"])
-    return out({"ok":True,"message":"Sponsor challenge "+("published." if action=="approve" else "rejected and budget refunded.")})
+        ch=await c.fetchrow("""SELECT sponsor_id,reserved_budget,status FROM community_sponsor_challenges
+          WHERE challenge_id=$1 FOR UPDATE""",cid)
+        if not ch or ch["status"] not in ("pending_review","active"):
+          raise web.HTTPConflict(text="Challenge not found or already closed.")
+        if (ch["status"]=="pending_review" and action!="reject") or (ch["status"]=="active" and action!="cancel"):
+          raise web.HTTPConflict(text="The action does not match this challenge's current status.")
+        wallet=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",ch["sponsor_id"])
+        if ch["reserved_budget"]>0 and (not wallet or wallet["reserved"]<ch["reserved_budget"]):
+          raise web.HTTPConflict(text="Reserved advertiser balance does not cover this challenge refund.")
+        if ch["reserved_budget"]>0:
+          await c.execute("""UPDATE advertiser_wallets SET reserved=reserved-$1,available=available+$1,updated_at=NOW()
+            WHERE user_id=$2""",ch["reserved_budget"],ch["sponsor_id"])
+        await c.execute("""UPDATE community_sponsor_challenges SET status='rejected',reserved_budget=0,
+          reviewed_by=$1,reviewed_at=NOW() WHERE challenge_id=$2""",request["tg_user"]["id"],cid)
+    return out({"ok":True,"message":"Sponsor challenge retired and remaining budget refunded."})
+
 
 def register_routes(app,core,require_admin):
+    # Sponsor Challenges were retired; retain admin-only closure for legacy
+    # pending/active records so reserved advertiser funds can be returned.
     app["sponsor_core"]=core; app["sponsor_require_admin"]=require_admin
-    app.router.add_get("/api/community/sponsor-challenges",list_challenges)
-    app.router.add_post("/api/community/sponsor-challenges",create_challenge)
-    app.router.add_post("/api/community/sponsor-challenges/{challenge_id}/answer",submit_answer)
     app.router.add_get("/api/admin/community/sponsor-queue",admin_queue)
     app.router.add_post("/api/admin/community/sponsor-review",admin_review)

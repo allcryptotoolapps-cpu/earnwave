@@ -12,6 +12,7 @@ from decimal import Decimal, ROUND_DOWN
 
 import aiohttp
 from aiohttp import web
+import content_policy
 
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
 ALLOWED_IMAGES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
@@ -152,6 +153,9 @@ async def create_campaign(request, core):
     image_url = str(data.get("image_url", "")).strip()
     if not title or len(title) > 120 or not description or len(description) > 2500:
         raise web.HTTPBadRequest(text="Enter a title and campaign instructions.")
+    prohibited = content_policy.disallowed_reason(title,description,platform,category,task_type,target_url)
+    if prohibited:
+        raise web.HTTPForbidden(text="This campaign appears to involve prohibited "+prohibited+" content.")
     if task_type not in TASK_TYPES or category not in CATEGORIES:
         raise web.HTTPBadRequest(text="Choose a supported campaign category and task type.")
     if not re.match(r"^https://", target_url, re.I) or len(target_url) > 500:
