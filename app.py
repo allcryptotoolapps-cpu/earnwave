@@ -509,14 +509,15 @@ async def vip_stars_pre_checkout(query):
         async with core.db_pool.acquire() as c:
             async with c.transaction():
                 row=await c.fetchrow(
-                    """SELECT o.user_id,o.plan_code,o.amount_stars,o.status,p.is_active
+                    """SELECT o.user_id,o.plan_code,o.amount_stars,o.invoice_payload,o.status,p.is_active
                        FROM vip_stars_orders o JOIN vip_plans p ON p.code=o.plan_code
                        WHERE o.order_id=$1 FOR UPDATE OF o""",
                     order_id
                 )
                 banned=await c.fetchval("SELECT is_banned FROM users WHERE user_id=$1",uid)
                 valid=bool(row and row["status"]=="pending" and row["is_active"] and not banned
-                    and int(row["user_id"])==uid and int(row["amount_stars"])==int(query.total_amount))
+                    and int(row["user_id"])==uid and row["invoice_payload"]==query.invoice_payload
+                    and int(row["amount_stars"])==int(query.total_amount))
         if not valid:
             raise ValueError("VIP order expired or is already processed")
         await query.answer(ok=True)
@@ -551,6 +552,7 @@ async def vip_stars_successful_payment(message):
                 if order and int(order["user_id"])==uid and order["status"]=="paid" and order["telegram_payment_charge_id"]==payment.telegram_payment_charge_id:
                     return
                 if (order and int(order["user_id"])==uid and order["status"]=="pending"
+                    and order["invoice_payload"]==payment.invoice_payload
                     and payment.currency=="XTR" and int(payment.total_amount)==int(order["amount_stars"])):
                     charge_used=await c.fetchval(
                         "SELECT 1 FROM vip_stars_orders WHERE telegram_payment_charge_id=$1",
