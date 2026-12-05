@@ -1246,11 +1246,12 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <div id="adminVipPlanList"><p class="note">Loading VIP plan…</p></div>
     </div>
     <div class="panel"><h3>VIP Stars purchases</h3><p class="note">Review confirmed Telegram Stars payments. Refunds are processed through Telegram.</p><div id="adminVipStarsOrderList"></div></div>
-    <div class="panel"><h3>Grant or revoke membership</h3>
-      <label for="vipGrantUser">Telegram user ID</label><input id="vipGrantUser" type="number" min="1">
-      <label for="vipGrantPlan">Plan</label><select id="vipGrantPlan"></select>
-      <button class="btn" type="button" onclick="grantVipMembership()">Grant membership</button>
-      <label for="vipRevokeId">Membership record ID</label><input id="vipRevokeId" type="number" min="1">
+    <div class="panel"><h3>Gift free VIP to any Telegram ID</h3>
+      <p class="note">No Stars charged. Works even if the recipient has not opened EarnWave yet. VIP is activated immediately when their account is created.</p>
+      <label for="vipGrantUser">Telegram user ID</label><input id="vipGrantUser" type="number" min="1" step="1" placeholder="Enter Telegram ID">
+      <label for="vipGrantDays">VIP duration</label><input id="vipGrantDays" type="number" min="1" max="3650" step="1" value="365">
+      <button class="btn" type="button" onclick="grantVipMembership()">Gift free VIP</button>
+      <label for="vipRevokeId">Membership record ID (to revoke)</label><input id="vipRevokeId" type="number" min="1" step="1">
       <button class="btn danger" type="button" onclick="revokeVipMembership()">Revoke membership</button>
     </div>
 <div class="panel">
@@ -1977,6 +1978,10 @@ async function loadAdminVipTestAccess(){
       :"TEST VIP OFF · Your paid VIP membership, if any, is unaffected.";
   }catch(e){box.textContent="Could not load test access: "+e.message;}
 }
+async function loadVipAdminTestAccess(){
+  return loadAdminVipTestAccess();
+}
+
 async function setVipAdminTestAccess(action){
   if(!isAdmin)return;
   const days=Number(el("vipAdminTestDays")?.value||1);
@@ -2051,10 +2056,16 @@ async function saveVipPlan(){
   try{await api("/api/admin/vip-plans",{method:"POST",body:JSON.stringify(data)});toast("VIP plan saved.");await loadAdminVipPlans();await loadAdminVipStarsOrders();await loadVipMembership();}catch(e){toast(e.message,true);}
 }
 async function grantVipMembership(){
-  const user_id=Number(el("vipGrantUser").value),plan_code=el("vipGrantPlan").value;
-  if(!Number.isSafeInteger(user_id)||user_id<=0||!plan_code)return toast("Enter a valid user ID and plan.",true);
-  if(!confirm("Grant "+plan_code+" membership to user "+user_id+"?"))return;
-  try{const d=await api("/api/admin/vip-membership",{method:"POST",body:JSON.stringify({action:"grant",user_id,plan_code})});toast("Membership granted. Record #"+d.membership_id);await loadAdminVipPlans();}catch(e){toast(e.message,true);}
+  const user_id=Number(el("vipGrantUser")?.value),days=Number(el("vipGrantDays")?.value||365);
+  if(!Number.isSafeInteger(user_id)||user_id<=0)return toast("Enter a valid Telegram user ID.",true);
+  if(!Number.isInteger(days)||days<1||days>3650)return toast("VIP duration must be 1–3,650 days.",true);
+  if(!confirm("Gift "+days+" days of FREE VIP to Telegram user "+user_id+"? No Stars will be charged."))return;
+  try{
+    const d=await api("/api/admin/vip-membership",{method:"POST",body:JSON.stringify({action:"grant",user_id,days})});
+    toast("Free VIP activated. Membership #"+d.membership_id+" · Expires "+when(d.expires_at));
+    if(el("vipGrantUser"))el("vipGrantUser").value="";
+    await Promise.all([loadAdminVipOverview(),loadVipMembership()]);
+  }catch(e){toast(e.message,true);}
 }
 async function revokeVipMembership(){
   const user_id=Number(el("vipGrantUser").value),membership_id=Number(el("vipRevokeId").value);
