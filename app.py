@@ -1551,7 +1551,7 @@ async def api_cancel_campaign(request):
     async with core.db_pool.acquire() as c:
         async with c.transaction():
             campaign=await c.fetchrow(
-                """SELECT campaign_id,title,advertiser_id,total_budget,spent,status,budget_reserved
+                """SELECT campaign_id,title,advertiser_id,total_budget,gross_budget,spent,status,budget_reserved
                    FROM campaigns WHERE campaign_id=$1 AND advertiser_id=$2 FOR UPDATE""",
                 cid,uid
             )
@@ -1559,7 +1559,10 @@ async def api_cancel_campaign(request):
                 raise web.HTTPNotFound(text="Campaign not found.")
             if campaign["status"] not in ("pending_payment","pending_review","active"):
                 raise web.HTTPConflict(text="Only pending or active campaigns can be cancelled.")
-            remaining=max(Decimal("0"),campaign["total_budget"]-campaign["spent"])
+            if campaign["status"] in ("pending_payment","pending_review"):
+                remaining=Decimal(campaign["gross_budget"] or campaign["total_budget"])
+            else:
+                remaining=max(Decimal("0"),campaign["total_budget"]-campaign["spent"])
             refunded=Decimal("0")
             if campaign["budget_reserved"] and remaining>0:
                 wallet=await c.fetchrow(
