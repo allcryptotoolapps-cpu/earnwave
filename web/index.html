@@ -897,7 +897,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
         </div>
         <p class="note" id="campaignEstimate">Estimated total charge: 1.25 USDT · Includes 20% commission</p>
         <button class="btn" type="button" onclick="createDiscoveryCampaign()">Submit campaign for review</button>
-        <p class="note">Minimum total budget: 1 USDT. Rewards are displayed as Points. Telegram channel/group membership can be auto-verified when the EarnWave bot is an admin; other social platforms use proof review until a reliable official API is available.</p>
+        <p class="note">Minimum total advertiser payment: 1 USDT. Campaign rewards show both USDT and Points. Telegram channel/group membership can be auto-verified when the EarnWave bot is an admin; other social platforms use proof review until a reliable official API is available.</p>
       </details>
     </div>
 
@@ -3152,10 +3152,13 @@ async function loadCampaigns(){
   box.innerHTML='<div class="empty">Loading opportunities…</div>';
   try{
     const q=(el("campaignSearch")?.value||"").trim();
-    const [d,legacyData]=await Promise.all([
+    const [d,legacyData,pricing]=await Promise.all([
       api("/api/discovery/campaigns?category="+encodeURIComponent(discoveryCategory)+"&q="+encodeURIComponent(q)),
-      (discoveryCategory===""||discoveryCategory==="telegram"?api("/api/campaigns").catch(()=>({campaigns:[]})):Promise.resolve({campaigns:[]}))
+      (discoveryCategory===""||discoveryCategory==="telegram"?api("/api/campaigns").catch(()=>({campaigns:[]})):Promise.resolve({campaigns:[]})),
+      api("/api/campaigns/pricing").catch(()=>({commission_percent:20}))
     ]);
+    campaignCommissionPercent=Number(pricing.commission_percent??20);
+    updateCampaignEstimate();
     const modern=d.campaigns||[];
     const legacy=(discoveryCategory&&discoveryCategory!=="telegram"?[]:(legacyData.campaigns||[]))
       .filter(c=>!q||String(c.title||"").toLowerCase().includes(q.toLowerCase()))
