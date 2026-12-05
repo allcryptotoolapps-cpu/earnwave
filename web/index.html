@@ -2800,7 +2800,7 @@ async function saveAdminAdsSettings(){
   catch(e){toast(e.message,true);}
 }
 async function loadAdminAdRevenue(){
-if(el("adRevenueDate")&&!el("adRevenueDate").value)el("adRevenueDate").value=new Date().toISOString().slice(0,10);
+  if(el("adRevenueDate")&&!el("adRevenueDate").value)el("adRevenueDate").value=new Date().toISOString().slice(0,10);
   const box=el("adRevenueList");
   if(!box||!isAdmin)return;
   try{
@@ -2809,7 +2809,9 @@ if(el("adRevenueDate")&&!el("adRevenueDate").value)el("adRevenueDate").value=new
     box.innerHTML=items.length?'<div class="group">'+items.map(r=>{
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
-      return '<div class="cell"><div style="flex:1"><div class="title">'+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString('en-US')+' impressions · CPM     }).join('')+'</div>':'<div class="empty">No provider revenue records yet.</div>';
+      const cpm=Number(r.cpm_usdt||0).toFixed(6);
+      return '<div class="cell"><div style="flex:1"><div class="title">'+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+'</div></div><strong>'+amount+' USDT</strong></div>';
+    }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
   }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
 }
 async function saveAdminAdRevenue(){
