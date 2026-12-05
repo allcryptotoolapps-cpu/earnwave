@@ -1826,7 +1826,11 @@ async def admin_summary(request):
           "pending_withdrawals":await c.fetchval("SELECT COUNT(*) FROM withdrawals WHERE status='pending'"),
           "pending_deposits":await c.fetchval("SELECT COUNT(*) FROM advertiser_transactions WHERE tx_type='deposit' AND status='pending'"),
           "pending_submissions":(int(await c.fetchval("SELECT COUNT(*) FROM submissions WHERE status='pending'") or 0)
-                                + int(await c.fetchval("SELECT COUNT(*) FROM official_task_completions WHERE status='pending'") or 0)),
+                                + int(await c.fetchval("SELECT COUNT(*) FROM official_task_completions WHERE status='pending'") or 0)
+                                + int(await c.fetchval("SELECT COUNT(*) FROM discovery_campaign_submissions WHERE status='pending'") or 0)
+                                + int(await c.fetchval("SELECT COUNT(*) FROM community_job_submissions WHERE status='pending'") or 0)
+                                + int(await c.fetchval("SELECT COUNT(*) FROM community_skill_submissions WHERE status='pending'") or 0)
+                                + int(await c.fetchval("SELECT COUNT(*) FROM community_contributions WHERE status='pending'") or 0)),
           "pending_campaigns":(int(await c.fetchval("SELECT COUNT(*) FROM campaigns WHERE status IN ('pending_payment','pending_review')") or 0)
                               + int(await c.fetchval("SELECT COUNT(*) FROM discovery_campaigns WHERE status='pending'") or 0)
                               + int(await c.fetchval("SELECT COUNT(*) FROM community_jobs WHERE status='pending_review'") or 0)
