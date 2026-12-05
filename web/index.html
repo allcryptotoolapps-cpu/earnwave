@@ -2426,12 +2426,19 @@ async function loadCampaigns(){
   box.innerHTML='<div class="empty">Loading opportunities…</div>';
   try{
     const q=(el("campaignSearch")?.value||"").trim();
-    const d=await api("/api/discovery/campaigns?category="+encodeURIComponent(discoveryCategory)+"&q="+encodeURIComponent(q));
-    const campaigns=d.campaigns||[];
+    const [d,legacyData]=await Promise.all([
+      api("/api/discovery/campaigns?category="+encodeURIComponent(discoveryCategory)+"&q="+encodeURIComponent(q)),
+      api("/api/campaigns").catch(()=>({campaigns:[]}))
+    ]);
+    const modern=d.campaigns||[];
+    const legacy=(discoveryCategory&&discoveryCategory!=="telegram"?[]:(legacyData.campaigns||[]))
+      .filter(c=>!q||String(c.title||"").toLowerCase().includes(q.toLowerCase()))
+      .map(c=>({id:c.id,title:c.title,description:"Join this public Telegram channel and verify membership to earn your reward.",platform:"Telegram",category:"telegram",task_type:"legacy_channel",task_label:"Telegram Channel Join",url:c.link,image_url:"",target:c.target,completed:c.joined,reward_usdt:c.reward,reward_points:Math.floor(Number(c.reward)*1000),status:c.status||"",legacy:true}));
+    const campaigns=modern.concat(legacy);
     box.innerHTML=!campaigns.length?'<div class="empty">No campaigns in this category yet. Check back soon.</div>':campaigns.map(c=>{
       const done=!!c.status,auto=c.task_type==="telegram_channel",img=c.image_url?'<img class="discovery-cover" src="'+esc(c.image_url)+'" alt="">':'<div class="discovery-cover"></div>';
       const status=done?'<span class="badge">'+esc(c.status==="approved"?"Completed":c.status==="pending"?"Under review":"Rejected")+'</span>':'<span class="badge green">Open</span>';
-      const action=done?'':auto?'<button class="btn" type="button" onclick="openDiscoveryTelegram('+c.id+')">Open & verify</button>':'<button class="btn" type="button" onclick="openDiscoveryProof('+c.id+')">Complete task</button>';
+      const action=done?'':c.legacy?(c.status==="pending"?'<button class="btn" type="button" onclick="verifyLegacyCampaign('+c.id+')">Verify membership</button>':'<button class="btn" type="button" onclick="openLegacyCampaign('+c.id+')">Join channel</button>'):auto?'<button class="btn" type="button" onclick="openDiscoveryTelegram('+c.id+')">Open & verify</button>':'<button class="btn" type="button" onclick="openDiscoveryProof('+c.id+')">Complete task</button>';
       return '<article class="panel discovery-card">'+img+'<div class="discovery-card-body"><div class="discovery-meta"><span>'+esc(c.platform)+' · '+esc(c.task_label)+'</span>'+status+'</div><h3>'+esc(c.title)+'</h3><p>'+esc(c.description)+'</p><div class="row"><div><div class="discovery-reward">+'+Number(c.reward_points).toLocaleString()+' Points</div><small class="note">≈ '+money(c.reward_usdt,3)+' USDT</small></div><small class="note">'+Number(c.completed)+' / '+Number(c.target)+' completed</small></div><div class="discovery-actions">'+action+'<button class="btn secondary" type="button" onclick="openDiscoveryDestination('+c.id+')">View link</button></div><div id="discoveryProof'+c.id+'" class="hidden"><textarea id="discoveryProofText'+c.id+'" rows="2" maxlength="2000" placeholder="Paste your proof or completion link"></textarea><button class="btn" type="button" onclick="submitDiscoveryCampaign('+c.id+',false)">Submit proof</button></div></div></article>';
     }).join("");
     window.discoveryCampaignCache=campaigns;
@@ -2481,6 +2488,15 @@ async function reviewDiscoveryCampaign(id,action){
 async function reviewDiscoveryProof(id,action){
   if(!confirm(action==="approve"?"Approve proof and credit Points?":"Reject this proof?"))return;
   try{await api("/api/admin/discovery/review",{method:"POST",body:JSON.stringify({id,action})});toast("Proof review saved.");await loadDiscoveryAdmin();await loadAdminSummary();}
+  catch(e){toast(e.message,true);}
+}
+
+async function openLegacyCampaign(id){
+  try{const d=await joinCampaign(id);const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));if(c)c.status=d.status||"pending";if(d.link){if(tg?.openLink)tg.openLink(d.link);else window.open(d.link,"_blank");}toast("Join the channel, then return and verify.");await loadCampaigns();}
+  catch(e){toast(e.message,true);}
+}
+async function verifyLegacyCampaign(id){
+  try{await verifyCampaign(id);await loadCampaigns();}
   catch(e){toast(e.message,true);}
 }
 </script>
