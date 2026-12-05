@@ -850,7 +850,7 @@ async def register_payout_txid(conn,txid,kind,record_id,network):
         raise RuntimeError("This transaction hash has already been used for a deposit.")
     vip_used=await conn.fetchval(
         """SELECT 1 FROM vip_purchase_orders
-           WHERE LOWER(REPLACE(LOWER(txid),'0x',''))=$1 AND status IN ('pending','approved') LIMIT 1""",
+           WHERE LOWER(REPLACE(LOWER(txid),'0x',''))=$1 LIMIT 1""",
         raw
     )
     if vip_used:
@@ -1600,6 +1600,7 @@ async def mark_paid(message: Message):
         try: await bot.send_message(r["user_id"],f"Withdrawal paid: ${r['amount']/1000:.2f} USDT\nVerified TXID: {txid}")
         except Exception: pass
     except (ValueError,IndexError): await message.answer("Use: /markpaid ID 64_CHARACTER_TXID")
+    except RuntimeError as exc: await message.answer(str(exc))
 
 
 @dp.message(Command("mywithdrawals"))
@@ -1924,6 +1925,7 @@ async def mark_advpaid(message: Message):
         try: await bot.send_message(r["user_id"],f"Advertiser withdrawal paid: {r['amount']} USDT. Verified TXID: {txid}")
         except Exception: pass
     except (ValueError,IndexError): await message.answer("Use: /markadvpaid ID TXID")
+    except RuntimeError as exc: await message.answer(str(exc))
 
 
 @dp.message(Command("rejectadvwithdraw"))
