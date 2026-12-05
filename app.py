@@ -1475,16 +1475,72 @@ async def api_my_campaigns(request):
     return json_response({"campaigns":items})
 
 
+async def api_cancel_campaign(request):
+    uid=request["tg_user"]["id"]; cid=path_integer(request,"cid")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            campaign=await c.fetchrow(
+                """SELECT campaign_id,title,advertiser_id,total_budget,spent,status,budget_reserved
+                   FROM campaigns WHERE campaign_id=$1 AND advertiser_id=$2 FOR UPDATE""",
+                cid,uid
+            )
+            if not campaign:
+                raise web.HTTPNotFound(text="Campaign not found.")
+            if campaign["status"] not in ("pending_payment","pending_review","active"):
+                raise web.HTTPConflict(text="Only pending or active campaigns can be cancelled.")
+            remaining=max(Decimal("0"),campaign["total_budget"]-campaign["spent"])
+            if campaign["budget_reserved"] and remaining>0:
+                wallet=await c.fetchrow(
+                    "SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",uid
+                )
+                if not wallet or wallet["reserved"]<remaining:
+                    raise web.HTTPConflict(text="Reserved campaign balance does not cover the remaining refund.")
+                await c.execute(
+                    """UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,
+                       updated_at=NOW() WHERE user_id=$2""",remaining,uid
+                )
+            await c.execute(
+                """UPDATE campaigns SET status='cancelled',budget_reserved=FALSE,updated_at=NOW()
+                   WHERE campaign_id=$1""",cid
+            )
+            await add_notification(
+                c,uid,"campaign","Campaign cancelled",
+                f"Campaign #{cid} was cancelled. {remaining:.8f} USDT of unused budget was returned. Rewards already earned by users were not changed.",
+                f"campaign:{cid}:cancelled"
+            )
+    return json_response({
+        "ok":True,"message":f"Campaign cancelled. {remaining:.3f} USDT unused budget returned; user rewards already earned are unchanged."
+    })
+
+
 async def api_join_campaign(request):
     uid=request["tg_user"]["id"]; cid=path_integer(request, "cid")
     async with core.db_pool.acquire() as c:
-        camp=await c.fetchrow("SELECT campaign_id,title,channel_link,chat_id,target_members,verified_joins FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
-        if not camp: raise web.HTTPNotFound(text="Campaign not found")
-        if camp["verified_joins"]>=camp["target_members"]: raise web.HTTPConflict(text="Campaign target reached")
-        if not await _campaign_is_public_channel(camp["chat_id"]):
-            raise web.HTTPForbidden(text="Only public Telegram channel campaigns are supported.")
-        await c.execute("INSERT INTO campaign_joins(campaign_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",cid,uid)
-        status=await c.fetchval("SELECT status FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
+        camp=await c.fetchrow("""SELECT campaign_id,title,channel_link,chat_id,advertiser_id,
+          target_members,verified_joins FROM campaigns
+          WHERE campaign_id=$1 AND status='active' AND is_test=FALSE""",cid)
+        user=await c.fetchrow("SELECT referred_by FROM users WHERE user_id=$1",uid)
+    if not camp: raise web.HTTPNotFound(text="Campaign not found")
+    if camp["verified_joins"]>=camp["target_members"]: raise web.HTTPConflict(text="Campaign target reached")
+    if int(camp["advertiser_id"])==uid or int(user["referred_by"] or 0)==int(camp["advertiser_id"]):
+        raise web.HTTPForbidden(text="The advertiser and their referrals cannot earn from this campaign.")
+    if not await _campaign_is_public_channel(camp["chat_id"]):
+        raise web.HTTPForbidden(text="Only public Telegram channel campaigns are supported.")
+    try:
+        member=await core.bot.get_chat_member(camp["chat_id"],uid)
+        already_member=member.status in ("member","administrator","creator") or (member.status=="restricted" and getattr(member,"is_member",False))
+    except Exception as exc:
+        print("Campaign pre-join membership check failed:",repr(exc))
+        raise web.HTTPBadGateway(text="Telegram could not verify your previous membership. Try again later.")
+    if already_member:
+        raise web.HTTPForbidden(text="This channel membership existed before your campaign request and is not eligible for a reward.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            current=await c.fetchrow("SELECT status FROM campaigns WHERE campaign_id=$1 AND status='active' FOR UPDATE",cid)
+            if not current: raise web.HTTPConflict(text="Campaign is no longer active.")
+            await c.execute("""INSERT INTO campaign_joins(campaign_id,user_id,preexisting_member)
+              VALUES($1,$2,FALSE) ON CONFLICT DO NOTHING""",cid,uid)
+            status=await c.fetchval("SELECT status FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
     return json_response({"ok":True,"status":status,"link":camp["channel_link"],"message":"Join the channel, then return and tap Verify."})
 
 
@@ -1493,7 +1549,12 @@ async def api_verify_campaign(request):
     async with core.db_pool.acquire() as c:
         camp=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
         join=await c.fetchrow("SELECT * FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
+        user=await c.fetchrow("SELECT referred_by FROM users WHERE user_id=$1",uid)
     if not camp or not join: raise web.HTTPNotFound(text="Campaign/join request not found")
+    if int(camp["advertiser_id"])==uid or int(user["referred_by"] or 0)==int(camp["advertiser_id"]):
+        raise web.HTTPForbidden(text="The advertiser and their referrals cannot earn from this campaign.")
+    if join["preexisting_member"]:
+        raise web.HTTPForbidden(text="This channel membership predates the campaign request and is not eligible.")
     if not await _campaign_is_public_channel(camp["chat_id"]):
         raise web.HTTPForbidden(text="Only public Telegram channel campaigns are supported.")
     if join["status"]=="approved": return json_response({"ok":True,"message":"Already verified."})
@@ -1508,31 +1569,30 @@ async def api_verify_campaign(request):
         async with c.transaction():
             campaign=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE FOR UPDATE",cid)
             j=await c.fetchrow("SELECT * FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2 FOR UPDATE",cid,uid)
+            user=await c.fetchrow("SELECT referred_by FROM users WHERE user_id=$1 FOR UPDATE",uid)
             if not campaign or not j or j["status"]!="pending": raise web.HTTPConflict(text="Request already processed")
+            if j["preexisting_member"] or int(campaign["advertiser_id"])==uid or int(user["referred_by"] or 0)==int(campaign["advertiser_id"]):
+                raise web.HTTPForbidden(text="This account is not eligible for this campaign reward.")
             if campaign["verified_joins"]>=campaign["target_members"]: raise web.HTTPConflict(text="Campaign target reached")
             reward=campaign["reward_per_join"]; spent=campaign["spent"]+reward
             if spent>campaign["total_budget"]: raise web.HTTPConflict(text="Campaign budget exhausted")
-            points=0 if campaign["is_test"] else int((reward*core.POINTS_PER_USDT).to_integral_value(rounding=core.ROUND_DOWN))
-            if not campaign["is_test"] and points<1: raise web.HTTPBadRequest(text="Reward is too small")
-            if not campaign["is_test"]:
-                w=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",campaign["advertiser_id"])
-                if not w or w["reserved"]<reward: raise web.HTTPConflict(text="Campaign accounting needs admin review")
+            points=int((reward*core.POINTS_PER_USDT).to_integral_value(rounding=core.ROUND_DOWN))
+            if points<1: raise web.HTTPBadRequest(text="Reward is too small")
+            w=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",campaign["advertiser_id"])
+            if not w or w["reserved"]<reward: raise web.HTTPConflict(text="Campaign accounting needs admin review")
             await c.execute("UPDATE campaign_joins SET status='approved' WHERE join_id=$1",j["join_id"])
             await c.execute("UPDATE campaigns SET verified_joins=verified_joins+1,spent=spent+$1,updated_at=NOW() WHERE campaign_id=$2",reward,cid)
-            if not campaign["is_test"]:
-                await c.execute("UPDATE advertiser_wallets SET reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",reward,campaign["advertiser_id"])
-                if points:
-                    await core.apply_points(c, uid, points, "campaign", "campaign_join", str(j["join_id"]), f"campaign_join:{j['join_id']}")
-            if not campaign["is_test"]:
-                await add_notification(c, uid, "reward", "Campaign completed", f"Your channel membership was verified. {points:,} points were added.", f"campaign-join:{j['join_id']}")
+            await c.execute("UPDATE advertiser_wallets SET reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",reward,campaign["advertiser_id"])
+            await core.apply_points(c,uid,points,"campaign","campaign_join",str(j["join_id"]),f"campaign_join:{j['join_id']}")
+            await add_notification(c,uid,"reward","Campaign completed",f"Your channel membership was verified. {points:,} points were added.",f"campaign-join:{j['join_id']}")
             if campaign["verified_joins"]+1>=campaign["target_members"]:
                 remaining=campaign["total_budget"]-spent
                 await c.execute("UPDATE campaigns SET status='completed',budget_reserved=FALSE,updated_at=NOW() WHERE campaign_id=$1",cid)
-                if not campaign["is_test"] and campaign["budget_reserved"] and remaining>0:
+                if campaign["budget_reserved"] and remaining>0:
                     w=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",campaign["advertiser_id"])
                     if not w or w["reserved"]<remaining: raise web.HTTPConflict(text="Campaign refund accounting mismatch")
                     await c.execute("UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",remaining,campaign["advertiser_id"])
-    return json_response({"ok":True,"points_awarded":points,"message":"Test membership verified; no points awarded." if campaign["is_test"] else f"Membership verified! +{points} points."})
+    return json_response({"ok":True,"points_awarded":points,"message":f"Membership verified! +{points} points."})
 
 
 async def api_wallet(request):
