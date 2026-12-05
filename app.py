@@ -355,6 +355,40 @@ async def api_daily_checkin_status(request):
     })
 
 
+async def api_achievements(request):
+    uid = request["tg_user"]["id"]
+    async with core.db_pool.acquire() as c:
+        completed_tasks = int(await c.fetchval(
+            "SELECT COUNT(*) FROM submissions WHERE user_id=$1 AND status='approved'", uid) or 0)
+        referrals = int(await c.fetchval(
+            "SELECT COUNT(*) FROM users WHERE referred_by=$1", uid) or 0)
+        campaign_joins = int(await c.fetchval(
+            "SELECT COUNT(*) FROM campaign_joins WHERE user_id=$1 AND status='approved'", uid) or 0)
+        earned_points = int(await c.fetchval(
+            "SELECT COALESCE(SUM(delta),0) FROM points_ledger WHERE user_id=$1 AND delta>0", uid) or 0)
+
+    definitions = [
+        ("first_task", "First Steps", "Complete your first approved task", completed_tasks, 1, "task"),
+        ("task_ten", "Task Regular", "Complete 10 approved tasks", completed_tasks, 10, "task"),
+        ("first_invite", "Connector", "Invite your first friend", referrals, 1, "referral"),
+        ("invite_ten", "Community Builder", "Invite 10 friends", referrals, 10, "referral"),
+        ("first_campaign", "Campaign Explorer", "Complete your first verified campaign", campaign_joins, 1, "campaign"),
+        ("campaign_ten", "Campaign Regular", "Complete 10 verified campaigns", campaign_joins, 10, "campaign"),
+        ("earned_1000", "First Thousand", "Earn 1,000 points in total", earned_points, 1000, "points"),
+        ("earned_10000", "Five Figures", "Earn 10,000 points in total", earned_points, 10000, "points"),
+    ]
+    items = [{
+        "id": key, "title": title, "description": description,
+        "progress": min(int(current), target), "target": target,
+        "unlocked": int(current) >= target, "category": category,
+    } for key, title, description, current, target, category in definitions]
+    return json_response({
+        "items": items,
+        "unlocked": sum(1 for item in items if item["unlocked"]),
+        "total": len(items),
+    })
+
+
 async def api_me(request):
     u = request["tg_user"]
     uid = u["id"]
@@ -1097,6 +1131,7 @@ async def create_web_app():
     app.router.add_get("/health", lambda r: web.Response(text="EarnWave Mini App is running"))
     app.router.add_get("/api/daily-checkin", api_daily_checkin_status)
     app.router.add_post("/api/daily-checkin/claim", api_daily_checkin)
+    app.router.add_get("/api/achievements", api_achievements)
     app.router.add_get("/api/me", api_me)
     app.router.add_get("/api/tasks", api_tasks)
     app.router.add_post("/api/tasks/submit", api_submit_task)
