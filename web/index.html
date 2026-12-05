@@ -1059,55 +1059,25 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <div class="edition edition-foot"><span class="member-tag">Member</span><span>E</span></div>
     </div>
     <div class="segment" role="tablist">
-      <button class="active" id="profileTabCosmetics" type="button" role="tab" aria-selected="true" onclick="showProfileTab('cosmetics')">Collection</button>
-      <button id="profileTabStyle" type="button" role="tab" aria-selected="false" onclick="showProfileTab('style')">My style</button><button id="profileTabMembership" type="button" role="tab" aria-selected="false" onclick="showProfileTab('membership')">Membership</button>
+      <button class="active" id="profileTabMembership" type="button" role="tab" aria-selected="true" onclick="showProfileTab('membership')">VIP Experience</button>
+      <button id="profileTabStyle" type="button" role="tab" aria-selected="false" onclick="showProfileTab('style')">My style</button>
+      <button id="profileTabCosmetics" type="button" role="tab" aria-selected="false" onclick="showProfileTab('cosmetics')">Collection</button>
     </div>
-    <div id="profilePaneCosmetics" class="profile-pane active">
-      <div class="section-head" style="margin-top:4px"><div><span class="eyebrow">The collection</span><h2>Personalise your presence</h2></div></div>
-      <div class="section-head"><div><span class="eyebrow">Signature objects</span><h2>Designed to be seen.</h2></div></div>
-      <p class="lede">Visual pieces only. They never change your points.</p>
-      <div class="cosmetics">
-        <div class="cosmetic">
-          <div class="collectible halo">
-            <div class="frame-preview"><span class="mini-avatar" id="collectionInitial">A</span></div>
-            <span class="rarity">Frame · 01</span>
-          </div>
-          <h3>Obsidian Halo</h3>
-          <p>A quiet frame around your photo.</p>
-          <span class="badge">Preview</span>
-        </div>
-        <div class="cosmetic">
-          <div class="collectible filigree">
-            <div class="emblem"><svg viewBox="0 0 24 24"><path d="M12 3.5 14.2 9H20l-4.6 3.4L17.2 18 12 14.8 6.8 18l1.8-5.6L4 9h5.8z"/></svg></div>
-            <span class="rarity">Astral · 02</span>
-          </div>
-          <h3>Astral Filigree</h3>
-          <p>A fine emblem beside your name.</p>
-          <span class="badge">Preview</span>
-        </div>
-        <div class="cosmetic">
-          <div class="collectible crown">
-            <div class="crown-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 16.5 6.2 8l3.3 4.2L12 6.5l2.5 5.7L17.8 8 20 16.5z"/><path d="M5 18.5h14"/></svg></div>
-            <span class="rarity">Accent · 03</span>
-          </div>
-          <h3>Champagne Crown</h3>
-          <p>A warm gold treatment for your name.</p>
-          <span class="badge">Preview</span>
-        </div>
-        <div class="cosmetic">
-          <div class="collectible monolith">
-            <div class="backdrop-preview"></div>
-            <span class="rarity">Field · 04</span>
-          </div>
-          <h3>Jade Monolith</h3>
-          <p>A deep green field behind your profile.</p>
-          <span class="badge">Preview</span>
+    <div id="profilePaneCosmetics" class="profile-pane">
+      <div class="section-head" style="margin-top:4px"><div><span class="eyebrow">Your visual collection</span><h2>Premium identity</h2></div></div>
+      <p class="lede">Your selected profile theme, avatar frame and name accent are managed in My style. Active VIP unlocks the complete premium collection.</p>
+      <div class="panel">
+        <div class="row"><strong>VIP visual features</strong><span class="badge">Cosmetic only</span></div>
+        <div id="vipVisualSummary" class="group">
+          <div class="cell"><span>App-wide atmosphere</span><strong>Rain · Snow · Galaxy · Aurora</strong></div>
+          <div class="cell"><span>Profile identity</span><strong>Theme · Frame · Name accent</strong></div>
+          <div class="cell"><span>Membership badge</span><strong>VIP MEMBER</strong></div>
         </div>
       </div>
       <div class="panel">
         <span class="eyebrow">VIP store</span>
         <h3>Premium profile themes</h3>
-        <p>Unlock permanent profile themes with Telegram Stars. These purchases are separate from VIP Membership.</p>
+        <p>All premium profile themes are included while VIP is active. Selected themes may also be permanently unlocked with Telegram Stars.</p>
         <div id="profileThemeStore"><p class="note">Loading the theme store…</p></div>
       </div>
       <div class="panel" id="starsAffiliateInfo">
@@ -1123,9 +1093,21 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
         <div class="divider"></div><h3>Recent Telegram Stars orders</h3><div id="profileStarsOrders"><p class="note">Loading…</p></div>
       </div>
     </div>
-    <div id="profilePaneMembership" class="profile-pane">
+    <div id="profilePaneMembership" class="profile-pane active">
       <div class="section-head"><div><span class="eyebrow">EarnWave private club</span><h2>Your membership</h2></div><span class="badge" id="vipStatusBadge">STANDARD MEMBER</span></div>
       <div class="vip-membership-card"><div class="vip-card-top">EARNWAVE · PRIVATE COLLECTION <span id="vipCardBadge">MEMBER</span></div><div class="vip-card-name" id="vipCardName">Standard Member</div><p id="vipCardExpiry">Explore membership tiers and benefits.</p><div class="vip-card-foot"><span>MEMBERSHIP</span><strong id="vipCardCode">STANDARD</strong></div></div>
+      <div class="panel" id="vipLiveEffectsPanel">
+        <div class="section-head" style="margin-top:0"><div><span class="eyebrow">Across the whole app</span><h2>Live atmosphere</h2></div><span class="badge">VIP</span></div>
+        <p class="note">Choose one subtle animated effect for Home, Earn, Campaigns, Wallet and Profile. You can switch it off anytime.</p>
+        <div class="vip-visual-controls" id="vipEffectChoices">
+          <button class="vip-visual-option" type="button" data-effect="none" onclick="selectVipEffect('none')">Off<small>No live effect</small></button>
+          <button class="vip-visual-option" type="button" data-effect="rain" onclick="selectVipEffect('rain')">Rain<small>Soft falling rain</small></button>
+          <button class="vip-visual-option" type="button" data-effect="snow" onclick="selectVipEffect('snow')">Snowfall<small>Gentle snow</small></button>
+          <button class="vip-visual-option" type="button" data-effect="galaxy" onclick="selectVipEffect('galaxy')">Galaxy<small>Slow star shimmer</small></button>
+          <button class="vip-visual-option" type="button" data-effect="aurora" onclick="selectVipEffect('aurora')">Aurora<small>Flowing light waves</small></button>
+        </div>
+        <p class="vip-visual-lock" id="vipEffectLock">Live atmosphere is included with the 365-day VIP Experience.</p>
+      </div>
       <div id="vipCurrentBenefits" class="group"></div>
       <div id="vipEntitlementPanel" class="vip-entitlements hidden"></div>
       <div class="section-head"><div><span class="eyebrow">Premium membership</span><h2>VIP Experience</h2></div></div><div id="vipPlanList"></div>
@@ -1142,7 +1124,28 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
     </div>
     <div id="profilePaneStyle" class="profile-pane">
       <div class="section-head" style="margin-top:0"><div><span class="eyebrow">My style</span><h2>Choose a theme</h2></div></div>
-      <p class="lede">Themes change Profile and its tab only. The rest of EarnWave stays the same.</p>
+      <p class="lede">Your profile theme changes the Profile section. Your selected live atmosphere can flow across the entire EarnWave app.</p>
+      <div class="panel" id="vipCustomizationPanel">
+        <div class="section-head" style="margin-top:0"><div><span class="eyebrow">Member identity</span><h2>Advanced profile customization</h2></div><span class="badge">VIP</span></div>
+        <h3>Avatar frame</h3>
+        <div class="vip-visual-controls" id="vipFrameChoices">
+          <button class="vip-visual-option" type="button" data-frame="none" onclick="selectVipFrame('none')">Classic<small>No extra frame</small></button>
+          <button class="vip-visual-option" type="button" data-frame="halo" onclick="selectVipFrame('halo')">Halo<small>Soft outer glow</small></button>
+          <button class="vip-visual-option" type="button" data-frame="filigree" onclick="selectVipFrame('filigree')">Filigree<small>Fine metallic ring</small></button>
+          <button class="vip-visual-option" type="button" data-frame="crown" onclick="selectVipFrame('crown')">Crown<small>Signature crown detail</small></button>
+          <button class="vip-visual-option" type="button" data-frame="monolith" onclick="selectVipFrame('monolith')">Monolith<small>Architectural frame</small></button>
+        </div>
+        <h3 style="margin-top:16px">Name accent</h3>
+        <div class="vip-visual-controls" id="vipAccentChoices">
+          <button class="vip-visual-option" type="button" data-accent="silver" onclick="selectVipAccent('silver')">Silver</button>
+          <button class="vip-visual-option" type="button" data-accent="gold" onclick="selectVipAccent('gold')">Gold</button>
+          <button class="vip-visual-option" type="button" data-accent="jade" onclick="selectVipAccent('jade')">Jade</button>
+          <button class="vip-visual-option" type="button" data-accent="aurora" onclick="selectVipAccent('aurora')">Aurora</button>
+          <button class="vip-visual-option" type="button" data-accent="crimson" onclick="selectVipAccent('crimson')">Crimson</button>
+          <button class="vip-visual-option" type="button" data-accent="violet" onclick="selectVipAccent('violet')">Violet</button>
+        </div>
+        <p class="vip-visual-lock" id="vipCustomizationLock">Frames and name accents are included with active VIP.</p>
+      </div>
       <div class="themes">
         <button type="button" class="theme-choice profile-theme-choice selected" data-theme-choice="obsidian" aria-pressed="true" onclick="selectProfileTheme('obsidian', this)"><span class="preview obsidian"></span><span><strong>Obsidian</strong><small>Black and silver</small></span></button>
         <button type="button" class="theme-choice profile-theme-choice" data-theme-choice="imperial" aria-pressed="false" onclick="selectProfileTheme('imperial', this)"><span class="preview imperial"></span><span><strong>Imperial</strong><small>Black and champagne gold</small></span></button>
