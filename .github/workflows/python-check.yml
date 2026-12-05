@@ -16,5 +16,15 @@ jobs:
           python-version: "3.12"
       - name: Compile application modules
         run: python -m py_compile app.py main.py restore_backup.py campaign_discovery.py
+      - name: Check inline Mini App JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("web/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.S)
+          Path("/tmp/earnwave-inline.js").write_text("\\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/earnwave-inline.js
       - name: Run backup contract tests
         run: python -m unittest discover -s tests -v
