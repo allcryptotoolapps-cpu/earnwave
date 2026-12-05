@@ -54,10 +54,13 @@ async def profile_themes(request):
     core=request.app["stars_core"]; uid=request["tg_user"]["id"]; admin=uid in core.ADMIN_IDS
     async with core.db_pool.acquire() as c:
         owned=await c.fetch("SELECT theme_code FROM profile_theme_ownership WHERE user_id=$1",uid)
-        vip_access=bool(await c.fetchval("""SELECT 1 FROM vip_memberships m
-          JOIN vip_plans p ON p.code=m.plan_code
-          WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
-            AND p.code='vip_experience' LIMIT 1""",uid))
+        vip_access=bool(await c.fetchval("""SELECT
+          EXISTS(SELECT 1 FROM vip_memberships m
+            JOIN vip_plans p ON p.code=m.plan_code
+            WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
+              AND p.code='vip_experience')
+          OR EXISTS(SELECT 1 FROM vip_test_access t
+            WHERE t.user_id=$1 AND t.expires_at>NOW())""",uid))
         products=await c.fetch("""SELECT code,title,description,price_stars,active,vip_included FROM profile_theme_products
           WHERE active=TRUE OR $1=TRUE OR ($2=TRUE AND vip_included=TRUE) ORDER BY code""",admin,vip_access)
         orders=await c.fetch("""SELECT o.order_id,o.product_code,p.title,o.amount_stars,o.status,o.created_at,o.paid_at
