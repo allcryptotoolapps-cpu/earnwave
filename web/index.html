@@ -1064,14 +1064,8 @@ details.fold summary{min-height:49px;font-size:14px}
       <div class="vip-membership-card"><div class="vip-card-top">EARNWAVE · PRIVATE COLLECTION <span id="vipCardBadge">MEMBER</span></div><div class="vip-card-name" id="vipCardName">Standard Member</div><p id="vipCardExpiry">Explore membership tiers and benefits.</p><div class="vip-card-foot"><span>MEMBERSHIP</span><strong id="vipCardCode">STANDARD</strong></div></div>
       <div id="vipCurrentBenefits" class="group"></div>
       <div id="vipEntitlementPanel" class="vip-entitlements hidden"></div>
-      <div id="vipPrioritySupport" class="vip-plan-card hidden">
-        <h3>Priority Support</h3><p class="note">Your VIP membership includes a priority support channel.</p>
-        <label for="vipSupportSubject">Subject</label><input id="vipSupportSubject" maxlength="100" placeholder="How can we help?">
-        <label for="vipSupportMessage">Message</label><textarea id="vipSupportMessage" rows="4" maxlength="1500" placeholder="Describe your issue (at least 10 characters)"></textarea>
-        <button class="btn" type="button" onclick="submitVipSupport()">Send priority request</button>
-        <div class="section-head"><div><span class="eyebrow">Your requests</span><h2>Support history</h2></div></div><div id="vipSupportHistory"></div>
-      </div>
-      <div class="section-head"><div><span class="eyebrow">Choose your level</span><h2>Membership tiers</h2></div></div><div id="vipPlanList"></div>
+      <div class="section-head"><div><span class="eyebrow">Premium membership</span><h2>VIP Experience</h2></div></div><div id="vipPlanList"></div>
+      <p class="note">VIP unlocks premium visual customization only. It does not increase earning limits or Points rewards.</p>
       <div id="vipPurchasePanel" class="vip-plan-card hidden">
         <h3 id="vipPurchaseTitle">Complete membership purchase</h3>
         <p class="note" id="vipPurchaseHint">VIP Membership purchases are completed securely with Telegram Stars.</p>
@@ -1225,24 +1219,11 @@ details.fold summary{min-height:49px;font-size:14px}
     <div id="adminList" style="margin-top:12px"></div>
     <div class="panel"><h3>VIP Overview</h3><div id="adminVipOverview" class="vip-overview-grid"><div class="empty">Loading membership statistics…</div></div></div>
     <div class="panel">
-      <h3>VIP membership plans</h3><p class="note">Create or update tiers. Zero price means purchase is not configured.</p>
-      <label for="vipPlanCode">Plan code</label><input id="vipPlanCode" maxlength="24" placeholder="platinum">
-      <label for="vipPlanName">Display name</label><input id="vipPlanName" maxlength="50" placeholder="Platinum">
-      <label for="vipPlanBadge">Badge label</label><input id="vipPlanBadge" maxlength="40" placeholder="VIP PLATINUM">
-      <label for="vipPlanAccent">Accent</label><select id="vipPlanAccent"><option value="bronze">Bronze</option><option value="silver">Silver</option><option value="gold">Gold</option><option value="diamond">Diamond</option><option value="violet">Violet</option><option value="jade">Jade</option></select>
-      <label for="vipPlanDays">Duration (days)</label><input id="vipPlanDays" type="number" min="1" max="3650" value="30">
-      <label for="vipPlanStars">Telegram Stars price (0 = disabled)</label><input id="vipPlanStars" type="number" min="0" max="100000" step="1" value="0">
-      <label><input id="vipAllowStars" type="checkbox" checked> Allow Telegram Stars payments</label>
-      <label><input id="vipBadgeEnabled" type="checkbox" checked> Enable VIP profile badge</label>
-      <label><input id="vipPrioritySupportEnabled" type="checkbox"> Enable Priority Support</label>
-      <label><input id="vipEarlyAccessEnabled" type="checkbox"> Enable Early Access entitlement</label>
-      <label for="vipPlanBenefits">Benefits (one per line)</label><textarea id="vipPlanBenefits" rows="4" placeholder="Exclusive profile badge&#10;Priority support"></textarea>
-      <label for="vipPlanOrder">Display order</label><input id="vipPlanOrder" type="number" min="0" value="10">
-      <label><input id="vipPlanActive" type="checkbox" checked> Active plan</label>
-      <button class="btn" type="button" onclick="saveVipPlan()">Save membership plan</button><button class="btn quiet" type="button" onclick="newVipPlan()">New plan</button><div id="adminVipPlanList"></div>
+      <h3>VIP Experience plan</h3>
+      <p class="note">One fixed membership only: 365 days for 59 Telegram Stars. Premium visual features only; no extra earning, bonus Points or higher ad limits.</p>
+      <div id="adminVipPlanList"><p class="note">Loading VIP plan…</p></div>
     </div>
     <div class="panel"><h3>VIP Stars purchases</h3><p class="note">Review confirmed Telegram Stars payments. Refunds are processed through Telegram.</p><div id="adminVipStarsOrderList"></div></div>
-    <div class="panel"><h3>VIP Priority Support</h3><p class="note">Review and update requests submitted by eligible active members.</p><div id="adminVipSupportList"></div></div>
     <div class="panel"><h3>Grant or revoke membership</h3>
       <label for="vipGrantUser">Telegram user ID</label><input id="vipGrantUser" type="number" min="1">
       <label for="vipGrantPlan">Plan</label><select id="vipGrantPlan"></select>
@@ -1547,7 +1528,7 @@ function navigate(page){
   if (page === "tasks") { loadTasks(); loadAdStatus(); loadDailyCheckin(); loadOfficialTasks(); loadCommunityEarning(); }
   if (page === "campaigns") { loadCampaigns(); loadCampaignCommunity(); }
   if (page === "profile") { loadAchievements(); loadNotifications(); loadVipMembership(); loadProfileThemes(); }
-  if (page === "admin") { loadAdminSummary(); loadAdminList(); loadAdminVipOverview(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadAdminVipSupport(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); }
+  if (page === "admin") { loadAdminSummary(); loadAdminList(); loadAdminVipOverview(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); }
   if (page === "home") { loadHomeHistory(); loadLeaderboard("weekly"); }
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
 }
@@ -1876,7 +1857,7 @@ async function loadAdminVipPlans(){
     const d=await api("/api/admin/vip-plans"), list=el("adminVipPlanList"), select=el("vipGrantPlan");
     window.vipAdminPlansData=d.plans||[];
     if(select)select.innerHTML=(d.plans||[]).filter(p=>p.is_active).map(p=>'<option value="'+esc(p.code)+'">'+esc(p.name)+'</option>').join("")||'<option value="">No active plans</option>';
-    if(list)list.innerHTML=(d.plans||[]).map(p=>'<div class="cell"><div style="flex:1"><strong>'+esc(p.name)+'</strong><div class="sub">'+esc(p.code)+' · '+Number(p.duration_days)+' days · '+(Number(p.price_stars)>0?Number(p.price_stars).toLocaleString()+' ⭐':'No Stars price')+' · '+(p.allow_stars?'Stars on':'Stars off')+' · Badge '+(p.vip_badge_enabled?'on':'off')+' · Priority '+(p.priority_support_enabled?'on':'off')+' · Early access '+(p.early_access_enabled?'on':'off')+'</div></div><div class="vip-buy-actions"><span class="badge">'+(p.is_active?'Active':'Hidden')+'</span><button class="btn quiet smallbtn" type="button" onclick="editVipPlan(\''+esc(p.code)+'\')">Edit</button></div></div>').join("");
+    if(list)list.innerHTML=(d.plans||[]).map(p=>'<div class="cell"><div style="flex:1"><strong>'+esc(p.name)+'</strong><div class="sub">'+Number(p.duration_days)+' days · '+Number(p.price_stars).toLocaleString()+' ⭐ · VIP visual benefits only</div></div><span class="badge">'+(p.is_active?'Active':'Hidden')+'</span></div>').join("")||'<div class="empty">VIP Experience plan is not initialized.</div>';
   }catch(e){showError("adminVipPlanList","Could not load VIP plans",e.message);}
 }
 function newVipPlan(){
