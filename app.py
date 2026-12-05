@@ -32,6 +32,7 @@ import stars_payments
 import advanced_ads
 import community_earning
 import campaign_discovery
+import official_tasks
 
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
@@ -1491,6 +1492,12 @@ async def api_history(request):
         "campaign": "Campaign reward",
         "referral": "Friend joined",
         "daily_checkin": "Daily check-in reward",
+        "daily_knowledge": "Daily knowledge reward",
+        "skill_challenge": "Skill challenge reward",
+        "community_job": "Community job reward",
+        "sponsor_challenge": "Sponsor challenge reward",
+        "community_contribution": "Community contribution reward",
+        "official_task": "Official EarnWave task",
         "admin": "Adjustment",
         "withdraw_refund": "Refund",
     }
@@ -1653,7 +1660,9 @@ async def admin_finance(request):
     """Read-only finance view using recorded provider revenue and the points ledger."""
     await require_admin(request)
     start = core.utc_day_start()
-    sources = ("ad_monetag", "ad_adsun", "task", "campaign", "referral", "admin")
+    sources = ("ad_monetag", "ad_adsun", "task", "campaign", "referral", "admin",
+               "daily_checkin", "daily_knowledge", "skill_challenge", "community_job",
+               "sponsor_challenge", "community_contribution", "official_task")
     async with core.db_pool.acquire() as c:
         points = int(await c.fetchval("SELECT COALESCE(SUM(points),0) FROM users") or 0)
         available = await c.fetchval("SELECT COALESCE(SUM(available),0) FROM advertiser_wallets")
@@ -2069,6 +2078,7 @@ async def create_web_app():
     community_contributions.register_routes(app, core, require_admin)
     stars_payments.register_routes(app, core, require_admin)
     campaign_discovery.register_routes(app, core, require_admin)
+    official_tasks.register_routes(app, core, require_admin)
     app.router.add_get("/api/tasks", api_tasks)
     app.router.add_get("/api/leaderboard", api_leaderboard)
     app.router.add_post("/api/tasks/submit", api_submit_task)
@@ -2115,6 +2125,7 @@ async def main():
     await community_contributions.setup_database(core)
     await stars_payments.setup_database(core)
     await campaign_discovery.setup_database(core)
+    await official_tasks.setup_database(core)
 
     async with core.db_pool.acquire() as c:
         await c.execute("""CREATE TABLE IF NOT EXISTS user_notifications(
