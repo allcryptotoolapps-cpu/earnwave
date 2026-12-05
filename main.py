@@ -848,13 +848,15 @@ async def register_payout_txid(conn,txid,kind,record_id,network):
     raw=normalize_txid(txid)
     if await conn.fetchval("SELECT 1 FROM deposit_txid_registry WHERE txid=$1",raw):
         raise RuntimeError("This transaction hash has already been used for a deposit.")
-    vip_used=await conn.fetchval(
-        """SELECT 1 FROM vip_purchase_orders
-           WHERE LOWER(REPLACE(LOWER(txid),'0x',''))=$1 LIMIT 1""",
-        raw
-    )
-    if vip_used:
-        raise RuntimeError("This transaction hash is already reserved for a VIP payment.")
+    vip_table=await conn.fetchval("SELECT to_regclass('public.vip_purchase_orders')")
+    if vip_table:
+        vip_used=await conn.fetchval(
+            """SELECT 1 FROM vip_purchase_orders
+               WHERE LOWER(REPLACE(LOWER(txid),'0x',''))=$1 LIMIT 1""",
+            raw
+        )
+        if vip_used:
+            raise RuntimeError("This transaction hash is already reserved for a VIP payment.")
     inserted=await conn.fetchval(
         """INSERT INTO payout_txid_registry(txid,kind,record_id,network)
            VALUES($1,$2,$3,$4) ON CONFLICT(txid) DO NOTHING RETURNING txid""",
