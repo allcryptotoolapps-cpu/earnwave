@@ -338,6 +338,143 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
 @keyframes sheet{0%{opacity:.6;transform:translateY(48px)}70%{transform:translateY(-4px)}100%{opacity:1;transform:none}}
 @keyframes toast{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 @keyframes shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+
+/* EARNWAVE UI POLISH — DEC 2026
+   Presentation-only refinements. Navigation icons and behavior are intentionally untouched. */
+:root{
+  --type-display:29px;
+  --type-section:19px;
+  --type-card:15px;
+  --type-body:14px;
+  --type-meta:12px;
+  --space-section:24px;
+}
+body{
+  font-size:var(--type-body);
+  line-height:1.48;
+  letter-spacing:-.012em;
+}
+.app{
+  padding-left:18px;
+  padding-right:18px;
+}
+.intro{
+  margin:14px 0 20px;
+}
+h1{
+  margin:5px 0 5px;
+  font-size:var(--type-display);
+  line-height:1.12;
+  letter-spacing:-.04em;
+}
+h2{
+  font-size:var(--type-section);
+  line-height:1.25;
+  letter-spacing:-.028em;
+}
+.eyebrow,.kicker{
+  font-size:10px;
+  letter-spacing:.14em;
+}
+.lede{
+  margin-bottom:14px;
+  font-size:13.5px;
+  line-height:1.5;
+}
+.block,.section-head{
+  margin:var(--space-section) 0 11px;
+}
+.block h2,.section-head h2{
+  font-size:var(--type-section);
+}
+.balance{
+  padding:19px 19px 15px;
+  border-radius:25px;
+}
+.amount{
+  margin:7px 0 3px;
+  font-size:42px;
+  line-height:1;
+  letter-spacing:-.045em;
+}
+.amount span{font-size:16px}
+.equiv{font-size:13px;line-height:1.45}
+.balance-split{gap:10px;margin-top:14px;padding-top:12px}
+.balance-split strong{font-size:15px}
+.earn-center{
+  gap:12px;
+  margin-top:12px;
+  padding:15px;
+  border-radius:19px;
+}
+.earn-center .spark{width:40px;height:40px;border-radius:12px}
+.earn-center strong{font-size:16px;line-height:1.3}
+.earn-center em{font-size:12px;line-height:1.45}
+.wallet-actions{gap:9px;margin-top:10px}
+.wallet-action{
+  min-height:96px;
+  padding:13px;
+  border-radius:16px;
+}
+.wallet-action strong{font-size:14px;line-height:1.35}
+.wallet-action small{font-size:11.5px;line-height:1.4}
+.panel{
+  margin:10px 0;
+  padding:14px;
+  border-radius:19px;
+}
+.panel h3{font-size:15px;line-height:1.35}
+.panel p,.note{font-size:13px;line-height:1.5}
+.note{font-size:12px}
+.stat{padding:12px;border-radius:16px}
+.stat strong{margin-top:6px;font-size:23px}
+.stat small{font-size:10px;letter-spacing:.07em}
+.stat em{font-size:11px;line-height:1.4}
+.btn{
+  min-height:48px;
+  margin-top:9px;
+  border-radius:14px;
+  font-size:15px;
+  letter-spacing:-.01em;
+}
+.btn.smallbtn{min-height:38px;font-size:13px}
+.hero-cta{
+  min-height:52px;
+  margin-top:12px;
+  border-radius:16px;
+  font-size:15.5px;
+}
+.linkish{min-height:40px;font-size:13.5px}
+.chip-action{min-height:39px;font-size:13px}
+.cell{gap:10px;padding:12px 14px}
+.cell .title{font-size:14px;line-height:1.35}
+.cell .sub{font-size:11.5px;line-height:1.4}
+#historyList .end,#homeHistory .end,#financeBody .cell strong{font-size:13.5px}
+.badge{font-size:10px}
+label{margin:11px 0 5px;font-size:12px}
+input,textarea,select{border-radius:12px}
+.empty{padding:22px 14px}
+.empty strong{font-size:14px}
+.soon{padding:12px 14px}
+details.fold summary{min-height:49px;font-size:14px}
+.faq summary{min-height:44px;font-size:13px}
+.sheet{padding-left:16px;padding-right:16px}
+.sheet-head h2{font-size:19px}
+.address{font-size:12px}
+.vip h2{font-size:25px}
+@media (max-width:390px){
+  .app{padding-left:15px;padding-right:15px}
+  h1{font-size:27px}
+  .amount{font-size:38px}
+  .balance{padding:17px 16px 14px}
+  .panel{padding:13px}
+  .stat{padding:11px}
+  .wallet-action{padding:12px;min-height:90px}
+}
+@media (min-width:430px){
+  .app{padding-left:20px;padding-right:20px}
+}
+
 </style>
 </head>
 <body>
