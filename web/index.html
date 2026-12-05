@@ -1229,7 +1229,7 @@ function navigate(page){
   if (page === "wallet") refreshWallet();
   if (page === "tasks") { loadTasks(); loadAdStatus(); }
   if (page === "campaigns") loadCampaigns();
-  if (page === "admin") { loadAdminSummary(); loadAdminList(); loadAdminVipPlans(); loadAdminVipPayments(); }
+  if (page === "admin") { loadAdminSummary(); loadAdminList(); loadAdminVipPlans(); loadAdminVipPayments(); loadAdminVipSupport(); }
   if (page === "home") loadHomeHistory();
   if (page === "profile") loadVipMembership();
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
@@ -1467,8 +1467,36 @@ async function loadVipMembership(){
     if(history) history.innerHTML=(d.history||[]).length?d.history.map(x=>'<div class="vip-history-item"><div class="row"><strong>'+esc(x.name)+'</strong><span class="badge">'+esc(chipLabel(x.status))+'</span></div><p class="note">Started '+esc(when(x.started_at))+' · Expires '+esc(when(x.expires_at))+' · Record #'+Number(x.id)+'</p></div>').join(""):'<div class="empty">Your membership history will appear here.</div>';
     const payments=el("vipPaymentHistory");
     if(payments)payments.innerHTML=(d.payment_history||[]).length?d.payment_history.map(x=>'<div class="vip-history-item"><div class="row"><strong>Order #'+Number(x.id)+' · '+esc(x.plan_code)+'</strong><span class="badge">'+esc(chipLabel(x.status))+'</span></div><p class="note">'+(x.method==="usdt"?money(x.amount,8)+" USDT · "+esc(x.network):Number(x.amount).toLocaleString()+" points")+' · '+esc(when(x.created_at))+'</p></div>').join(""):'<div class="empty">No membership purchases yet.</div>';
+    const supportHistory=el("vipSupportHistory");
+    if(supportHistory)supportHistory.innerHTML=(d.support_tickets||[]).length?d.support_tickets.map(t=>'<div class="vip-history-item"><div class="row"><strong>#'+Number(t.id)+' · '+esc(t.subject)+'</strong><span class="badge">'+esc(chipLabel(t.status))+'</span></div><p class="note">'+esc(t.message)+'</p>'+(t.admin_note?'<p class="note">Admin: '+esc(t.admin_note)+'</p>':'')+'</div>').join(""):'<div class="empty">No priority support requests yet.</div>';
   }catch(e){showError("vipPlanList","Could not load memberships",e.message);}
 }
+async function submitVipSupport(){
+  const subject=(el("vipSupportSubject").value||"").trim();
+  const message=(el("vipSupportMessage").value||"").trim();
+  if(subject.length<4||message.length<10)return toast("Add a subject and a message with at least 10 characters.",true);
+  try{
+    const d=await api("/api/vip-support",{method:"POST",body:JSON.stringify({subject,message})});
+    el("vipSupportSubject").value="";el("vipSupportMessage").value="";
+    toast(d.message||"Priority request sent.");await loadVipMembership();
+  }catch(e){toast(e.message,true);}
+}
+async function loadAdminVipSupport(){
+  if(!isAdmin)return;
+  try{
+    const d=await api("/api/admin/vip-support"),box=el("adminVipSupportList");
+    if(!box)return;
+    box.innerHTML=(d.tickets||[]).length?d.tickets.map(t=>'<div class="cell" style="align-items:flex-start"><div style="flex:1;min-width:0"><strong>#'+Number(t.id)+' · '+esc(t.subject)+'</strong><div class="sub">User '+Number(t.user_id)+' · '+esc(t.plan_name)+' · '+esc(t.status)+'</div><p class="note">'+esc(t.message)+'</p>'+(t.admin_note?'<p class="note">Previous note: '+esc(t.admin_note)+'</p>':'')+'</div>'+(t.status==="open"||t.status==="in_progress"?'<div class="vip-buy-actions"><button class="btn smallbtn" type="button" onclick="updateVipSupport('+Number(t.id)+',\'in_progress\')">In progress</button><button class="btn secondary smallbtn" type="button" onclick="updateVipSupport('+Number(t.id)+',\'resolved\')">Resolve</button></div>':'<span class="badge">'+esc(t.status)+'</span>')+'</div>').join(""):'<div class="empty">No VIP support tickets yet.</div>';
+  }catch(e){showError("adminVipSupportList","Could not load VIP support",e.message);}
+}
+async function updateVipSupport(id,status){
+  const admin_note=prompt("Optional note for the member:")||"";
+  try{
+    const d=await api("/api/admin/vip-support-action",{method:"POST",body:JSON.stringify({id,status,admin_note})});
+    toast(d.message||"Support ticket updated.");await loadAdminVipSupport();
+  }catch(e){toast(e.message,true);}
+}
+
 async function loadAdminVipPlans(){
   if(!isAdmin)return;
   try{
