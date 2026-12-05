@@ -471,14 +471,16 @@ async def api_membership_purchase(request):
                 payload=f"ewvip:{order_id}:{uid}"
                 await c.execute("UPDATE vip_stars_orders SET invoice_payload=$1 WHERE order_id=$2",payload,order_id)
                 order_amount=amount
+                order_duration=int(plan["duration_days"])
             else:
                 order_id=int(order["order_id"])
                 payload=order["invoice_payload"]
                 order_amount=int(order["amount_stars"])
+                order_duration=int(order["duration_days"])
     try:
         invoice_url=await core.bot.create_invoice_link(
-            title=f"{plan['name']} VIP Membership",
-            description=f"{int(plan['duration_days'])} days of EarnWave {plan['name']} VIP membership.",
+            title=f"{plan['name']} VIP"[:32],
+            description=f"{order_duration} days of EarnWave {plan['name']} VIP membership.",
             payload=payload,
             provider_token="",
             currency="XTR",
