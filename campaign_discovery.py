@@ -298,7 +298,9 @@ async def submit_campaign(request, core):
                 await _approve_locked(c,core,locked,sid,uid)
     if initial_status=="approved":
         points=int((camp["reward_usdt"]*core.POINTS_PER_USDT).to_integral_value(rounding=ROUND_DOWN))
-        return _json({"ok":True,"status":"approved","points_awarded":points,"message":f"Verified! +{points:,} points."})
+        reward_usdt=Decimal(camp["reward_usdt"])
+        return _json({"ok":True,"status":"approved","points_awarded":points,"reward_usdt":str(reward_usdt),
+                      "message":f"Verified! +{points:,} points (" + "$" + f"{reward_usdt:.2f} USDT)."})
     return _json({"ok":True,"status":"pending","message":"Proof submitted. Reward will be added after review."})
 
 
@@ -375,6 +377,46 @@ async def my_campaigns(request, core):
         "status":r["status"],"created_at":r["created_at"].isoformat()} for r in rows]})
 
 
+async def cancel_campaign(request, core):
+    uid=request["tg_user"]["id"]
+    try:
+        cid=int(request.match_info["cid"])
+    except Exception:
+        raise web.HTTPBadRequest(text="Invalid campaign.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            campaign=await c.fetchrow(
+                "SELECT * FROM discovery_campaigns WHERE campaign_id=$1 AND advertiser_id=$2 FOR UPDATE",
+                cid,uid,
+            )
+            if not campaign:
+                raise web.HTTPNotFound(text="Campaign not found.")
+            if campaign["status"] not in ("pending","active"):
+                raise web.HTTPConflict(text="Only pending or active campaigns can be cancelled.")
+            refund=Decimal("0")
+            if campaign["budget_reserved"]:
+                if campaign["status"]=="pending":
+                    refund=Decimal(campaign["gross_budget"] or campaign["total_budget"])
+                else:
+                    refund=max(Decimal("0"),campaign["total_budget"]-campaign["spent_usdt"])
+                if refund>0:
+                    wallet=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",uid)
+                    if not wallet or wallet["reserved"]<refund:
+                        raise web.HTTPConflict(text="Reserved campaign balance mismatch; cancellation was not applied.")
+                    await c.execute(
+                        "UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",
+                        refund,uid,
+                    )
+                    await core.record_campaign_finance(c,cid,uid,"campaign_refund","advertiser_reserved",-refund,"cancelled",campaign_type="discovery")
+                    await core.record_campaign_finance(c,cid,uid,"campaign_refund","advertiser_available",refund,"cancelled",campaign_type="discovery")
+            await c.execute(
+                "UPDATE discovery_campaigns SET status='cancelled',budget_reserved=FALSE,updated_at=NOW() WHERE campaign_id=$1",
+                cid,
+            )
+    return _json({"ok":True,"refunded_usdt":str(refund),
+                  "message":f"Campaign cancelled. {refund:.8f} USDT unused budget returned. Earned user rewards and approved commission remain unchanged."})
+
+
 async def admin_campaign_queue(request, core, require_admin):
     await require_admin(request)
     async with core.db_pool.acquire() as c:
@@ -429,6 +471,7 @@ def register_routes(app,core,require_admin):
     app.router.add_post("/api/discovery/campaigns",lambda r:create_campaign(r,core))
     app.router.add_get("/api/discovery/campaigns",lambda r:list_campaigns(r,core))
     app.router.add_get("/api/discovery/my-campaigns",lambda r:my_campaigns(r,core))
+    app.router.add_post("/api/discovery/campaigns/{cid}/cancel",lambda r:cancel_campaign(r,core))
     app.router.add_post("/api/discovery/campaigns/{cid}/submit",lambda r:submit_campaign(r,core))
     app.router.add_get("/api/admin/discovery/campaigns",lambda r:admin_campaign_queue(r,core,require_admin))
     app.router.add_post("/api/admin/discovery/campaign-review",lambda r:admin_campaign_review(r,core,require_admin))
