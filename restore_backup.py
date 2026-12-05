@@ -46,6 +46,25 @@ CREATE TABLE IF NOT EXISTS points_ledger(
     idempotency_key TEXT NOT NULL UNIQUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE TABLE IF NOT EXISTS ad_safety_reports(
+    report_id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    provider TEXT NOT NULL CHECK(provider IN ('monetag','adsun')),
+    category TEXT NOT NULL CHECK(category IN ('adult','sexual','gambling','betting','casino','other')),
+    description TEXT NOT NULL DEFAULT '',
+    image_mime TEXT NOT NULL,
+    image_bytes BYTEA NOT NULL,
+    image_sha256 CHAR(64) NOT NULL,
+    duplicate_of BIGINT REFERENCES ad_safety_reports(report_id),
+    risk_flags JSONB NOT NULL DEFAULT '[]'::jsonb,
+    status TEXT NOT NULL DEFAULT 'pending'
+      CHECK(status IN ('pending','approved','rejected','duplicate')),
+    reward_points INTEGER NOT NULL DEFAULT 0,
+    review_note TEXT NOT NULL DEFAULT '',
+    reviewed_by BIGINT,
+    reviewed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 """
 
 RESTORE_ORDER = [
@@ -54,7 +73,7 @@ RESTORE_ORDER = [
     "unmatched_deposits", "admin_audit_log", "withdrawals", "campaigns",
     "campaign_joins", "submissions", "advertiser_withdrawals",
     "monetag_ad_sessions", "adsun_reward_events",
-    "admin_point_adjustments", "points_ledger",
+    "admin_point_adjustments", "points_ledger", "ad_safety_reports",
 ]
 
 

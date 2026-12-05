@@ -793,6 +793,21 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
 
   <section id="tasks" class="section" aria-label="Earn">
   <div class="intro"><span class="eyebrow">EarnWave rewards</span><h1>Earn</h1><p class="lede">Complete official tasks, claim your daily reward or watch an approved rewarded ad.</p></div>
+
+  <div class="panel" id="adSafetyReportPanel">
+    <h3>Report an inappropriate ad</h3>
+    <p class="note">If you see adult, sexual, gambling, betting or casino content, send a screenshot. Reports are checked automatically for duplicates and abuse. Verified reports earn 100 points.</p>
+    <label for="adSafetyProvider">Ad provider</label>
+    <select id="adSafetyProvider"><option value="monetag">Monetag</option><option value="adsun">AdSun</option></select>
+    <label for="adSafetyCategory">What did you see?</label>
+    <select id="adSafetyCategory"><option value="adult">Adult / 18+ content</option><option value="sexual">Sexual / obscene content</option><option value="gambling">Gambling</option><option value="betting">Betting</option><option value="casino">Casino</option><option value="other">Other unsuitable content</option></select>
+    <label for="adSafetyDescription">Short description</label>
+    <textarea id="adSafetyDescription" rows="3" maxlength="1000" placeholder="Describe what appeared in the ad…"></textarea>
+    <label for="adSafetyScreenshot">Screenshot (JPG, PNG or WebP · max 1 MB)</label>
+    <input id="adSafetyScreenshot" type="file" accept="image/jpeg,image/png,image/webp">
+    <button class="btn" id="adSafetySubmit" type="button" onclick="submitAdSafetyReport()">Submit report</button>
+    <div id="myAdSafetyReports"><p class="note">Your report history will appear here.</p></div>
+  </div>
   <div id="earnAds" hidden>
     <div class="section-head"><div><span class="eyebrow">Rewarded ads</span><h2>Watch &amp; earn</h2></div></div>
     <div class="panel provider" id="monetagCard" hidden><div class="row"><span class="tile">▶</span><h3>Monetag</h3><span class="badge" id="monetagBadge">Checking</span></div><p id="monetagDetail">Checking availability.</p><button class="btn" id="watchAdButton" data-ad="monetag" type="button" onclick="watchRewardedAd()" disabled>Watch ad</button></div>
@@ -1144,6 +1159,12 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <div class="stat"><small>DEPOSITS</small><strong id="adminDeposits">0</strong></div>
       <div class="stat"><small>SUBMISSIONS</small><strong id="adminSubmissions">0</strong></div>
       <div class="stat"><small>CAMPAIGNS</small><strong id="adminCampaigns">0</strong></div>
+    </div>
+
+    <div class="panel" id="adminAdSafetyReports">
+      <h3>Ad Safety Reports</h3>
+      <p class="note">Automatic checks flag repeated screenshots and suspicious report patterns. Review the screenshot before approving. An approved violation automatically pauses that provider and credits 100 points once per screenshot.</p>
+      <div id="adminAdSafetyQueue"><p class="note">Loading reports…</p></div>
     </div>
     <div class="panel" id="referralReviewPanel">
       <h3>Referral bonuses awaiting review</h3>
@@ -1655,6 +1676,7 @@ async function watchAdsunRewardedAd(){
 }
 function openTasks(){
   navigate("tasks");
+  loadMyAdSafetyReports();
   const node = el("taskList");
   if (node) setTimeout(() => node.scrollIntoView({block:"start", behavior: prefersReducedMotion() ? "auto" : "smooth"}), 60);
 }
@@ -2227,6 +2249,71 @@ async function reviewCommunityJob(id,action){
   if(!confirm((action==="approve"?"Approve and pay points":"Reject")+" this existing job submission?"))return;
   try{const d=await api("/api/admin/community/jobs-review",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Review saved.");await loadCommunityJobQueue();await loadAdminSummary();}
   catch(e){toast(e.message,true);}
+}
+
+
+async function submitAdSafetyReport(){
+  const button=el("adSafetySubmit"), file=el("adSafetyScreenshot")?.files?.[0];
+  const description=(el("adSafetyDescription")?.value||"").trim();
+  if(!file)return toast("Please attach a screenshot.",true);
+  if(file.size>1024*1024)return toast("Screenshot must be 1 MB or smaller.",true);
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type))return toast("Use a JPG, PNG or WebP screenshot.",true);
+  if(description.length<10)return toast("Please add a short description (at least 10 characters).",true);
+  if(button)button.disabled=true;
+  try{
+    const base64=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");
+      reader.onerror=()=>reject(new Error("Could not read screenshot."));reader.readAsDataURL(file);
+    });
+    const d=await api("/api/ad-safety/reports",{method:"POST",body:JSON.stringify({
+      provider:el("adSafetyProvider").value,category:el("adSafetyCategory").value,
+      description,image_mime:file.type,image_base64:base64
+    })});
+    toast(d.message||"Report submitted.");
+    el("adSafetyDescription").value="";el("adSafetyScreenshot").value="";
+    await loadMyAdSafetyReports();
+  }catch(e){toast(e.message,true);}
+  finally{if(button)button.disabled=false;}
+}
+async function loadMyAdSafetyReports(){
+  const box=el("myAdSafetyReports");if(!box||!tg?.initData)return;
+  try{
+    const d=await api("/api/ad-safety/my-reports");
+    box.innerHTML=!d.items?.length?'<p class="note">No reports submitted yet.</p>':
+      '<div class="divider"></div><strong>Your recent reports</strong>'+d.items.map(r=>
+      '<div class="row" style="margin-top:10px"><span>'+esc(r.provider)+' · '+esc(r.category)+'</span><span class="badge">'+esc(r.status)+'</span></div>'+
+      (r.reward_points?'<p class="note">+'+Number(r.reward_points)+' points credited</p>':'')+
+      (r.review_note?'<p class="note">'+esc(r.review_note)+'</p>':'')+
+      '<p class="note">'+esc(r.created_at)+'</p>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function loadAdSafetyReports(){
+  if(!isAdmin)return;
+  const box=el("adminAdSafetyQueue");if(!box)return;
+  try{
+    const d=await api("/api/admin/ad-safety/reports");
+    if(!d.items?.length){box.innerHTML='<p class="note">No reports waiting for review.</p>';return;}
+    box.innerHTML=d.items.map(r=>{
+      const flags=(r.risk_flags||[]).map(esc).join(", ");
+      return '<div class="discovery-admin-item"><strong>Report #'+Number(r.id)+' · User '+Number(r.user_id)+'</strong>'+
+        '<p class="note">'+esc(r.provider)+' · '+esc(r.category)+' · '+esc(r.created_at)+'</p>'+
+        '<img alt="User-submitted ad screenshot" src="data:'+esc(r.image_mime)+';base64,'+r.image_base64+'" style="width:100%;max-height:300px;object-fit:contain;border-radius:12px;background:#111">'+
+        '<p>'+esc(r.description)+'</p>'+
+        (r.duplicate_of?'<p class="note">Same screenshot previously reported as #'+Number(r.duplicate_of)+'</p>':'')+
+        (flags?'<p class="note">Automatic flags: '+flags+'</p>':'<p class="note">No automatic risk flags.</p>')+
+        '<div class="actions"><button class="btn success smallbtn" onclick="reviewAdSafetyReport('+Number(r.id)+',\'approve\')">Verify &amp; reward</button>'+
+        '<button class="btn danger smallbtn" onclick="reviewAdSafetyReport('+Number(r.id)+',\'reject\')">Reject</button></div></div>';
+    }).join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function reviewAdSafetyReport(id,action){
+  const message=action==="approve"?"Confirm this is a real prohibited ad? This credits 100 points and pauses its provider.":"Reject this report without a reward?";
+  if(!confirm(message))return;
+  try{
+    const d=await api("/api/admin/ad-safety/review",{method:"POST",body:JSON.stringify({id,action})});
+    toast(d.message||(d.status==="approved"?"Report approved and rewarded.":"Report rejected."));
+    await Promise.all([loadAdSafetyReports(),loadAdminSummary()]);
+  }catch(e){toast(e.message,true);}
 }
 
 async function loadOfficialTasks(){
@@ -2845,6 +2932,7 @@ async function loadAdminSummary(){
   await loadAdminAdsSettings();
   await loadAdminAdRevenue();
   await loadReferralReviewQueue();
+  await loadAdSafetyReports();
   try {
     const d = await api("/api/admin/summary");
     setText("adminUsers", Number(d.users || 0).toLocaleString());

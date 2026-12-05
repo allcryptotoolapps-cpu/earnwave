@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile application modules
-        run: python -m py_compile app.py main.py restore_backup.py campaign_discovery.py community_earning.py community_jobs.py community_sponsor.py community_contributions.py stars_payments.py advanced_ads.py official_tasks.py content_policy.py
+        run: python -m py_compile app.py main.py restore_backup.py campaign_discovery.py community_earning.py community_jobs.py community_sponsor.py community_contributions.py stars_payments.py advanced_ads.py official_tasks.py content_policy.py ad_safety.py
       - name: Check inline Mini App JavaScript
         run: |
           python - <<'PY'
