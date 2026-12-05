@@ -167,6 +167,7 @@ async def setup_database():
           user_id BIGINT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           UNIQUE(campaign_id,user_id));
+        ALTER TABLE campaign_joins ADD COLUMN IF NOT EXISTS preexisting_member BOOLEAN NOT NULL DEFAULT FALSE;
         CREATE TABLE IF NOT EXISTS advertiser_withdrawals(
           withdrawal_id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL,
           amount NUMERIC(20,8) NOT NULL, network TEXT NOT NULL,
@@ -1950,11 +1951,29 @@ async def join_campaign(message: Message):
     try:
         cid=int(message.text.split()[1]); uid=message.from_user.id
         async with db_pool.acquire() as c:
-            camp=await c.fetchrow("SELECT campaign_id,title,channel_link,chat_id,target_members,verified_joins FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
-            if not camp: await message.answer("Campaign not found or inactive."); return
-            if camp["verified_joins"]>=camp["target_members"]: await message.answer("Campaign target reached."); return
-            await c.execute("INSERT INTO campaign_joins(campaign_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",cid,uid)
-            status=await c.fetchval("SELECT status FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
+            camp=await c.fetchrow("""SELECT campaign_id,title,channel_link,chat_id,advertiser_id,
+              target_members,verified_joins FROM campaigns
+              WHERE campaign_id=$1 AND status='active' AND is_test=FALSE""",cid)
+            user=await c.fetchrow("SELECT referred_by FROM users WHERE user_id=$1",uid)
+        if not camp: await message.answer("Campaign not found or inactive."); return
+        if camp["verified_joins"]>=camp["target_members"]: await message.answer("Campaign target reached."); return
+        if int(camp["advertiser_id"])==uid or int(user["referred_by"] or 0)==int(camp["advertiser_id"]):
+            await message.answer("The advertiser and their referrals cannot earn from this campaign."); return
+        try:
+            member=await bot.get_chat_member(camp["chat_id"],uid)
+            already_member=member.status in ("member","administrator","creator") or (member.status=="restricted" and getattr(member,"is_member",False))
+        except Exception as e:
+            print("Campaign pre-join membership check failed:",repr(e))
+            await message.answer("Could not check your previous membership. Try again later."); return
+        if already_member:
+            await message.answer("This channel membership existed before your campaign request, so it is not eligible for a reward."); return
+        async with db_pool.acquire() as c:
+            async with c.transaction():
+                current=await c.fetchrow("SELECT status FROM campaigns WHERE campaign_id=$1 AND status='active' FOR UPDATE",cid)
+                if not current: await message.answer("Campaign is no longer active."); return
+                await c.execute("""INSERT INTO campaign_joins(campaign_id,user_id,preexisting_member)
+                  VALUES($1,$2,FALSE) ON CONFLICT DO NOTHING""",cid,uid)
+                status=await c.fetchval("SELECT status FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
         if status=="approved": await message.answer("Already verified."); return
         if status=="rejected": await message.answer("Previous request rejected."); return
         await message.answer(f"{camp['title']}\nJoin: {camp['channel_link']}\nThen use /verifycampaign {cid}")
@@ -1967,9 +1986,14 @@ async def verify_campaign(message: Message):
     try:
         cid=int(message.text.split()[1]); uid=message.from_user.id
         async with db_pool.acquire() as c:
-            camp=await c.fetchrow("SELECT chat_id FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
-            join=await c.fetchrow("SELECT status FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
+            camp=await c.fetchrow("SELECT chat_id,advertiser_id FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
+            join=await c.fetchrow("SELECT status,preexisting_member FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
+            user=await c.fetchrow("SELECT referred_by FROM users WHERE user_id=$1",uid)
         if not camp or not join: await message.answer("Campaign/join request not found."); return
+        if int(camp["advertiser_id"])==uid or int(user["referred_by"] or 0)==int(camp["advertiser_id"]):
+            await message.answer("The advertiser and their referrals cannot earn from this campaign."); return
+        if join["preexisting_member"]:
+            await message.answer("This membership predates the campaign request and is not eligible."); return
         if join["status"]=="approved": await message.answer("Already rewarded."); return
         if join["status"]!="pending": await message.answer("Join request is not pending."); return
         try:
@@ -1983,7 +2007,10 @@ async def verify_campaign(message: Message):
             async with c.transaction():
                 campaign=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE FOR UPDATE",cid)
                 j=await c.fetchrow("SELECT * FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2 FOR UPDATE",cid,uid)
+                user=await c.fetchrow("SELECT referred_by FROM users WHERE user_id=$1 FOR UPDATE",uid)
                 if not campaign or not j or j["status"]!="pending": await message.answer("Request already processed."); return
+                if j["preexisting_member"] or int(campaign["advertiser_id"])==uid or int(user["referred_by"] or 0)==int(campaign["advertiser_id"]):
+                    await message.answer("This account is not eligible for this campaign reward."); return
                 if campaign["verified_joins"]>=campaign["target_members"]: await message.answer("Campaign target reached."); return
                 reward=campaign["reward_per_join"]
                 spent=campaign["spent"]+reward
@@ -2006,7 +2033,7 @@ async def verify_campaign(message: Message):
                         w=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",campaign["advertiser_id"])
                         if not w or w["reserved"]<remaining: raise RuntimeError("Reserved balance mismatch on campaign completion")
                         await c.execute("UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",remaining,campaign["advertiser_id"])
-        await message.answer("✅ Test membership verified; no points awarded." if campaign["is_test"] else f"✅ Membership verified! +{points} points. Campaign #{cid}")
+        await message.answer(f"✅ Membership verified! +{points} points. Campaign #{cid}")
     except (ValueError,IndexError): await message.answer("Use: /verifycampaign ID")
     except Exception as e: print("Campaign verify error:",repr(e)); await message.answer("Verification failed safely. Please contact admin.")
 
