@@ -331,6 +331,10 @@ async def api_membership(request):
                FROM vip_memberships m LEFT JOIN vip_plans p ON p.code=m.plan_code
                WHERE m.user_id=$1 ORDER BY m.membership_id DESC LIMIT 10""", uid
         )
+        payment_history = await c.fetch(
+            """SELECT order_id,plan_code,payment_method,amount_usdt,amount_points,network,status,created_at
+               FROM vip_purchase_orders WHERE user_id=$1 ORDER BY order_id DESC LIMIT 10""", uid
+        )
     def plan_json(p):
         return {"code":p["code"],"name":p["name"],"badge_label":p["badge_label"],
                 "accent":p["accent"],"duration_days":int(p["duration_days"]),
@@ -348,7 +352,10 @@ async def api_membership(request):
                              "BEP20":str(await core.get_setting("deposit_address_BEP20",core.USDT_BEP20_ADDRESS) or "")},
         "history":[{"id":int(x["membership_id"]),"plan_code":x["plan_code"],
                     "name":x["name"] or x["plan_code"],"status":x["status"],
-                    "started_at":x["started_at"],"expires_at":x["expires_at"]} for x in history]
+                    "started_at":x["started_at"],"expires_at":x["expires_at"]} for x in history],
+        "payment_history":[{"id":int(x["order_id"]),"plan_code":x["plan_code"],
+            "method":x["payment_method"],"amount":str(x["amount_usdt"]) if x["amount_usdt"] is not None else int(x["amount_points"] or 0),
+            "network":x["network"] or "","status":x["status"],"created_at":x["created_at"]} for x in payment_history]
     })
 
 
@@ -436,6 +443,10 @@ async def admin_vip_payment_action(request):
     async with core.db_pool.acquire() as c:
         async with c.transaction():
             await c.execute("SELECT pg_advisory_xact_lock(hashtext($1))",order["txid"].lower())
+            reused=await c.fetchval("""SELECT 1 FROM advertiser_transactions
+                WHERE tx_type='deposit' AND network=$1 AND LOWER(reference)=$2 LIMIT 1""",
+                order["network"],order["txid"].lower())
+            if reused: raise web.HTTPConflict(text="This transaction hash has already been used for another EarnWave deposit.")
             current=await c.fetchrow("""SELECT * FROM vip_purchase_orders WHERE order_id=$1 AND status='pending' FOR UPDATE""",order_id)
             if not current: raise web.HTTPConflict(text="VIP payment was already processed.")
             await c.execute("UPDATE vip_memberships SET status='superseded' WHERE user_id=$1 AND status='active'",current["user_id"])
@@ -482,7 +493,10 @@ async def admin_vip_plan_save(request):
         days=int(data.get("duration_days",30))
         points=int(data.get("price_points",0))
         sort_order=int(data.get("sort_order",0))
-        price=parse_amount(data.get("price_usdt",0)) if Decimal(str(data.get("price_usdt",0)))>0 else Decimal("0")
+        raw_price=Decimal(str(data.get("price_usdt",0)))
+        if not raw_price.is_finite() or raw_price<0:
+            raise ValueError("invalid USDT price")
+        price=parse_amount(raw_price) if raw_price>0 else Decimal("0")
     except (ValueError,TypeError,InvalidOperation):
         raise web.HTTPBadRequest(text="Invalid duration or price.")
     if days<1 or days>3650 or points<0 or points>9223372036854775807 or sort_order<0:
