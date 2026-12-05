@@ -2641,6 +2641,11 @@ async def main():
         await c.execute("ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS rejection_reason TEXT NOT NULL DEFAULT ''")
         await c.execute("ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS reviewed_by BIGINT")
         await c.execute("ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ")
+        await c.execute("""CREATE TABLE IF NOT EXISTS admin_audit_log(
+            audit_id BIGSERIAL PRIMARY KEY,admin_id BIGINT NOT NULL,action TEXT NOT NULL,
+            target_type TEXT NOT NULL,target_id TEXT NOT NULL,detail JSONB NOT NULL DEFAULT '{}'::jsonb,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await c.execute("CREATE INDEX IF NOT EXISTS admin_audit_log_created ON admin_audit_log(audit_id DESC)")
         await c.execute("""CREATE TABLE IF NOT EXISTS user_support_tickets(
             ticket_id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(user_id),
             subject TEXT NOT NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','answered','closed')),
