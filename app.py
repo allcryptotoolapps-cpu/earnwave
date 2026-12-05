@@ -1013,6 +1013,7 @@ async def admin_vip_overview(request):
             """SELECT p.code,p.name,
                       COUNT(m.membership_id) FILTER (WHERE m.status='active' AND m.expires_at>NOW()) AS active_count
                FROM vip_plans p LEFT JOIN vip_memberships m ON m.plan_code=p.code
+               WHERE p.is_active=TRUE
                GROUP BY p.plan_id,p.code,p.name,p.sort_order
                ORDER BY p.sort_order,p.plan_id""")
         revenue=await c.fetchrow(
