@@ -61,11 +61,11 @@ async def create_challenge(request):
     answer=data.get("answer")
     if not title or len(title)>160 or not desc or len(desc)>2000 or not question or len(question)>500:
         raise web.HTTPBadRequest(text="Enter a title, description, and question.")
-    prohibited=content_policy.disallowed_reason(title,desc,question," ".join(str(x) for x in (options or [])))
-    if prohibited:
-        raise web.HTTPForbidden(text="This sponsor challenge appears to involve prohibited "+prohibited+" content.")
     if not isinstance(options,list) or not 2<=len(options)<=6 or isinstance(answer,bool) or not isinstance(answer,int) or not 0<=answer<len(options):
         raise web.HTTPBadRequest(text="Provide 2–6 options and a valid answer index.")
+    prohibited=content_policy.disallowed_reason(title,desc,question," ".join(str(x) for x in options))
+    if prohibited:
+        raise web.HTTPForbidden(text="This sponsor challenge appears to involve prohibited "+prohibited+" content.")
     options=[" ".join(str(x).split())[:200] for x in options]
     if any(not x for x in options) or not 10<=reward<=100000 or not 1<=slots<=500:
         raise web.HTTPBadRequest(text="Reward must be 10–100,000 points and participants 1–500.")
@@ -148,6 +148,9 @@ async def admin_review(request):
         if action=="approve":
           await c.execute("UPDATE community_sponsor_challenges SET status='active',reviewed_by=$1,reviewed_at=NOW() WHERE challenge_id=$2",request["tg_user"]["id"],cid)
         else:
+          wallet=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",ch["sponsor_id"])
+          if not wallet or wallet["reserved"]<ch["reserved_budget"]:
+            raise web.HTTPConflict(text="Reserved advertiser balance does not cover this challenge refund.")
           await c.execute("UPDATE community_sponsor_challenges SET status='rejected',reserved_budget=0,reviewed_by=$1,reviewed_at=NOW() WHERE challenge_id=$2",request["tg_user"]["id"],cid)
           await c.execute("UPDATE advertiser_wallets SET reserved=reserved-$1,available=available+$1,updated_at=NOW() WHERE user_id=$2",ch["reserved_budget"],ch["sponsor_id"])
     return out({"ok":True,"message":"Sponsor challenge "+("published." if action=="approve" else "rejected and budget refunded.")})
