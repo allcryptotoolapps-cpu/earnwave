@@ -45,6 +45,28 @@ class FrontendStartupTests(unittest.TestCase):
         self.assertIn("X-Telegram-Init-Data", WEB)
         self.assertIn("downloadDatabaseBackup()", WEB)
 
+    def test_redesign_keeps_five_tabs_and_honest_ads(self):
+        nav = re.search(r'<nav class="nav".*?</nav>', WEB, re.S)
+        self.assertIsNotNone(nav)
+        pages = re.findall(r'data-page="([^"]+)"', nav.group(0))
+        self.assertEqual(pages, ["profile", "home", "tasks", "campaigns", "wallet"])
+        self.assertIn("Watch Ads &amp; Earn", WEB)
+        self.assertIn('id="profileNavLabel"', WEB)
+        self.assertIn('data-theme="obsidian"', WEB)
+        self.assertIn('data-theme="imperial"', WEB)
+        self.assertIn('data-theme="jade"', WEB)
+        self.assertNotIn("/api/monetag/session", WEB)
+        self.assertNotIn("/adsun/reward", WEB)
+        self.assertIn("/api/ads/status", WEB)
+        self.assertIn("playable", APP)
+        self.assertIn('app.router.add_get("/api/ads/status", api_ads_status)', APP)
+        for name in (
+            "loadMe", "loadTasks", "submitTask", "createCampaign", "loadCampaigns",
+            "joinCampaign", "verifyCampaign", "refreshWallet", "submitPointsWithdrawal",
+            "submitDeposit", "submitAdvWithdrawal", "downloadDatabaseBackup",
+        ):
+            self.assertIn("function " + name, WEB)
+
     def test_launcher_listens_before_telegram_and_polls_the_bot(self):
         main = APP[APP.index("async def main"):]
         self.assertLess(main.index("site.start()"), main.index("set_chat_menu_button"))
