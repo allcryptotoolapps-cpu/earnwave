@@ -29,12 +29,14 @@ async def admin_get(request):
         adsun_reward=await get_int_setting(c,"ads_adsun_reward_points",10)
         monetag_enabled=bool(await get_int_setting(c,"ads_monetag_enabled",0))
         adsun_enabled=bool(await get_int_setting(c,"ads_adsun_enabled",0))
+        monetag_policy=bool(await get_int_setting(c,"ads_monetag_policy_confirmed",0))
+        adsun_policy=bool(await get_int_setting(c,"ads_adsun_policy_confirmed",0))
         monetag_today=await c.fetchval("SELECT COUNT(*) FROM points_ledger WHERE reason='ad_monetag' AND created_at >= date_trunc('day',NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'")
         adsun_today=await c.fetchval("SELECT COUNT(*) FROM points_ledger WHERE reason='ad_adsun' AND created_at >= date_trunc('day',NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'")
     return web.json_response({
       "daily_cap":cap,
-      "monetag":{"enabled":monetag_enabled,"configured":bool(os.getenv("MONETAG_POSTBACK_SECRET","").strip()),"reward_points":monetag_reward,"rewarded_today":int(monetag_today or 0)},
-      "adsun":{"enabled":adsun_enabled,"configured":bool(os.getenv("ADSUN_REWARD_SECRET","").strip()),"reward_points":adsun_reward,"rewarded_today":int(adsun_today or 0)}
+      "monetag":{"enabled":monetag_enabled and monetag_policy,"policy_confirmed":monetag_policy,"configured":bool(os.getenv("MONETAG_POSTBACK_SECRET","").strip()),"reward_points":monetag_reward,"rewarded_today":int(monetag_today or 0)},
+      "adsun":{"enabled":adsun_enabled and adsun_policy,"policy_confirmed":adsun_policy,"configured":bool(os.getenv("ADSUN_REWARD_SECRET","").strip()),"reward_points":adsun_reward,"rewarded_today":int(adsun_today or 0)}
     })
 
 async def admin_save(request):
@@ -52,10 +54,16 @@ async def admin_save(request):
         raise web.HTTPBadRequest(text="Daily cap and rewards must be whole numbers.")
     monetag_enabled=data.get("monetag_enabled")
     adsun_enabled=data.get("adsun_enabled")
+    monetag_policy=data.get("monetag_policy_confirmed")
+    adsun_policy=data.get("adsun_policy_confirmed")
     if not 1<=cap<=1000 or not 1<=monetag_reward<=10000 or not 1<=adsun_reward<=10000:
         raise web.HTTPBadRequest(text="Daily cap must be 1–1,000 and each reward 1–10,000 points.")
-    if not isinstance(monetag_enabled,bool) or not isinstance(adsun_enabled,bool):
-        raise web.HTTPBadRequest(text="Provider enabled states must be true or false.")
+    if not all(isinstance(x,bool) for x in (monetag_enabled,adsun_enabled,monetag_policy,adsun_policy)):
+        raise web.HTTPBadRequest(text="Provider and policy confirmation states must be true or false.")
+    if monetag_enabled and not monetag_policy:
+        raise web.HTTPBadRequest(text="Monetag can only be enabled after confirming its prohibited-category filters.")
+    if adsun_enabled and not adsun_policy:
+        raise web.HTTPBadRequest(text="AdSun can only be enabled after confirming its prohibited-category filters.")
     if monetag_enabled and not os.getenv("MONETAG_POSTBACK_SECRET","").strip():
         raise web.HTTPBadRequest(text="Set MONETAG_POSTBACK_SECRET in Render before enabling Monetag.")
     if adsun_enabled and not os.getenv("ADSUN_REWARD_SECRET","").strip():
@@ -67,6 +75,8 @@ async def admin_save(request):
       "ads_adsun_reward_points":str(adsun_reward),
       "ads_monetag_enabled":"1" if monetag_enabled else "0",
       "ads_adsun_enabled":"1" if adsun_enabled else "0",
+      "ads_monetag_policy_confirmed":"1" if monetag_policy else "0",
+      "ads_adsun_policy_confirmed":"1" if adsun_policy else "0",
     }
     async with core.db_pool.acquire() as c:
       async with c.transaction():
