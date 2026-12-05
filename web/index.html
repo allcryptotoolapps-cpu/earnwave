@@ -2751,12 +2751,34 @@ async function downloadDatabaseBackup(){
     toast("Backup download started.");
   } catch (e) { toast(e.message, true); }
 }
+async function loadAdminCampaignSettings(){
+  if(!isAdmin)return;
+  const box=el("campaignFinanceSummary");if(!box)return;
+  try{
+    const d=await api("/api/admin/campaign-settings"),t=d.totals||{};
+    if(el("campaignCommissionPercent"))el("campaignCommissionPercent").value=d.commission_percent||"20";
+    const fmt=v=>money(v,4)+" USDT";
+    box.innerHTML='<div class="stats">'
+      +'<div class="stat"><small>GROSS CAMPAIGN FUNDING</small><strong>'+fmt(t.gross_funded)+'</strong></div>'
+      +'<div class="stat"><small>COMMISSION EARNED</small><strong>'+fmt(t.commission)+'</strong></div>'
+      +'<div class="stat"><small>USER REWARDS CREDITED</small><strong>'+fmt(t.rewards)+'</strong></div>'
+      +'<div class="stat"><small>UNUSED BUDGET REFUNDED</small><strong>'+fmt(t.refunds)+'</strong></div></div>'
+      +'<div class="block"><h4>Latest campaign ledger entries</h4></div>'
+      +((d.entries||[]).length?'<div class="group">'+d.entries.slice(0,20).map(r=>'<div class="cell"><div style="flex:1"><strong>'+esc(r.title||("Campaign #"+r.campaign_id))+'</strong><div class="sub">'+esc(r.campaign_type)+' · '+esc(r.event_type)+' · '+esc(r.account)+' · '+esc(r.reference)+'</div></div><strong>'+Number(r.amount).toFixed(4)+' USDT</strong></div>').join("")+'</div>':'<p class="note">No campaign ledger entries yet.</p>');
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function saveCampaignCommission(){
+  const value=el("campaignCommissionPercent")?.value;
+  try{const d=await api("/api/admin/campaign-settings",{method:"POST",body:JSON.stringify({commission_percent:value})});toast(d.message||"Campaign commission saved.");await loadAdminCampaignSettings();}
+  catch(e){toast(e.message,true);}
+}
 async function loadAdminFinance(){
   const box=el("financeBody");
   if(!box||!isAdmin)return;
   box.innerHTML=skeleton();
   try{
     const d=await api("/api/admin/finance");
+    await loadAdminCampaignSettings();
     const issued=d.issued||{};
     const names=[
       ["ad_monetag","Ads, Monetag"],["ad_adsun","Ads, AdSun"],
