@@ -319,7 +319,7 @@ async def get_active_vip_membership(conn, user_id):
     return await conn.fetchrow(
         """SELECT m.membership_id,m.plan_code,m.started_at,m.expires_at,
                   GREATEST(0,CEIL(EXTRACT(EPOCH FROM (m.expires_at-NOW()))/86400))::int AS days_remaining,
-                  p.name,p.badge_label,p.accent,p.vip_badge_enabled,
+                  p.code AS code,p.name,p.badge_label,p.accent,p.vip_badge_enabled,
                   p.priority_support_enabled,p.early_access_enabled,p.benefits
            FROM vip_memberships m JOIN vip_plans p ON p.code=m.plan_code
            WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
@@ -689,19 +689,22 @@ async def api_vip_support_create(request):
     if len(subject)<4 or len(message)<10:
         raise web.HTTPBadRequest(text="Enter a subject (4+ characters) and message (10+ characters).")
     async with core.db_pool.acquire() as c:
-        membership=await get_active_vip_membership(c, uid)
-        if membership and not membership["priority_support_enabled"]:
-            membership=None
-        if not membership:
-            raise web.HTTPForbidden(text="Priority Support is available only with an eligible active VIP plan.")
-        open_count=await c.fetchval(
-            "SELECT COUNT(*) FROM vip_support_tickets WHERE user_id=$1 AND status IN ('open','in_progress')",uid)
-        if int(open_count or 0)>=3:
-            raise web.HTTPTooManyRequests(text="You already have 3 open priority support requests. Please wait for a response.")
-        row=await c.fetchrow(
-            """INSERT INTO vip_support_tickets(user_id,membership_id,subject,message)
-               VALUES($1,$2,$3,$4) RETURNING ticket_id,created_at""",
-            uid,membership["membership_id"],subject,message)
+        async with c.transaction():
+            # Serialize ticket creation per user so parallel requests cannot bypass the 3-ticket cap.
+            await c.execute("SELECT pg_advisory_xact_lock($1)", int(uid))
+            membership=await get_active_vip_membership(c, uid)
+            if membership and not membership["priority_support_enabled"]:
+                membership=None
+            if not membership:
+                raise web.HTTPForbidden(text="Priority Support is available only with an eligible active VIP plan.")
+            open_count=await c.fetchval(
+                "SELECT COUNT(*) FROM vip_support_tickets WHERE user_id=$1 AND status IN ('open','in_progress')",uid)
+            if int(open_count or 0)>=3:
+                raise web.HTTPTooManyRequests(text="You already have 3 open priority support requests. Please wait for a response.")
+            row=await c.fetchrow(
+                """INSERT INTO vip_support_tickets(user_id,membership_id,subject,message)
+                   VALUES($1,$2,$3,$4) RETURNING ticket_id,created_at""",
+                uid,membership["membership_id"],subject,message)
     for admin_id in core.ADMIN_IDS:
         try:
             await core.bot.send_message(admin_id,
