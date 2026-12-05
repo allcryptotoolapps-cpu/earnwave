@@ -565,6 +565,15 @@ details.fold summary{min-height:49px;font-size:14px}
 }
 
 
+#profile .vip-membership-card{min-height:185px;padding:22px;border:1px solid rgba(220,190,125,.3);border-radius:20px;background:radial-gradient(ellipse at 90% 0%,rgba(190,151,83,.22),transparent 48%),linear-gradient(135deg,#17130d,#09090b 65%);box-shadow:0 18px 48px rgba(0,0,0,.28)}
+#profile .vip-card-top,#profile .vip-card-foot{display:flex;justify-content:space-between;color:#c7b58e;font-size:9px;letter-spacing:.15em;font-weight:800}
+#profile .vip-card-name{margin-top:38px;color:#f3e5c5;font-family:Georgia,serif;font-size:30px}
+#profile .vip-membership-card p{margin:7px 0 26px;color:#aaa39a;font-size:12px}
+#profile .vip-card-foot{padding-top:13px;border-top:1px solid rgba(220,190,125,.18)}
+#profile .vip-plan-card{margin-top:10px;padding:16px;border:1px solid rgba(255,255,255,.09);border-radius:16px;background:#101014}
+#profile .vip-plan-card h3{margin:0;font-size:17px}
+#profile .vip-plan-meta{display:flex;justify-content:space-between;margin:9px 0;color:#b7b7c2;font-size:12px}
+#profile .vip-plan-card ul{padding-left:18px;color:#aaaab5;font-size:12px;line-height:1.8}
 </style>
 </head>
 <body>
@@ -725,7 +734,7 @@ details.fold summary{min-height:49px;font-size:14px}
     </div>
     <div class="segment" role="tablist">
       <button class="active" id="profileTabCosmetics" type="button" role="tab" aria-selected="true" onclick="showProfileTab('cosmetics')">Collection</button>
-      <button id="profileTabStyle" type="button" role="tab" aria-selected="false" onclick="showProfileTab('style')">My style</button>
+      <button id="profileTabStyle" type="button" role="tab" aria-selected="false" onclick="showProfileTab('style')">My style</button><button id="profileTabMembership" type="button" role="tab" aria-selected="false" onclick="showProfileTab('membership')">Membership</button>
     </div>
     <div id="profilePaneCosmetics" class="profile-pane active">
       <div class="section-head" style="margin-top:4px"><div><span class="eyebrow">The collection</span><h2>Personalise your presence</h2></div></div>
@@ -776,6 +785,14 @@ details.fold summary{min-height:49px;font-size:14px}
         <div class="store-perks"><span>Exclusive visual identity</span><span>Personal profile styling</span></div>
         <button class="btn secondary" type="button" disabled>Store not open</button>
       </div>
+    </div>
+    <div id="profilePaneMembership" class="profile-pane">
+      <div class="section-head"><div><span class="eyebrow">EarnWave private club</span><h2>Your membership</h2></div><span class="badge" id="vipStatusBadge">STANDARD MEMBER</span></div>
+      <div class="vip-membership-card"><div class="vip-card-top">EARNWAVE · PRIVATE COLLECTION <span id="vipCardBadge">MEMBER</span></div><div class="vip-card-name" id="vipCardName">Standard Member</div><p id="vipCardExpiry">Explore membership tiers and benefits.</p><div class="vip-card-foot"><span>MEMBERSHIP</span><strong id="vipCardCode">STANDARD</strong></div></div>
+      <div id="vipCurrentBenefits" class="group"></div>
+      <div class="section-head"><div><span class="eyebrow">Choose your level</span><h2>Membership tiers</h2></div></div><div id="vipPlanList"></div>
+      <p class="note">Plans and prices are controlled by EarnWave administrators. Purchase activation follows after payment rules are finalized.</p>
+      <div class="section-head"><div><span class="eyebrow">Your account</span><h2>Membership history</h2></div></div><div id="vipHistoryList"></div>
     </div>
     <div id="profilePaneStyle" class="profile-pane">
       <div class="section-head" style="margin-top:0"><div><span class="eyebrow">My style</span><h2>Choose a theme</h2></div></div>
@@ -877,6 +894,27 @@ details.fold summary{min-height:49px;font-size:14px}
     </select>
     <div id="adminList" style="margin-top:12px"></div>
     <div class="panel">
+      <h3>VIP membership plans</h3><p class="note">Create or update tiers. Zero price means purchase is not configured.</p>
+      <label for="vipPlanCode">Plan code</label><input id="vipPlanCode" maxlength="24" placeholder="platinum">
+      <label for="vipPlanName">Display name</label><input id="vipPlanName" maxlength="50" placeholder="Platinum">
+      <label for="vipPlanBadge">Badge label</label><input id="vipPlanBadge" maxlength="40" placeholder="VIP PLATINUM">
+      <label for="vipPlanAccent">Accent</label><select id="vipPlanAccent"><option value="bronze">Bronze</option><option value="silver">Silver</option><option value="gold">Gold</option><option value="diamond">Diamond</option><option value="violet">Violet</option><option value="jade">Jade</option></select>
+      <label for="vipPlanDays">Duration (days)</label><input id="vipPlanDays" type="number" min="1" max="3650" value="30">
+      <label for="vipPlanUsdt">USDT price (0 = disabled)</label><input id="vipPlanUsdt" type="number" min="0" step="0.00000001" value="0">
+      <label for="vipPlanPoints">Points price (0 = disabled)</label><input id="vipPlanPoints" type="number" min="0" value="0">
+      <label for="vipPlanBenefits">Benefits (one per line)</label><textarea id="vipPlanBenefits" rows="4" placeholder="Exclusive profile badge&#10;Priority support"></textarea>
+      <label for="vipPlanOrder">Display order</label><input id="vipPlanOrder" type="number" min="0" value="10">
+      <label><input id="vipPlanActive" type="checkbox" checked> Active plan</label>
+      <button class="btn" type="button" onclick="saveVipPlan()">Save membership plan</button><div id="adminVipPlanList"></div>
+    </div>
+    <div class="panel"><h3>Grant or revoke membership</h3>
+      <label for="vipGrantUser">Telegram user ID</label><input id="vipGrantUser" type="number" min="1">
+      <label for="vipGrantPlan">Plan</label><select id="vipGrantPlan"></select>
+      <button class="btn" type="button" onclick="grantVipMembership()">Grant membership</button>
+      <label for="vipRevokeId">Membership record ID</label><input id="vipRevokeId" type="number" min="1">
+      <button class="btn danger" type="button" onclick="revokeVipMembership()">Revoke membership</button>
+    </div>
+<div class="panel">
       <h3>Add a task</h3>
       <label for="newTaskTitle">Title</label>
       <input id="newTaskTitle" maxlength="250" placeholder="Task title">
