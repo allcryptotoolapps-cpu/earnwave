@@ -996,6 +996,20 @@ details.fold summary{min-height:49px;font-size:14px}
       <div class="stat"><small>SUBMISSIONS</small><strong id="adminSubmissions">0</strong></div>
       <div class="stat"><small>CAMPAIGNS</small><strong id="adminCampaigns">0</strong></div>
     </div>
+    <div class="panel" id="adminAdsSettings">
+      <h3>Rewarded Ads Management</h3>
+      <p class="note">The daily cap is shared across Monetag and AdSun. Providers remain off until enabled. Confirm content/category filtering with each provider before activation.</p>
+      <label for="adsDailyCap">Combined daily ad limit per user</label><input id="adsDailyCap" type="number" min="1" max="1000" value="20">
+      <div class="divider"></div>
+      <h4>Monetag · Zone 12401546</h4><p class="note" id="adsMonetagConfig">Checking provider configuration…</p>
+      <label for="adsMonetagReward">Points per confirmed ad</label><input id="adsMonetagReward" type="number" min="1" max="10000" value="10">
+      <label class="choice"><input id="adsMonetagEnabled" type="checkbox"> Enable Monetag</label>
+      <div class="divider"></div>
+      <h4>AdSun · Block 50410</h4><p class="note" id="adsAdsunConfig">Checking provider configuration…</p>
+      <label for="adsAdsunReward">Points per confirmed ad</label><input id="adsAdsunReward" type="number" min="1" max="10000" value="10">
+      <label class="choice"><input id="adsAdsunEnabled" type="checkbox"> Enable AdSun</label>
+      <button class="btn" type="button" onclick="saveAdminAdsSettings()">Save ad settings</button>
+    </div>
     <div class="panel" id="financePanel">
       <h3>Money overview</h3>
       <p class="note">Only admins can see this.</p>
@@ -2093,9 +2107,29 @@ async function loadAdminFinance(){
       + '</div><div class="block"><h2>Points given out</h2></div><p class="note">Today starts over at midnight.</p><div class="group">' + rows + '</div>';
   } catch (e) { showError("financeBody", "Could not load this.", e.message); }
 }
+async function loadAdminAdsSettings(){
+  if(!isAdmin)return;
+  try{
+    const d=await api("/api/admin/ads-settings");
+    if(el("adsDailyCap"))el("adsDailyCap").value=d.daily_cap;
+    if(el("adsMonetagReward"))el("adsMonetagReward").value=d.monetag.reward_points;
+    if(el("adsAdsunReward"))el("adsAdsunReward").value=d.adsun.reward_points;
+    if(el("adsMonetagEnabled"))el("adsMonetagEnabled").checked=!!d.monetag.enabled;
+    if(el("adsAdsunEnabled"))el("adsAdsunEnabled").checked=!!d.adsun.enabled;
+    setText("adsMonetagConfig",(d.monetag.configured?"Callback secret configured":"Callback secret missing")+" · "+d.monetag.rewarded_today+" rewarded today");
+    setText("adsAdsunConfig",(d.adsun.configured?"Callback secret configured":"Callback secret missing")+" · "+d.adsun.rewarded_today+" rewarded today");
+  }catch(e){toast(e.message,true);}
+}
+async function saveAdminAdsSettings(){
+  const data={daily_cap:Number(el("adsDailyCap")?.value),monetag_reward_points:Number(el("adsMonetagReward")?.value),adsun_reward_points:Number(el("adsAdsunReward")?.value),monetag_enabled:!!el("adsMonetagEnabled")?.checked,adsun_enabled:!!el("adsAdsunEnabled")?.checked};
+  try{const d=await api("/api/admin/ads-settings",{method:"POST",body:JSON.stringify(data)});toast(d.message||"Ad settings saved.");await Promise.all([loadAdminAdsSettings(),loadAdStatus()]);}
+  catch(e){toast(e.message,true);}
+}
+
 async function loadAdminSummary(){
   if (!isAdmin) return;
   await loadAdminFinance();
+  await loadAdminAdsSettings();
   try {
     const d = await api("/api/admin/summary");
     setText("adminUsers", Number(d.users || 0).toLocaleString());
