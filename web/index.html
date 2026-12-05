@@ -644,6 +644,22 @@ details.fold summary{min-height:49px;font-size:14px}
     </div>
     <div class="section-head"><div><span class="eyebrow">Show what you can do</span><h2>Skill Challenges</h2></div></div>
     <div id="skillChallengeList"><p class="note">Loading challenges…</p></div>
+
+    <div class="section-head"><div><span class="eyebrow">Small paid tasks</span><h2>Community Jobs Board</h2></div></div>
+    <div class="panel" id="communityJobPostPanel">
+      <h3>Post a job</h3><p class="note">Your advertiser wallet funds the reward. Funds are reserved until approved work is paid in points.</p>
+      <label for="communityJobTitle">Job title</label><input id="communityJobTitle" maxlength="160" placeholder="Translate a short article">
+      <label for="communityJobCategory">Category</label><input id="communityJobCategory" maxlength="60" placeholder="Writing, Translation, Design…">
+      <label for="communityJobReward">Reward per approved worker (USDT)</label><input id="communityJobReward" type="number" min="0.01" step="0.001" value="0.05">
+      <label for="communityJobSlots">Number of workers</label><input id="communityJobSlots" type="number" min="1" max="100" value="20">
+      <label for="communityJobDescription">Instructions and delivery requirements</label><textarea id="communityJobDescription" rows="3" maxlength="3000" placeholder="Describe the work and what proof users must submit."></textarea>
+      <p class="note">Minimum total budget: 1 USDT. Reward is converted at 1 USDT = 1,000 points.</p>
+      <button class="btn" type="button" onclick="createCommunityJob()">Publish funded job</button>
+    </div>
+    <div id="communityJobsList"><p class="note">Loading jobs…</p></div>
+    <div class="section-head"><div><span class="eyebrow">Employer dashboard</span><h2>My posted jobs</h2></div></div>
+    <div id="myCommunityJobs"><p class="note">Loading your jobs…</p></div>
+
     <div class="panel hidden" id="communityAdminPanel">
       <div class="section-head"><div><span class="eyebrow">Admin tools</span><h2>Community manager</h2></div></div>
       <h3>Publish today's quiz</h3>
@@ -660,6 +676,7 @@ details.fold summary{min-height:49px;font-size:14px}
       <label for="communitySkillDescription">Instructions</label><textarea id="communitySkillDescription" rows="3" maxlength="3000" placeholder="Explain the task and what users should submit."></textarea>
       <button class="btn" type="button" onclick="createCommunitySkill()">Publish skill challenge</button>
       <div class="divider"></div><h3>Skill submissions awaiting review</h3><div id="communityReviewQueue"><p class="note">Loading…</p></div>
+      <h3>Job submissions awaiting review</h3><div id="communityJobReviewQueue"><p class="note">Loading…</p></div>
       <h3>Recent daily quizzes</h3><div id="communityQuizHistory"><p class="note">Loading…</p></div>
     </div>
 
@@ -1388,10 +1405,45 @@ async function loadAdStatus(){
   }
 }
 
+
+async function loadJobsBoard(){
+  const box=el("communityJobsList");if(!box)return;
+  try{const d=await api("/api/community/jobs");
+    box.innerHTML=!d.jobs.length?'<div class="empty">No funded jobs are open right now.</div>':d.jobs.map(j=>{
+      const st=j.status||"",done=!!st;
+      return '<div class="panel"><div class="row"><div style="flex:1"><h3>'+esc(j.title)+'</h3><p class="note">'+esc(j.category)+' · '+j.completed+'/'+j.slots+' workers</p></div><span class="badge">'+Number(j.reward_points).toLocaleString()+' pts</span></div><p>'+esc(j.description)+'</p><p class="note">'+esc(j.reward_usdt)+' USDT per approved submission</p>'+
+      (j.is_mine?'<span class="badge">Your job</span>':done?'<span class="badge">'+esc(chipLabel(st))+'</span>':'<label for="jobProof'+j.id+'">Your work / proof</label><textarea id="jobProof'+j.id+'" rows="3" maxlength="4000" placeholder="Describe your completed work or add a link"></textarea><button class="btn" type="button" onclick="submitCommunityJob('+j.id+')">Submit work</button>')+'</div>';
+    }).join("");
+    const mine=el("myCommunityJobs");if(mine)mine.innerHTML=!d.my_jobs.length?'<p class="note">You have not posted any jobs yet.</p>':d.my_jobs.map(j=>'<div class="cell"><span>'+esc(j.title)+'<small class="note">'+j.completed+'/'+j.slots+' approved · '+esc(j.status)+'</small></span><strong>'+esc(j.reward_usdt)+' USDT</strong></div>').join("");
+  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+async function createCommunityJob(){
+  const data={title:(el("communityJobTitle")?.value||"").trim(),category:(el("communityJobCategory")?.value||"General").trim(),reward_usdt:(el("communityJobReward")?.value||"").trim(),slots:Number(el("communityJobSlots")?.value),description:(el("communityJobDescription")?.value||"").trim()};
+  if(!data.title||!data.description)return toast("Enter the job title and instructions.",true);
+  try{const d=await api("/api/community/jobs",{method:"POST",body:JSON.stringify(data)});toast(d.message||"Job published.");["communityJobTitle","communityJobCategory","communityJobDescription"].forEach(id=>{if(el(id))el(id).value="";});await Promise.all([loadJobsBoard(),refreshWallet()]);}
+  catch(e){toast(e.message,true);}
+}
+async function submitCommunityJob(id){
+  const proof=(el("jobProof"+id)?.value||"").trim();if(!proof)return toast("Add your work or proof first.",true);
+  try{const d=await api("/api/community/jobs/"+id+"/submit",{method:"POST",body:JSON.stringify({proof})});toast(d.message||"Submitted.");await loadJobsBoard();}
+  catch(e){toast(e.message,true);}
+}
+async function loadCommunityJobQueue(){
+  const box=el("communityJobReviewQueue");if(!box||!isAdmin)return;
+  try{const d=await api("/api/admin/community/jobs-queue");
+    box.innerHTML=!d.items.length?'<p class="note">No job submissions waiting.</p>':d.items.map(s=>'<div class="panel"><strong>'+esc(s.title)+'</strong><p class="note">User '+esc(s.user_id)+' · '+Number(s.reward_points)+' points</p><p>'+esc(s.proof)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewCommunityJob('+s.id+',\'approve\')">Approve</button><button class="btn danger smallbtn" onclick="reviewCommunityJob('+s.id+',\'reject\')">Reject</button></div></div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function reviewCommunityJob(id,action){
+  if(!confirm((action==="approve"?"Approve and pay points":"Reject")+" this job submission?"))return;
+  try{const d=await api("/api/admin/community/jobs-review",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Review saved.");await loadCommunityJobQueue();await loadJobsBoard();await loadAdminSummary();}
+  catch(e){toast(e.message,true);}
+}
+
 async function loadCommunityEarning(){
   if (!tg || !tg.initData) return;
-  await Promise.all([loadDailyKnowledge(),loadSkillChallenges()]);
-  if (isAdmin) { const p=el("communityAdminPanel"); if(p)p.classList.remove("hidden"); await loadCommunityAdminQueue(); }
+  await Promise.all([loadDailyKnowledge(),loadSkillChallenges(),loadJobsBoard()]);
+  if (isAdmin) { const p=el("communityAdminPanel"); if(p)p.classList.remove("hidden"); await Promise.all([loadCommunityAdminQueue(),loadCommunityJobQueue()]); }
 }
 async function loadDailyKnowledge(){
   const box=el("dailyKnowledgeBody"); if(!box)return;
