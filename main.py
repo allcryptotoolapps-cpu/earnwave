@@ -320,24 +320,24 @@ async def setup_database():
         """)
         # Copy existing deposit hashes. Does not change amounts, statuses, or balances.
         await backfill_deposit_txid_registry(c)
-    await c.execute("""
-      INSERT INTO payout_txid_registry(txid,kind,record_id,network)
-      SELECT LOWER(REGEXP_REPLACE(txid,'^0x','')), 'user_withdrawal', withdrawal_id,
-             CASE WHEN wallet LIKE 'TRC20|%' THEN 'TRC20'
-                  WHEN wallet LIKE 'BEP20|%' THEN 'BEP20'
-                  WHEN wallet LIKE 'T%' THEN 'TRC20'
-                  WHEN wallet LIKE '0x%' THEN 'BEP20' END
-      FROM withdrawals WHERE status='paid' AND txid IS NOT NULL AND txid<>''
-        AND (wallet LIKE 'TRC20|%' OR wallet LIKE 'BEP20|%' OR wallet LIKE 'T%' OR wallet LIKE '0x%')
-      ON CONFLICT(txid) DO NOTHING
-    """)
-    await c.execute("""
-      INSERT INTO payout_txid_registry(txid,kind,record_id,network)
-      SELECT LOWER(REGEXP_REPLACE(txid,'^0x','')), 'advertiser_withdrawal', withdrawal_id, network
-      FROM advertiser_withdrawals WHERE status='paid' AND txid IS NOT NULL AND txid<>''
-      ON CONFLICT(txid) DO NOTHING
-    """)
-    print("PostgreSQL connected")
+        await c.execute("""
+          INSERT INTO payout_txid_registry(txid,kind,record_id,network)
+          SELECT LOWER(REGEXP_REPLACE(txid,'^0x','')), 'user_withdrawal', withdrawal_id,
+                 CASE WHEN wallet LIKE 'TRC20|%' THEN 'TRC20'
+                      WHEN wallet LIKE 'BEP20|%' THEN 'BEP20'
+                      WHEN wallet LIKE 'T%' THEN 'TRC20'
+                      WHEN wallet LIKE '0x%' THEN 'BEP20' END
+          FROM withdrawals WHERE status='paid' AND txid IS NOT NULL AND txid<>''
+            AND (wallet LIKE 'TRC20|%' OR wallet LIKE 'BEP20|%' OR wallet LIKE 'T%' OR wallet LIKE '0x%')
+          ON CONFLICT(txid) DO NOTHING
+        """)
+        await c.execute("""
+          INSERT INTO payout_txid_registry(txid,kind,record_id,network)
+          SELECT LOWER(REGEXP_REPLACE(txid,'^0x','')), 'advertiser_withdrawal', withdrawal_id, network
+          FROM advertiser_withdrawals WHERE status='paid' AND txid IS NOT NULL AND txid<>''
+          ON CONFLICT(txid) DO NOTHING
+        """)
+        print("PostgreSQL connected")
 
 
 async def get_setting(key, default):
