@@ -8,7 +8,7 @@
 <title>EarnWave</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@450;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111111'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' font-family='sans-serif' font-weight='700' fill='%23f5f5f7'%3EE%3C/text%3E%3C/svg%3E">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://api.adsun.io/sdk.js"></script>
@@ -31,8 +31,9 @@
   --indigo:#7c8cff;
   --teal:#2ec5b6;
   --accent:linear-gradient(135deg,#9aa8ff 0%,#4c63ff 46%,#1aa6c7 100%);
-  --spring:cubic-bezier(.22,1.15,.36,1);
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,system-ui,sans-serif;
+  --gold:#d6bd83;
+  --spring:cubic-bezier(.22,1,.36,1);
+  --font:Inter,system-ui,sans-serif;
   --sat:env(safe-area-inset-top,0px);
   --sab:env(safe-area-inset-bottom,0px);
   --tg-vh:100dvh;
@@ -46,6 +47,7 @@ body{
   font-size:16px;
   line-height:1.35;
   letter-spacing:-.022em;
+  font-synthesis:none;
   -webkit-font-smoothing:antialiased;
   padding:0 0 calc(96px + var(--sab));
   overflow-x:hidden;
@@ -56,17 +58,21 @@ button{border:0;background:none;padding:0;cursor:pointer}
 button:disabled{cursor:default;opacity:.42}
 .app{width:min(440px,100%);margin:0 auto;padding:calc(14px + var(--sat)) 20px 12px}
 .topbar{display:flex;align-items:center;justify-content:space-between;min-height:32px}
-.brand{display:flex;align-items:center;gap:8px;color:var(--silver);font-size:12px;font-weight:700;letter-spacing:.18em}
-.brand b{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:linear-gradient(160deg,#f7f7f8,#9aa0ab);color:#111;font-size:12px;letter-spacing:0}
+.brand{display:flex;align-items:center;gap:8px;color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.22em}
+.brand b{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(145deg,#f3e6c4,#a8884e);color:#1a160f;font-size:13px;font-weight:700;letter-spacing:0;box-shadow:0 4px 14px rgba(214,189,131,.28)}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font-size:12px;font-weight:650}
 .pill:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--amber)}
 .pill.ok:before{background:var(--green)}
 .pill.bad:before{background:var(--red)}
 .section{display:none}
 .section.active{display:block}
-h1{margin:18px 0 4px;font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.045em}
-.lede{margin:0 0 18px;color:var(--muted);font-size:15px}
-h2{margin:0;font-size:22px;letter-spacing:-.035em;font-weight:680}
+.eyebrow{display:block;color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+h1{margin:6px 0 4px;font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.045em}
+.lede{margin:0 0 18px;color:var(--muted);font-size:15px;font-weight:400}
+h2{margin:4px 0 0;font-size:22px;letter-spacing:-.035em;font-weight:680}
+.intro{margin:10px 0 16px}
+.intro h1{margin:4px 0}
+.intro .lede{margin:0}
 .block{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:22px 0 10px}
 .balance{
   position:relative;overflow:hidden;padding:22px 22px 16px;border-radius:28px;color:#f5f5f7;
@@ -79,7 +85,27 @@ h2{margin:0;font-size:22px;letter-spacing:-.035em;font-weight:680}
 }
 .balance:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background-image:radial-gradient(rgba(255,255,255,.55) .6px, transparent .6px);background-size:3px 3px;mix-blend-mode:overlay}
 .balance:after{content:"";position:absolute;left:-10%;top:-55%;width:78%;height:90%;background:linear-gradient(180deg, rgba(255,255,255,.28), transparent 68%);transform:rotate(16deg);pointer-events:none}
+.balance-top{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.balance-split{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.16)}
+.balance-split small{display:block;color:rgba(245,245,247,.72);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.balance-split strong{display:block;margin-top:4px;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
+.live-pill{position:relative;display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.22);color:rgba(245,245,247,.8);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.live-pill.ok{border-color:rgba(61,214,140,.5);color:#d8ffe9}
+.live-pill.ok:before{content:"";width:6px;height:6px;border-radius:50%;background:#3dd68c}
 .balance-actions{position:relative;display:flex;gap:8px;margin-top:18px}
+.earn-center{display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;padding:18px;border-radius:22px;text-align:left;color:#fff;background:radial-gradient(90% 140% at 100% 0%, rgba(214,189,131,.34), transparent 42%), var(--accent);border:1px solid rgba(255,255,255,.22);box-shadow:0 1px 0 rgba(255,255,255,.35) inset, 0 16px 32px rgba(76,99,255,.28)}
+.earn-center .spark{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:0 0 auto;background:rgba(0,0,0,.22);color:var(--gold)}
+.earn-center .spark svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6}
+.earn-center strong{display:block;font-size:18px;font-weight:680;letter-spacing:-.03em}
+.earn-center em{display:block;margin-top:3px;font-style:normal;font-size:13px;font-weight:400;color:rgba(255,255,255,.86)}
+.earn-center .eyebrow{color:#f3e6c4}
+.wallet-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.wallet-action{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:108px;padding:14px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);text-align:left;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.wallet-action strong{font-size:15px;font-weight:650}
+.wallet-action small{color:var(--muted);font-size:12px;font-weight:400}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:22px 0 10px}
+.section-head h2{margin:4px 0 0}
+.quiet-link{color:var(--gold);font-size:13px;font-weight:650}
 .chip-action{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;border-radius:999px;background:rgba(8,10,20,.35);color:#fff;border:1px solid rgba(255,255,255,.22);font-size:14px;font-weight:650;backdrop-filter:blur(10px)}
 .chip-action svg,.hero-cta svg,.tile svg,.linkish svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hero-cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;margin-top:14px;border-radius:18px;color:#fff;font-size:17px;font-weight:700;letter-spacing:-.02em;background:var(--accent);box-shadow:0 1px 0 rgba(255,255,255,.45) inset, 0 14px 30px rgba(76,99,255,.38)}
@@ -90,7 +116,7 @@ h2{margin:0;font-size:22px;letter-spacing:-.035em;font-weight:680}
 .tile.green{background:linear-gradient(160deg, rgba(61,214,140,.4), rgba(16,80,58,.35))}
 .tile svg{width:18px;height:18px}
 .cell{display:flex;align-items:center}
-.kicker{position:relative;font-size:11px;font-weight:700;letter-spacing:.16em;color:rgba(245,245,247,.72)}
+.kicker{position:relative;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
 .amount{position:relative;margin:8px 0 2px;font-size:48px;line-height:.95;font-weight:680;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .amount span{font-size:18px;margin-left:4px;font-weight:560;color:rgba(245,245,247,.78)}
 .equiv{position:relative;color:rgba(245,245,247,.82);font-size:15px;font-variant-numeric:tabular-nums}
@@ -105,7 +131,7 @@ h2{margin:0;font-size:22px;letter-spacing:-.035em;font-weight:680}
 .note{font-size:13px;color:var(--faint)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stat{padding:14px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
-.stat small{display:block;color:var(--faint);font-size:11px;font-weight:700;letter-spacing:.08em}
+.stat small{display:block;color:var(--faint);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .stat strong{display:block;margin-top:8px;font-size:26px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .stat em{display:block;margin-top:2px;color:var(--muted);font-style:normal;font-size:12px}
 .btn{
@@ -117,6 +143,7 @@ h2{margin:0;font-size:22px;letter-spacing:-.035em;font-weight:680}
 .btn.secondary{background:transparent;color:var(--text);border:1px solid var(--line-strong);box-shadow:none}
 .btn.quiet{background:rgba(255,255,255,.06);color:var(--text);box-shadow:none;border:1px solid var(--line)}
 .btn.danger{background:#2a1214;color:#ffd1d1;border:1px solid rgba(255,105,97,.45);box-shadow:none}
+.btn:disabled,.btn.secondary:disabled{background:#2c2c2e;color:#8e8e93;border-color:transparent;box-shadow:none;opacity:1}
 .btn.success{background:#123226;color:#d8ffe9;border:1px solid rgba(61,214,140,.4);box-shadow:none}
 .btn.smallbtn{width:auto;min-height:40px;padding:0 14px;margin-top:0;font-size:14px;border-radius:12px}
 .stack{display:flex;flex-direction:column}
@@ -126,7 +153,9 @@ h2{margin:0;font-size:22px;letter-spacing:-.035em;font-weight:680}
 .group{border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:rgba(255,255,255,.035);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .cell{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px}
 .cell+.cell{border-top:1px solid var(--line)}
-.cell .title{font-weight:640}
+.cell .title{font-weight:640;font-size:16px}
+#historyList .cell,#homeHistory .cell,#financeBody .cell{min-height:64px}
+#historyList .end,#homeHistory .end,#financeBody .cell strong{white-space:nowrap;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
 .cell .sub{margin-top:3px;color:var(--faint);font-size:13px}
 .cell .end{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
 .badge{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--muted);font-size:11px;font-weight:750;letter-spacing:.04em}
@@ -148,6 +177,7 @@ input:focus,textarea:focus,select:focus{border-color:#fff;box-shadow:0 0 0 4px r
 .provider .row{align-items:flex-start}
 .soon{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);color:var(--faint);margin-top:8px}
 details.fold{border-radius:var(--r);border:1px solid var(--line);background:rgba(255,255,255,.035);padding:4px 16px 12px}
+.panel details.fold{border:0;background:transparent;padding:0;box-shadow:none}
 details.fold summary{list-style:none;min-height:54px;display:flex;align-items:center;justify-content:space-between;font-weight:680;cursor:pointer}
 details.fold summary::-webkit-details-marker{display:none}
 details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
@@ -188,8 +218,18 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
 .skel{display:block;height:12px;border-radius:8px;background:linear-gradient(90deg, rgba(255,255,255,.06), rgba(255,255,255,.16), rgba(255,255,255,.06));background-size:200% 100%}
 .skel+.skel{margin-top:8px}
 .w40{width:40%}.w60{width:60%}.w80{width:80%}
+.edition{position:relative;z-index:1;display:block;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.edition-index{margin-top:8px}
+.edition-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
 .vip{position:relative;overflow:hidden;padding:18px;border-radius:28px;margin-top:8px}
-.vip .who{position:relative;display:flex;gap:14px;align-items:center}
+.vip:after{content:"";position:absolute;right:-70px;top:-90px;width:200px;height:200px;border:1px solid rgba(214,189,131,.28);border-radius:50%;box-shadow:0 0 0 22px rgba(214,189,131,.05);pointer-events:none}
+.vip .who,.vip .edition{position:relative;z-index:1}
+.member-tag{padding:5px 8px;border-radius:999px;border:1px solid rgba(214,189,131,.45);color:var(--gold);font-size:10px;font-weight:700;letter-spacing:.12em}
+.store-perks{display:flex;flex-direction:column;gap:6px;margin:12px 0;color:var(--muted);font-size:13px}
+.store-perks span:before{content:"· ";color:var(--gold)}
+.vip .who{position:relative;display:flex;gap:14px;align-items:center;margin-top:18px}
+.vip .identity{min-width:0}
+.vip .kicker{display:block;margin:0 0 6px}
 .avatar{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font-size:28px;font-weight:720;color:#111}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .vip h2{margin:0;font-size:26px;letter-spacing:-.04em}
@@ -248,38 +288,39 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
 .preview.obsidian{background:linear-gradient(135deg,#f2f3f5,#16181c)}
 .preview.imperial{background:linear-gradient(135deg,#f2d7a2,#1a140c)}
 .preview.jade{background:linear-gradient(135deg,#7ddeb4,#071610)}
-.collectible{position:relative;height:124px;border-radius:16px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(255,255,255,.16);background:radial-gradient(circle at 50% 20%, rgba(255,255,255,.18), rgba(0,0,0,.35) 72%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
-.frame-preview{width:78px;height:78px;border-radius:50%;padding:3px;display:grid;background:conic-gradient(from 30deg,#fff,#9aa3b5,#fff,#5c6578,#e8ebf2)}
-.mini-avatar{border-radius:50%;display:grid;place-items:center;background:#14161c;color:#fff;font-weight:700;font-size:22px}
-.emblem{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#f7f8fa,#9aa3b2 58%,#2c3038);box-shadow:0 8px 16px rgba(0,0,0,.35)}
-.emblem svg{width:30px;height:30px;stroke:#2c3038;fill:none;stroke-width:1.4}
-.nameplate{font-size:32px;font-weight:720;letter-spacing:-.05em;background:linear-gradient(90deg,#fff,#c5cad3 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.backdrop-preview{width:92px;height:56px;border-radius:14px;background:linear-gradient(160deg,#f4f6f8,#9aa3b2 55%,#2a2c31);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
-#profile[data-theme="imperial"] .emblem{background:radial-gradient(circle at 40% 30%,#fff6df,#c4a15a 58%,#3a2a12)}
-#profile[data-theme="imperial"] .emblem svg{stroke:#3a2a12}
-#profile[data-theme="imperial"] .nameplate{background:linear-gradient(90deg,#fff6df,#e4c88a 62%,#8a6a32);-webkit-background-clip:text;background-clip:text}
-#profile[data-theme="imperial"] .backdrop-preview{background:linear-gradient(160deg,#fff1cc,#c4a15a 52%,#3a2a12)}
-#profile[data-theme="jade"] .emblem{background:radial-gradient(circle at 40% 30%,#e7fff3,#3dcc98 55%,#0d3b2c)}
-#profile[data-theme="jade"] .emblem svg{stroke:#0d3b2c}
-#profile[data-theme="jade"] .nameplate{background:linear-gradient(90deg,#e9fff4,#7ddeb4 60%,#146b4c);-webkit-background-clip:text;background-clip:text}
-#profile[data-theme="jade"] .backdrop-preview{background:linear-gradient(160deg,#d8ffe9,#1f7a58 50%,#071610)}
+.collectible{position:relative;height:124px;border-radius:16px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+.collectible.halo{background:radial-gradient(circle at 50% 38%, #4a4e58, #121318 62%, #07080a);border-color:rgba(232,235,242,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 0 22px rgba(255,255,255,.08)}
+.collectible.filigree{background:radial-gradient(circle at 50% 42%, #6d4ea8, #241833 68%, #120c1c);border-color:rgba(198,170,255,.45);box-shadow:inset 0 1px 0 rgba(230,214,255,.4), 0 0 28px rgba(140,90,220,.35)}
+.collectible.crown{background:radial-gradient(circle at 50% 36%, #f3d7a2, #8a6230 58%, #2a1c0c);border-color:rgba(242,215,162,.55);box-shadow:inset 0 1px 0 rgba(255,236,196,.55), 0 0 24px rgba(214,168,74,.28)}
+.collectible.monolith{background:radial-gradient(circle at 50% 40%, #1f8a62, #0c3b2c 62%, #041610);border-color:rgba(125,222,180,.5);box-shadow:inset 0 1px 0 rgba(216,255,233,.4), 0 0 26px rgba(40,160,110,.32)}
+.frame-preview{width:78px;height:78px;border-radius:50%;padding:3px;display:grid;background:conic-gradient(from 30deg,#f7f8fa,#2c3038,#e8ebf2,#111318,#f4f5f7)}
+.collectible.halo .frame-preview{background:conic-gradient(from 24deg,#ffffff,#9aa3b2,#f5f6f8,#3a3e48,#ffffff);box-shadow:0 0 0 1px rgba(255,255,255,.35), 0 8px 18px rgba(0,0,0,.45)}
+.mini-avatar{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#2a2d34,#0c0d10);color:#f5f6f8;font-weight:700;font-size:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.emblem{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#efe4ff,#7a5cff 46%,#2a1848);box-shadow:0 0 22px rgba(150,110,255,.55)}
+.emblem svg{width:32px;height:32px;stroke:#f4ecff;fill:none;stroke-width:1.4}
+.crown-mark{width:64px;height:64px;display:grid;place-items:center;color:#fff6df;filter:drop-shadow(0 6px 10px rgba(80,40,0,.45))}
+.crown-mark svg{width:46px;height:46px;stroke:#fff6df;fill:rgba(255,236,196,.35);stroke-width:1.4}
+.backdrop-preview{width:96px;height:64px;border-radius:16px;background:linear-gradient(160deg,#b7f0d4,#146b4c 42%,#06281c);box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 10px 18px rgba(0,0,0,.35)}
 .rarity{position:absolute;top:8px;left:8px;padding:3px 7px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
 .provider .row{align-items:center;gap:10px}
 .provider h3{flex:1;margin:0}
-#profile[data-theme="imperial"] .frame-preview{background:conic-gradient(from 20deg,#fff1cc,#b8924a,#fff6df,#6d5424,#f2d7a2)}
-#profile[data-theme="jade"] .frame-preview{background:conic-gradient(from 20deg,#d8ffe9,#1f7a58,#8ee0b8,#0d2e22,#b7f0d0)}
 #earnAds,#taskList,#historyList{scroll-margin-top:16px}
+@media (max-width:390px){
+  .app{padding-left:16px;padding-right:16px}
+  h1{font-size:30px}
+  .amount{font-size:42px}
+}
 @media (min-width:760px){
   .nav{left:50%;right:auto;width:min(440px,100%);transform:translateX(-50%);border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:22px 22px 0 0}
 }
 @media (prefers-reduced-motion:no-preference){
   .section.active{animation:rise .42s var(--spring) both}
-  .section.active .panel,.section.active .balance,.section.active .group,.section.active .stat,.section.active .soon,.section.active .cosmetic,.section.active details.fold,.section.active .hero-cta{animation:rise .62s var(--spring) both}
+  .section.active .panel,.section.active .balance,.section.active .group,.section.active .stat,.section.active .soon,.section.active .cosmetic,.section.active details.fold,.section.active .hero-cta,.section.active .earn-center,.section.active .wallet-action,.section.active .vip{animation:rise .5s var(--spring) both}
   .section.active .panel:nth-of-type(2),.section.active .stat:nth-child(2),.section.active .cosmetic:nth-child(2){animation-delay:.08s}
   .section.active .panel:nth-of-type(3),.section.active .cosmetic:nth-child(3){animation-delay:.14s}
   .section.active .cosmetic:nth-child(4){animation-delay:.2s}
-  .btn,.nav-btn,.theme-choice,.chip-action,.hero-cta,.linkish{transition:transform .22s var(--spring), filter .22s var(--spring)}
-  .btn:active,.theme-choice:active,.chip-action:active,.hero-cta:active{transform:scale(.96)}
+  .btn,.nav-btn,.theme-choice,.chip-action,.hero-cta,.linkish,.earn-center,.wallet-action,.cosmetic{transition:transform .18s var(--spring), filter .18s var(--spring)}
+  .btn:active,.theme-choice:active,.chip-action:active,.hero-cta:active,.earn-center:active,.wallet-action:active{transform:scale(.97)}
   .nav-btn.active svg{transform:translateY(-3px) scale(1.12)}
   .nav-btn:active svg{transform:scale(.9)}
   .sheet-overlay:not(.hidden){animation:fade .32s var(--spring) both}
@@ -307,39 +348,56 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
   </header>
 
   <section id="home" class="section active" aria-label="Home">
-    <h1 id="greeting">Hello</h1>
-    <p class="lede" id="homeTitle">Your rewards.</p>
+    <div class="intro">
+      <span class="eyebrow">Your Earnwave</span>
+      <h1 id="greeting">Hello</h1>
+      <p class="lede" id="homeTitle">Every step forward, in one place.</p>
+    </div>
     <div class="balance">
-      <div class="kicker">AVAILABLE BALANCE</div>
+      <div class="balance-top">
+        <div class="kicker">Available balance</div>
+        <span class="live-pill" id="balanceLive">Live</span>
+      </div>
       <div class="amount" id="balance">0<span>pts</span></div>
-      <div class="equiv">≈ <strong id="usdtValue">$0.000</strong> USDT</div>
+      <div class="balance-split">
+        <div><small>USDT value</small><strong id="usdtValue">$0.00</strong></div>
+        <div><small>Min. withdrawal</small><strong id="minWithdraw">5,000 points</strong></div>
+      </div>
       <div class="equiv" id="rateLine">1,000 points = 1 USDT</div>
-      <div class="kicker" style="display:block;margin-top:16px">MINIMUM CASH OUT</div>
-      <div id="minWithdraw" style="position:relative;font-weight:680;margin-top:4px">5,000 points</div>
       <div class="balance-actions">
         <button class="chip-action" type="button" onclick="openSheet('withdrawSheet')"><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>Withdraw</button>
-        <button class="chip-action" type="button" onclick="openHistory()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg>History</button>
+        <button class="chip-action" type="button" onclick="openHistory()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg>Transactions</button>
       </div>
     </div>
-    <button class="hero-cta" id="watchAdsButton" type="button" onclick="openAdsSheet()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 6 3.5-6 3.5z"/></svg>Watch Ads &amp; Earn</button>
-    <button class="linkish" type="button" onclick="openTasks()"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg>Start earning</button>
-    <div class="block"><h2>Invites</h2></div>
-    <div class="stats">
-      <div class="stat"><small>REFERRALS</small><strong id="refCount">0</strong><em>People invited</em></div>
-      <div class="stat"><small>PAID</small><strong id="paidRefCount">0</strong><em id="refBonus">0 points bonus</em></div>
+    <div class="section-head">
+      <div><span class="eyebrow">Your activity</span><h2>Progress snapshot</h2></div>
+      <span class="quiet-link">Live data</span>
     </div>
-    <button class="btn secondary" type="button" onclick="navigate('referral')">Invite friends</button>
-    <div class="block"><h2>Recent</h2></div>
+    <div class="stats">
+      <div class="stat"><small>Referrals</small><strong id="refCount">0</strong><em>People invited</em></div>
+      <div class="stat"><small>Paid referrals</small><strong id="paidRefCount">0</strong><em id="refBonus">0 points bonus</em></div>
+      <div class="stat"><small>Available tasks</small><strong id="taskCount">0</strong><em>Ready to do</em></div>
+      <div class="stat"><small>Active campaigns</small><strong id="campaignCount">0</strong><em>Open now</em></div>
+    </div>
+    <button class="earn-center" type="button" onclick="openTasks()">
+      <span class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg></span>
+      <span><span class="eyebrow">Earn center</span><strong>Your next reward starts here.</strong><em>Tasks and ads show up when they are ready.</em></span>
+    </button>
+    <div class="section-head">
+      <div><span class="eyebrow">Account</span><h2>Recent activity</h2></div>
+      <button class="quiet-link" type="button" onclick="openHistory()">View all</button>
+    </div>
     <div id="homeHistory"><div class="group"><div class="cell"><div style="flex:1"><span class="skel w60"></span><span class="skel w40"></span></div></div></div></div>
-    <p class="note" id="taskCount" hidden>0</p>
-    <p class="note" id="campaignCount" hidden>0</p>
   </section>
 
   <section id="tasks" class="section" aria-label="Earn">
-    <h1>Earn</h1>
-    <p class="lede">Finish a task and send proof. Rewards arrive after review.</p>
+    <div class="intro">
+      <span class="eyebrow">Earnwave rewards</span>
+      <h1>Earn</h1>
+      <p class="lede">Pick a task or an ad. We check it before points arrive.</p>
+    </div>
     <div id="earnAds">
-      <div class="block"><h2>Rewarded ads</h2></div>
+      <div class="section-head"><div><span class="eyebrow">Rewarded ads</span><h2>Watch and earn</h2></div></div>
       <div class="panel provider" id="monetagCard">
         <div class="row"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m10 9 5 3-5 3z"/></svg></span><h3>Monetag</h3><span class="badge" id="monetagBadge">Checking</span></div>
         <p id="monetagDetail">Checking this ad.</p>
@@ -351,16 +409,23 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
         <button class="btn" id="watchAdsunButton" data-ad="adsun" type="button" onclick="watchAdsunRewardedAd()" disabled>Watch AdSun</button>
       </div>
     </div>
-    <div class="block"><h2>Tasks</h2></div>
+    <div class="section-head"><div><span class="eyebrow">Earnwave verified</span><h2>Available tasks</h2></div></div>
     <div id="taskList"><div class="group"><div class="cell"><div style="flex:1"><span class="skel w80"></span><span class="skel w40"></span></div></div></div></div>
-    <div class="block"><h2>Coming soon</h2></div>
+    <div class="section-head"><div><span class="eyebrow">Later</span><h2>Coming soon</h2></div></div>
     <div class="soon" aria-disabled="true"><span>Daily check-in</span><span class="badge">Coming soon</span></div>
     <div class="soon" aria-disabled="true"><span>Platform bonuses</span><span class="badge">Coming soon</span></div>
   </section>
 
   <section id="campaigns" class="section" aria-label="Campaigns">
-    <h1>Campaigns</h1>
-    <p class="lede">Join a public channel, then verify. Joining itself does not add points.</p>
+    <div class="intro">
+      <span class="eyebrow">The discovery space</span>
+      <h1>Campaigns</h1>
+      <p class="lede">Sponsored public channels. Points arrive only after we verify you joined.</p>
+    </div>
+    <div class="panel">
+      <span class="eyebrow">For advertisers</span>
+      <h2>Turn your channel into a campaign.</h2>
+      <p>Your budget stays set aside until an admin reviews the campaign.</p>
     <details class="fold">
       <summary>Create a campaign <b>+</b></summary>
       <label for="campaignTitle">Title</label>
@@ -375,100 +440,118 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
       <button class="btn" type="button" onclick="createCampaign()">Create campaign</button>
       <p class="note">The EarnWave bot must be an admin of the public channel. Minimum budget is 1 USDT. An admin reviews the campaign before it goes live. Private groups are not accepted.</p>
     </details>
-    <div class="block"><h2>Open</h2></div>
-    <input id="campaignSearch" type="search" placeholder="Search campaigns" oninput="filterCampaigns()">
+    </div>
+    <div class="section-head"><div><span class="eyebrow">Open opportunities</span><h2>Explore campaigns</h2></div></div>
+    <input id="campaignSearch" type="search" placeholder="Search by campaign name" oninput="filterCampaigns()">
     <div id="campaignList" style="margin-top:12px"></div>
-    <div class="block"><h2>Yours</h2></div>
-    <p class="lede">Review status, verified joins, and reserved budget.</p>
+    <div class="section-head"><div><span class="eyebrow">Advertiser workspace</span><h2>My campaigns</h2></div></div>
+    <p class="lede">Review status, verified joins, and the budget set aside.</p>
     <div id="myCampaignList"></div>
   </section>
 
   <section id="wallet" class="section" aria-label="Wallet">
-    <h1>Wallet</h1>
-    <p class="lede">Your points and campaign funds. You pay the network fee.</p>
+    <div class="intro">
+      <span class="eyebrow">Your money</span>
+      <h1>Wallet</h1>
+      <p class="lede">Clear balances. Transparent transactions.</p>
+    </div>
     <div class="balance">
-      <div class="kicker">POINTS</div>
+      <div class="kicker">Your points balance</div>
       <div class="amount" id="walletPoints">0<span>pts</span></div>
-      <div class="equiv">USDT equivalent <strong id="walletUsdt">$0.000</strong></div>
-      <div class="equiv">TRC20 and BEP20</div>
-      <div class="balance-actions">
-        <button class="chip-action" type="button" onclick="openSheet('depositSheet')"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>Deposit</button>
-        <button class="chip-action" type="button" onclick="openSheet('withdrawSheet')"><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>Withdraw</button>
+      <div class="balance-split">
+        <div><small>Estimated value</small><strong id="walletUsdt">$0.00</strong></div>
+        <div><small>Networks</small><strong>TRC20 · BEP20</strong></div>
       </div>
     </div>
-    <div class="panel">
-      <h3>Campaign funds</h3>
-      <div class="cell" style="padding-left:0;padding-right:0"><span>Available</span><strong id="advAvailable">0.00 USDT</strong></div>
-      <div class="cell" style="padding-left:0;padding-right:0"><span>Reserved</span><strong id="advReserved">0.00 USDT</strong></div>
-      <button class="btn secondary" type="button" onclick="openSheet('advWithdrawSheet')">Withdraw advertiser funds</button>
+    <div class="wallet-actions">
+      <button class="wallet-action" type="button" onclick="openSheet('depositSheet')"><span class="tile"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span><strong>Deposit USDT</strong><small>Add advertiser funds</small></button>
+      <button class="wallet-action" type="button" onclick="openSheet('withdrawSheet')"><span class="tile gold"><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg></span><strong>Withdraw</strong><small>Request a points payout</small></button>
     </div>
-    <div class="block"><h2>Activity</h2></div>
+    <p class="note">EarnWave does not add a withdrawal fee. You pay the network fee.</p>
+    <div class="panel">
+      <div class="section-head" style="margin-top:0"><div><span class="eyebrow">Advertiser account</span><h3>Campaign funds</h3></div><button class="quiet-link" type="button" onclick="openSheet('advWithdrawSheet')">Withdraw</button></div>
+      <div class="cell" style="padding-left:0;padding-right:0"><span>Available</span><strong id="advAvailable">0.00 USDT</strong></div>
+      <div class="cell" style="padding-left:0;padding-right:0"><span>Locked in campaigns</span><strong id="advReserved">0.00 USDT</strong></div>
+    </div>
+    <div class="section-head"><div><span class="eyebrow">Your record</span><h2>Activity</h2></div></div>
     <div id="historyList"></div>
   </section>
 
   <section id="profile" class="section" data-theme="obsidian" aria-label="Profile">
+    <div class="intro">
+      <span class="eyebrow">Earnwave private collection</span>
+      <h1>VIP Atelier</h1>
+      <p class="lede">Make your profile unmistakably yours.</p>
+    </div>
     <div class="vip">
+      <div class="edition">The Earnwave edition</div>
+      <div class="edition edition-index">01 / Member</div>
       <div class="who">
         <div class="avatar"><img id="vipAvatarImage" alt="" hidden><span id="vipAvatarInitial">E</span></div>
-        <div>
-          <div class="kicker">MEMBER</div>
+        <div class="identity">
+          <div class="kicker">Your member identity</div>
           <h2 id="vipHeroName">Your profile</h2>
-          <p id="vipHeroUsername">Telegram</p>
+          <p id="vipHeroUsername">Telegram member</p>
         </div>
       </div>
+      <div class="edition edition-foot"><span class="member-tag">Member</span><span>E</span></div>
     </div>
     <div class="segment" role="tablist">
       <button class="active" id="profileTabCosmetics" type="button" role="tab" aria-selected="true" onclick="showProfileTab('cosmetics')">Collection</button>
-      <button id="profileTabStyle" type="button" role="tab" aria-selected="false" onclick="showProfileTab('style')">Style</button>
+      <button id="profileTabStyle" type="button" role="tab" aria-selected="false" onclick="showProfileTab('style')">My style</button>
     </div>
     <div id="profilePaneCosmetics" class="profile-pane active">
-      <p class="lede">A look that's just yours. These pieces never change your rewards.</p>
+      <div class="section-head" style="margin-top:4px"><div><span class="eyebrow">The collection</span><h2>Personalise your presence</h2></div></div>
+      <div class="section-head"><div><span class="eyebrow">Signature objects</span><h2>Designed to be seen.</h2></div></div>
+      <p class="lede">Visual pieces only. They never change your points.</p>
       <div class="cosmetics">
         <div class="cosmetic">
-          <div class="collectible">
-            <div class="frame-preview"><span class="mini-avatar">A</span></div>
-            <span class="rarity">Signature</span>
+          <div class="collectible halo">
+            <div class="frame-preview"><span class="mini-avatar" id="collectionInitial">A</span></div>
+            <span class="rarity">Frame · 01</span>
           </div>
-          <h3>Halo frame</h3>
-          <p>Sits around your photo</p>
-          <span class="badge">Locked</span>
+          <h3>Obsidian Halo</h3>
+          <p>A quiet frame around your photo.</p>
+          <span class="badge">Preview</span>
         </div>
         <div class="cosmetic">
-          <div class="collectible">
+          <div class="collectible filigree">
             <div class="emblem"><svg viewBox="0 0 24 24"><path d="M12 3.5 14.2 9H20l-4.6 3.4L17.2 18 12 14.8 6.8 18l1.8-5.6L4 9h5.8z"/></svg></div>
-            <span class="rarity">Rare</span>
+            <span class="rarity">Astral · 02</span>
           </div>
-          <h3>Filigree</h3>
-          <p>Profile emblem</p>
-          <span class="badge">Locked</span>
+          <h3>Astral Filigree</h3>
+          <p>A fine emblem beside your name.</p>
+          <span class="badge">Preview</span>
         </div>
         <div class="cosmetic">
-          <div class="collectible">
-            <div class="nameplate">Aa</div>
-            <span class="rarity">Limited</span>
+          <div class="collectible crown">
+            <div class="crown-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 16.5 6.2 8l3.3 4.2L12 6.5l2.5 5.7L17.8 8 20 16.5z"/><path d="M5 18.5h14"/></svg></div>
+            <span class="rarity">Accent · 03</span>
           </div>
-          <h3>Name mark</h3>
-          <p>A quieter name style</p>
-          <span class="badge">Locked</span>
+          <h3>Champagne Crown</h3>
+          <p>A warm gold treatment for your name.</p>
+          <span class="badge">Preview</span>
         </div>
         <div class="cosmetic">
-          <div class="collectible">
+          <div class="collectible monolith">
             <div class="backdrop-preview"></div>
-            <span class="rarity">Concept</span>
+            <span class="rarity">Field · 04</span>
           </div>
-          <h3>Backdrop</h3>
-          <p>Profile atmosphere</p>
-          <span class="badge">Locked</span>
+          <h3>Jade Monolith</h3>
+          <p>A deep green field behind your profile.</p>
+          <span class="badge">Preview</span>
         </div>
       </div>
       <div class="panel">
-        <h3>VIP store</h3>
-        <p>Coming soon. Nothing here can be bought.</p>
+        <span class="eyebrow">VIP store</span>
+        <h3>Build a signature profile</h3>
+        <p>Frames, name styles, and profile themes will be sold here later. Nothing can be bought yet.</p>
+        <div class="store-perks"><span>Exclusive visual identity</span><span>Personal profile styling</span></div>
         <button class="btn secondary" type="button" disabled>Store not open</button>
       </div>
     </div>
     <div id="profilePaneStyle" class="profile-pane">
-      <h2 style="margin-bottom:8px">Theme</h2>
+      <div class="section-head" style="margin-top:0"><div><span class="eyebrow">My style</span><h2>Choose a theme</h2></div></div>
       <p class="lede">Themes change Profile and its tab only. The rest of EarnWave stays the same.</p>
       <div class="themes">
         <button type="button" class="theme-choice profile-theme-choice selected" data-theme-choice="obsidian" aria-pressed="true" onclick="selectProfileTheme('obsidian', this)"><span class="preview obsidian"></span><span><strong>Obsidian</strong><small>Black and silver</small></span></button>
@@ -493,8 +576,11 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
 
   <section id="referral" class="section" aria-label="Invite">
     <button class="back" type="button" onclick="navigate('profile')">Back</button>
-    <h1>Invite</h1>
-    <p class="lede">Share your link and earn the invite bonus.</p>
+    <div class="intro">
+      <span class="eyebrow">Bring a friend</span>
+      <h1>Invite</h1>
+      <p class="lede">Share your link. You get the invite bonus when they join.</p>
+    </div>
     <div class="group">
       <div class="cell"><span>Bonus</span><strong id="refTotalBonus">0 points</strong></div>
       <div class="cell"><span>Total</span><strong id="refTotal">0</strong></div>
@@ -508,8 +594,11 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
 
   <section id="help" class="section" aria-label="Help">
     <button class="back" type="button" onclick="navigate('profile')">Back</button>
-    <h1>Help</h1>
-    <p class="lede">How points, tasks, campaigns, and cash out work.</p>
+    <div class="intro">
+      <span class="eyebrow">Answers</span>
+      <h1>Help</h1>
+      <p class="lede">How points, tasks, campaigns, and cash out work.</p>
+    </div>
     <div class="group">
       <div class="cell"><div><div class="title">Earn</div><div class="sub">Submit proof. Points arrive after review, not when you tap.</div></div></div>
       <div class="cell"><div><div class="title">Campaigns</div><div class="sub">Join a public channel, come back, and verify. Join itself pays nothing.</div></div></div>
@@ -519,7 +608,7 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
       <details class="faq"><summary>How much is a point worth?</summary><p class="lede">1,000 points = 1 USDT. Wallet shows the equivalent from your account.</p></details>
       <details class="faq"><summary>What is the minimum withdrawal?</summary><p class="lede">The number in your wallet is the one that applies. The default is 5,000 points.</p></details>
       <details class="faq"><summary>Which networks can I use?</summary><p class="lede">USDT on TRC20 and BEP20. The address must match the network.</p></details>
-      <details class="faq"><summary>When do ads pay?</summary><p class="lede">Only after the provider’s server confirms the view. This app does not include an ad player, so watching is unavailable.</p></details>
+      <details class="faq"><summary>When do ads pay?</summary><p class="lede">Only after the ad company confirms the view. You can earn from up to 20 ads each day.</p></details>
       <details class="faq"><summary>Why is a campaign missing?</summary><p class="lede">It may be full, private, or not a channel the bot can see. Only active public channels are listed.</p></details>
     </div>
     <button class="btn secondary" type="button" onclick="openPage('https://t.me/EarnWaveOfficialBot')">Message the bot</button>
@@ -527,8 +616,11 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
 
   <section id="admin" class="section" aria-label="Admin">
     <button class="back" type="button" onclick="navigate('profile')">Back</button>
-    <h1>Admin</h1>
-    <p class="lede">Only administrators see this. Members do not.</p>
+    <div class="intro">
+      <span class="eyebrow">Admins only</span>
+      <h1>Money overview</h1>
+      <p class="lede">Only administrators see this. Members do not.</p>
+    </div>
     <div class="stats">
       <div class="stat"><small>USERS</small><strong id="adminUsers">0</strong></div>
       <div class="stat"><small>POINTS</small><strong id="adminPoints">0</strong></div>
@@ -536,6 +628,11 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
       <div class="stat"><small>DEPOSITS</small><strong id="adminDeposits">0</strong></div>
       <div class="stat"><small>SUBMISSIONS</small><strong id="adminSubmissions">0</strong></div>
       <div class="stat"><small>CAMPAIGNS</small><strong id="adminCampaigns">0</strong></div>
+    </div>
+    <div class="panel" id="financePanel">
+      <h3>Money overview</h3>
+      <p class="note">Only admins can see this.</p>
+      <div id="financeBody"></div>
     </div>
     <div class="panel">
       <h3>Database backup</h3>
@@ -644,7 +741,7 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="adsSheetTitle" onclick="event.stopPropagation()">
     <div class="handle"></div>
     <div class="sheet-head"><h2 id="adsSheetTitle">Watch an ad</h2><button class="sheet-close" type="button" aria-label="Close" onclick="closeSheet('adsSheet')">×</button></div>
-    <p class="lede">Points are added only after the provider confirms the view. Closing an ad early adds nothing.</p>
+    <p class="lede">Points are added only after we confirm the view. Closing an ad early adds nothing.</p>
     <button class="btn" data-ad="monetag" type="button" onclick="watchRewardedAd()" disabled>Watch Monetag</button>
     <button class="btn secondary" data-ad="adsun" type="button" onclick="watchAdsunRewardedAd()" disabled>Watch AdSun</button>
     <p class="note" id="adsSheetNote">Checking which ads are ready.</p>
@@ -657,6 +754,7 @@ const tg = window.Telegram && window.Telegram.WebApp;
 const API_BASE = "";
 let me = null, walletData = null, isAdmin = false, toastTimer = null, adBusy = false;
 let adStatus = {monetag:{configured:false}, adsun:{configured:false}};
+let adCap = {cap_reached:false, rewarded_today:0, daily_cap:20};
 let campaignCache = [], selectedCampaign = null, lastSheetFocus = null;
 const THEMES = {obsidian:"Obsidian", imperial:"Imperial", jade:"Jade"};
 
@@ -668,9 +766,20 @@ function money(v, d){ d = d == null ? 2 : d; const n = Number(v || 0); return Nu
 function when(v){
   if (!v) return "";
   const d = new Date(v);
-  if (Number.isNaN(d.getTime())) return String(v);
-  try { return d.toLocaleString(undefined, {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}); }
-  catch (e) { return String(v); }
+  if (Number.isNaN(d.getTime())) return "";
+  const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  let hour = d.getHours();
+  const suffix = hour >= 12 ? "PM" : "AM";
+  hour = hour % 12 || 12;
+  const minute = String(d.getMinutes()).padStart(2, "0");
+  return months[d.getMonth()] + " " + d.getDate() + ", " + hour + ":" + minute + " " + suffix;
+}
+function chipLabel(status){
+  const key = String(status || "").toLowerCase().replaceAll("_", " ");
+  const names = {posted:"Added", "daily limit":"Limit reached", pending:"Pending", approved:"Approved", paid:"Paid", rejected:"Rejected", active:"Active", completed:"Completed", open:"Open", verified:"Verified", capped:"Limit reached"};
+  if (names[key]) return names[key];
+  if (!key) return "";
+  return key.replace(/\b[a-z]/g, letter => letter.toUpperCase());
 }
 function haptic(type){
   const h = tg && tg.HapticFeedback;
@@ -719,9 +828,15 @@ function bootTelegram(){
 }
 function setConnection(text, kind){
   const n = el("connection");
-  if (!n) return;
-  n.textContent = text;
-  n.className = "pill" + (kind === "ok" ? " ok" : kind === "bad" ? " bad" : "");
+  if (n) {
+    n.textContent = text;
+    n.className = "pill" + (kind === "ok" ? " ok" : kind === "bad" ? " bad" : "");
+  }
+  const live = el("balanceLive");
+  if (live) {
+    live.textContent = kind === "ok" ? "Live" : text;
+    live.className = "live-pill" + (kind === "ok" ? " ok" : "");
+  }
 }
 async function api(path, options){
   options = options || {};
@@ -741,7 +856,7 @@ async function api(path, options){
 function animateValue(node, end){
   if (!node) return;
   const target = Number(end) || 0;
-  const paint = n => { node.innerHTML = Math.round(n).toLocaleString() + "<span>pts</span>"; };
+  const paint = n => { node.innerHTML = Math.round(n).toLocaleString("en-US") + "<span>pts</span>"; };
   if (prefersReducedMotion()) { paint(target); return; }
   const start = Number(String(node.textContent || "").replace(/[^0-9.-]/g, "")) || 0;
   const t0 = performance.now();
@@ -826,17 +941,19 @@ function refreshAdUi(){
   ["monetag","adsun"].forEach(key => {
     const configured = !!(adStatus[key] && adStatus[key].configured);
     const ready = sdkReady(key);
-    const playable = configured && ready && !!tg && !!tg.initData;
+    const playable = configured && ready && !!tg && !!tg.initData && !adCap.cap_reached;
     const badge = el(key + "Badge");
     const detail = el(key + "Detail");
     if (badge) {
-      badge.textContent = playable ? "Ready" : (ready && !configured ? "Not available" : "Not ready");
+      badge.textContent = adCap.cap_reached && configured ? "Limit reached" : (playable ? "Ready" : (ready && !configured ? "Not available" : "Not ready"));
       badge.className = "badge " + (playable ? "green" : "yellow");
     }
     if (detail) {
-      detail.textContent = playable
-        ? "Watch it all the way through. Points are added only after we confirm the view."
-        : (ready ? "Not available right now." : "The player is still loading. Try again in a moment.");
+      detail.textContent = adCap.cap_reached && configured
+        ? "That's all 20 ads for today. You can earn from ads again tomorrow."
+        : (playable
+          ? "Watch it all the way through. Points are added only after we confirm the view."
+          : (ready ? "Not available right now." : "The player is still loading. Try again in a moment."));
     }
     document.querySelectorAll('[data-ad="' + key + '"]').forEach(button => { button.disabled = !playable || adBusy; });
   });
@@ -844,7 +961,9 @@ function refreshAdUi(){
   if (note) {
     const monetagOn = sdkReady("monetag") && adStatus.monetag && adStatus.monetag.configured;
     const adsunOn = sdkReady("adsun") && adStatus.adsun && adStatus.adsun.configured;
-    note.textContent = monetagOn || adsunOn ? "Choose an ad below." : "No ad is ready to watch right now.";
+    note.textContent = adCap.cap_reached
+      ? "That's all 20 ads for today. You can earn from ads again tomorrow."
+      : (monetagOn || adsunOn ? "Choose an ad below." : "No ad is ready to watch right now.");
   }
 }
 function setAdBusy(which, busy, label){
@@ -882,7 +1001,10 @@ async function watchRewardedAd(){
       toast("Ad finished. Checking your reward...");
       setAdBusy("monetag", true, "Checking reward...");
       const credited = await waitForReward(beforePoints);
-      toast(credited ? "10 points added." : "Ad finished. The reward is still being confirmed.");
+      await loadAdStatus();
+      if (credited) toast("10 points added.");
+      else if (adCap.cap_reached) toast("That's all 20 ads for today. No points were added.", true);
+      else toast("Ad finished. The reward is still being confirmed.");
     } else {
       toast("The ad was not completed. No points were added.", true);
     }
@@ -908,7 +1030,10 @@ async function watchAdsunRewardedAd(){
     toast("Ad finished. Checking your reward...");
     setAdBusy("adsun", true, "Checking reward...");
     const credited = await waitForReward(beforePoints);
-    toast(credited ? "10 points added." : "Ad finished. The reward is still being confirmed.");
+    await loadAdStatus();
+    if (credited) toast("10 points added.");
+    else if (adCap.cap_reached) toast("That's all 20 ads for today. No points were added.", true);
+    else toast("Ad finished. The reward is still being confirmed.");
   } catch (e) {
     toast((e && (e.description || e.message)) || "The ad could not be completed.", true);
   } finally {
@@ -937,14 +1062,14 @@ async function loadMe(){
   isAdmin = !!d.is_admin;
   const first = (d.user && d.user.first_name) || "there";
   const full = [d.user && d.user.first_name, d.user && d.user.last_name].filter(Boolean).join(" ") || "EarnWave member";
-  setText("greeting", "Hello, " + first);
-  setText("homeTitle", "Your rewards.");
+  setText("greeting", "Hello, " + first + "!");
+  setText("homeTitle", "Every step forward, in one place.");
   paintPoints("balance", d.points || 0);
-  setText("usdtValue", "$" + money(d.usdt_value, 3));
-  setText("minWithdraw", Number(d.min_withdraw || 5000).toLocaleString() + " points");
+  setText("usdtValue", "$" + money(d.usdt_value, 2));
+  setText("minWithdraw", Number(d.min_withdraw || 5000).toLocaleString("en-US") + " points");
   setText("withdrawMinText", Number(d.min_withdraw || 5000).toLocaleString());
   paintPoints("walletPoints", d.points || 0);
-  setText("walletUsdt", "$" + money(d.usdt_value, 3));
+  setText("walletUsdt", "$" + money(d.usdt_value, 2));
   setText("withdrawAvailable", Number(d.points || 0).toLocaleString());
   setText("refCount", d.referrals || 0);
   setText("paidRefCount", d.paid_referrals || 0);
@@ -959,7 +1084,9 @@ async function loadMe(){
   setText("profileName", full);
   setText("vipHeroName", full);
   setText("vipHeroUsername", d.user && d.user.username ? "@" + d.user.username : "Telegram member");
-  setText("vipAvatarInitial", ((d.user && d.user.first_name) || "E").slice(0, 1).toUpperCase());
+  const initial = ((d.user && d.user.first_name) || "E").slice(0, 1).toUpperCase();
+  setText("vipAvatarInitial", initial);
+  setText("collectionInitial", initial);
   const photo = (d.user && d.user.photo_url) || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.photo_url) || "";
   const avatarImage = el("vipAvatarImage"), avatarInitial = el("vipAvatarInitial");
   if (avatarImage) {
@@ -993,6 +1120,11 @@ async function loadAdStatus(){
   }
   try {
     const d = await api("/api/ads/status");
+    adCap = {
+      cap_reached: !!d.cap_reached,
+      rewarded_today: Number(d.rewarded_today || 0),
+      daily_cap: Number(d.daily_cap || 20)
+    };
     paintProvider("monetag", d.monetag);
     paintProvider("adsun", d.adsun);
   } catch (e) {
@@ -1012,7 +1144,7 @@ async function loadTasks(){
     box.innerHTML = d.tasks.map(t => {
       const status = t.status || "";
       const done = status === "pending" || status === "approved";
-      const badge = status ? '<span class="badge ' + (status === "approved" ? "green" : status === "rejected" ? "red" : "yellow") + '">' + esc(String(status).toUpperCase()) + "</span>" : "";
+      const badge = status ? '<span class="badge ' + (status === "approved" ? "green" : status === "rejected" ? "red" : "yellow") + '">' + esc(chipLabel(status)) + "</span>" : "";
       const form = done ? "" : '<label for="proof-' + Number(t.id) + '">Proof</label><textarea id="proof-' + Number(t.id) + '" maxlength="2000" placeholder="Link or a short note"></textarea><button class="btn" type="button" onclick="submitTask(' + Number(t.id) + ')">Submit proof</button>';
       return '<div class="panel"><div class="row"><span class="tile">' + svgIcon("task") + '</span><h3>' + esc(t.title) + '</h3><span class="badge">' + Number(t.reward).toLocaleString() + " pts</span></div>" + badge + form + "</div>";
     }).join("");
@@ -1070,8 +1202,8 @@ async function loadCampaigns(){
       const id = Number(c.id);
       const width = c.target ? Math.min(100, Number(c.joined) / Number(c.target) * 100) : 0;
       const status = c.status || "";
-      const badge = status ? '<span class="badge ' + (status === "approved" ? "green" : "yellow") + '">' + esc(status === "approved" ? "VERIFIED" : status.toUpperCase()) + "</span>" : '<span class="badge">OPEN</span>';
-      return '<div class="panel campaign-result" data-campaign-title="' + esc(String(c.title).toLowerCase()) + '"><div class="row"><span class="tile">' + svgIcon("campaign") + '</span><h3>' + esc(c.title) + '</h3>' + badge + '</div><p>' + esc(c.link || "Public channel") + "</p><div class=\"row\"><span>Reward</span><strong>" + money(c.reward, 4) + " USDT</strong></div><div class=\"row\"><span>Verified</span><strong>" + Number(c.joined || 0) + " / " + Number(c.target || 0) + '</strong></div><div class="progress"><span style="width:' + width + '%"></span></div><button class="btn secondary" type="button" onclick="openCampaignDetails(' + id + ')">View details</button></div>';
+      const badge = status ? '<span class="badge ' + (status === "approved" ? "green" : "yellow") + '">' + esc(status === "approved" ? "Verified" : chipLabel(status)) + "</span>" : '<span class="badge">Open</span>';
+      return '<div class="panel campaign-result" data-campaign-title="' + esc(String(c.title).toLowerCase()) + '"><div class="row"><span class="tile">' + svgIcon("campaign") + '</span><h3>' + esc(c.title) + '</h3>' + badge + '</div><p>' + esc(c.link || "Public channel") + "</p><div class=\"row\"><span>Reward</span><strong>" + money(c.reward, 2) + " USDT</strong></div><div class=\"row\"><span>Verified</span><strong>" + Number(c.joined || 0) + " / " + Number(c.target || 0) + '</strong></div><div class="progress"><span style="width:' + width + '%"></span></div><button class="btn secondary" type="button" onclick="openCampaignDetails(' + id + ')">View details</button></div>';
     }).join("");
     filterCampaigns();
     await loadMyCampaigns();
@@ -1091,7 +1223,7 @@ function openCampaignDetails(id){
   const body = el("campaignDetailBody");
   if (body) {
     const label = c.status === "approved" ? "Verified" : c.status === "pending" ? "Joined, not verified" : "Open";
-    body.innerHTML = '<div class="group"><div class="cell"><span>Status</span><strong>' + esc(label) + '</strong></div><div class="cell"><span>Channel</span><strong>' + esc(c.link || "") + '</strong></div><div class="cell"><span>Reward</span><strong>' + money(c.reward, 4) + ' USDT</strong></div><div class="cell"><span>Verified</span><strong>' + Number(c.joined || 0) + " / " + Number(c.target || 0) + "</strong></div></div>";
+    body.innerHTML = '<div class="group"><div class="cell"><span>Status</span><strong>' + esc(label) + '</strong></div><div class="cell"><span>Channel</span><strong>' + esc(c.link || "") + '</strong></div><div class="cell"><span>Reward</span><strong>' + money(c.reward, 2) + ' USDT</strong></div><div class="cell"><span>Verified</span><strong>' + Number(c.joined || 0) + " / " + Number(c.target || 0) + "</strong></div></div>";
   }
   const button = el("campaignPrimaryAction");
   if (button) {
@@ -1139,7 +1271,7 @@ async function loadMyCampaigns(){
     box.innerHTML = d.campaigns.map(c => {
       const tone = c.status === "active" || c.status === "completed" ? "green" : c.status === "rejected" ? "red" : "yellow";
       const width = c.target ? Math.min(100, Number(c.joined) / Number(c.target) * 100) : 0;
-      return '<div class="panel"><div class="row"><h3>' + esc(c.title) + '</h3><span class="badge ' + tone + '">' + esc(String(c.status).replaceAll("_", " ").toUpperCase()) + '</span></div><p>#' + Number(c.id) + " · " + esc(when(c.created_at)) + '</p><div class="row"><span>Verified</span><strong>' + Number(c.joined) + " / " + Number(c.target) + '</strong></div><div class="progress"><span style="width:' + width + '%"></span></div><div class="row"><span>Budget / spent</span><strong>' + money(c.budget, 4) + " / " + money(c.spent, 4) + '</strong></div><div class="row"><span>Remaining</span><strong>' + money(c.remaining, 4) + " USDT</strong></div><p class=\"note\">" + (c.budget_reserved ? "Budget is reserved." : "No budget is reserved.") + "</p></div>";
+      return '<div class="panel"><div class="row"><h3>' + esc(c.title) + '</h3><span class="badge ' + tone + '">' + esc(chipLabel(c.status)) + '</span></div><p>#' + Number(c.id) + (c.created_at ? " · " + esc(when(c.created_at)) : "") + '</p><div class="row"><span>Verified</span><strong>' + Number(c.joined) + " / " + Number(c.target) + '</strong></div><div class="progress"><span style="width:' + width + '%"></span></div><div class="row"><span>Budget / spent</span><strong>' + money(c.budget, 2) + " / " + money(c.spent, 2) + ' USDT</strong></div><div class="row"><span>Remaining</span><strong>' + money(c.remaining, 2) + " USDT</strong></div><p class=\"note\">" + (c.budget_reserved ? "This budget is set aside." : "No budget is set aside.") + "</p></div>";
     }).join("");
   } catch (e) { showError("myCampaignList", "Could not load your campaigns", e.message); }
 }
@@ -1226,13 +1358,43 @@ async function submitAdvWithdrawal(){
     await refreshWallet();
   } catch (e) { toast(e.message, true); }
 }
+function statusLabel(status){
+  const key = String(status || "").toLowerCase();
+  const names = {posted:"Added", "daily limit":"Limit reached", pending:"Pending", approved:"Approved", paid:"Paid", rejected:"Rejected"};
+  return names[key] || status || "";
+}
+function statusTone(status){
+  const key = String(status || "").toLowerCase();
+  if (key === "paid" || key === "approved" || key === "posted") return "green";
+  if (key === "rejected") return "red";
+  return "yellow";
+}
+function activityIcon(type){
+  const name = String(type || "").toLowerCase();
+  if (name.indexOf("ad") >= 0 || name.indexOf("watch") >= 0) return "ad";
+  if (name.indexOf("task") >= 0) return "task";
+  if (name.indexOf("campaign") >= 0) return "campaign";
+  if (name.indexOf("friend") >= 0 || name.indexOf("referral") >= 0) return "referral";
+  if (name.indexOf("deposit") >= 0) return "deposit";
+  if (name.indexOf("refund") >= 0) return "refund";
+  return "withdraw";
+}
 function historyHTML(items){
-  return '<div class="group">' + items.map(item => '<div class="cell"><span class="tile ' + (item.status === "paid" || item.status === "approved" ? "green" : "gold") + '">' + svgIcon(String(item.type).indexOf("deposit") >= 0 ? "plus" : "withdraw") + '</span><div style="flex:1"><div class="title">' + esc(item.type) + '</div><div class="sub">' + esc(item.network) + (item.created_at ? " · " + esc(when(item.created_at)) : "") + (item.txid ? " · " + esc(item.txid) : "") + '</div></div><div class="end">' + esc(item.amount) + '<div><span class="badge ' + (item.status === "paid" || item.status === "approved" ? "green" : item.status === "rejected" ? "red" : "yellow") + '">' + esc(item.status) + "</span></div></div></div>").join("") + "</div>";
+  return '<div class="group">' + items.map(item => {
+    const icon = activityIcon(item.type);
+    const incoming = icon !== "withdraw";
+    const meta = [item.network, item.created_at ? when(item.created_at) : ""].filter(Boolean).map(esc).join(" · ");
+    return '<div class="cell"><span class="tile ' + (incoming ? "green" : "gold") + '">' + svgIcon(icon) + '</span><div style="flex:1"><div class="title">' + esc(item.type) + '</div><div class="sub">' + meta + '</div></div><div class="end">' + esc(item.amount) + '<div><span class="badge ' + statusTone(item.status) + '">' + esc(statusLabel(item.status)) + "</span></div></div></div>";
+  }).join("") + "</div>";
 }
 function svgIcon(name){
   const paths = {
+    ad:'<circle cx="12" cy="12" r="8"/><path d="m10 9 5 3-5 3z"/>',
     task:'<path d="M8 7h8"/><path d="M8 12h8"/><path d="M8 17h5"/><rect x="4" y="3.5" width="16" height="17" rx="2"/>',
     campaign:'<path d="M4 10a8 8 0 0 1 16 0"/><path d="M7 13a5 5 0 0 1 10 0"/><path d="M12 16v4"/>',
+    referral:'<circle cx="9" cy="9" r="2.4"/><circle cx="16" cy="10" r="2"/><path d="M4.8 17.5c.7-2 2.4-3 4.2-3s3.5 1 4.2 3"/><path d="M13.5 17.2c.4-1.3 1.5-2 2.6-2 1 0 1.8.5 2.3 1.4"/>',
+    deposit:'<path d="M12 5v14"/><path d="M5 12h14"/>',
+    refund:'<path d="M7 7h7a4 4 0 0 1 0 8H8"/><path d="M9 5 7 7l2 2"/>',
     plus:'<path d="M12 5v14"/><path d="M5 12h14"/>',
     withdraw:'<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>'
   };
@@ -1244,7 +1406,7 @@ async function loadHistory(){
   box.innerHTML = skeleton();
   try {
     const d = await api("/api/history");
-    if (!d.items || !d.items.length) return showError("historyList", "No activity yet", "Deposits and withdrawals will show here.");
+    if (!d.items || !d.items.length) return showError("historyList", "No activity yet", "Rewards, deposits, and withdrawals show up here.");
     box.innerHTML = historyHTML(d.items);
   } catch (e) { showError("historyList", "Could not load activity", e.message); }
 }
@@ -1253,7 +1415,7 @@ async function loadHomeHistory(){
   if (!box || !tg || !tg.initData) return;
   try {
     const d = await api("/api/history");
-    if (!d.items || !d.items.length) { showError("homeHistory", "No activity yet", "Deposits and withdrawals land here."); return; }
+    if (!d.items || !d.items.length) { showError("homeHistory", "No activity yet", "New rewards and withdrawals show here."); return; }
     box.innerHTML = historyHTML(d.items.slice(0, 3));
   } catch (e) { showError("homeHistory", "Could not load activity", e.message); }
 }
@@ -1297,8 +1459,50 @@ async function downloadDatabaseBackup(){
     toast("Backup download started.");
   } catch (e) { toast(e.message, true); }
 }
+async function loadAdminFinance(){
+  const box = el("financeBody");
+  if (!box || !isAdmin) return;
+  box.innerHTML = skeleton();
+  try {
+    const d = await api("/api/admin/finance");
+    const issued = d.issued || {};
+    const names = [
+      ["ad_monetag", "Ads, Monetag"],
+      ["ad_adsun", "Ads, AdSun"],
+      ["task", "Tasks"],
+      ["campaign", "Campaigns"],
+      ["referral", "Friends"],
+      ["admin", "Adjustments"]
+    ];
+    const money = value => Number(value || 0).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+    const queue = row => {
+      const count = Number(row && row.count || 0);
+      if (!count) return "None";
+      return count.toLocaleString() + " · " + money(row.usdt) + " USDT";
+    };
+    const rows = names.map(pair => {
+      const row = issued[pair[0]] || {today:0, total:0};
+      const today = Number(row.today || 0);
+      const all = Number(row.total || 0);
+      const text = !today && !all ? "None" : today.toLocaleString("en-US") + " today · " + all.toLocaleString("en-US") + " all time";
+      return '<div class="cell"><span>' + pair[1] + '</span><strong>' + text + '</strong></div>';
+    }).join("");
+    const earnings = Number(d.platform_revenue_usdt || 0) === 0 ? "None" : money(d.platform_revenue_usdt);
+    box.innerHTML = '<div class="stats">'
+      + '<div class="stat"><small>OWED TO USERS</small><strong>' + money(d.user_liability_usdt) + '</strong><em>USDT · ' + Number(d.user_points || 0).toLocaleString("en-US") + ' points</em></div>'
+      + '<div class="stat"><small>OUR EARNINGS</small><strong>' + earnings + '</strong><em>USDT we keep</em></div>'
+      + '<div class="stat"><small>ADVERTISER BALANCE</small><strong>' + money(d.advertiser_available_usdt) + '</strong><em>USDT ready to use</em></div>'
+      + '<div class="stat"><small>LOCKED IN CAMPAIGNS</small><strong>' + money(d.advertiser_reserved_usdt) + '</strong><em>USDT set aside</em></div>'
+      + '</div><div class="group" style="margin-top:12px">'
+      + '<div class="cell"><span>Deposits waiting</span><strong>' + queue(d.pending_deposits) + '</strong></div>'
+      + '<div class="cell"><span>Withdrawals waiting</span><strong>' + queue(d.pending_withdrawals) + '</strong></div>'
+      + '<div class="cell"><span>Withdrawals approved</span><strong>' + queue(d.approved_withdrawals) + '</strong></div>'
+      + '</div><div class="block"><h2>Points given out</h2></div><p class="note">Today starts over at midnight.</p><div class="group">' + rows + '</div>';
+  } catch (e) { showError("financeBody", "Could not load this.", e.message); }
+}
 async function loadAdminSummary(){
   if (!isAdmin) return;
+  await loadAdminFinance();
   try {
     const d = await api("/api/admin/summary");
     setText("adminUsers", Number(d.users || 0).toLocaleString());
@@ -1326,10 +1530,10 @@ function adminItemHTML(kind, item){
   const title = {submissions:"Submission", withdrawals:"Withdrawal", deposits:"Deposit", advwithdrawals:"Advertiser withdrawal", campaigns:"Campaign", users:"User"}[kind] + " #" + id;
   let details = "";
   if (kind === "submissions") details = "User " + esc(item.user_id) + "<br>Task " + esc(item.task_id) + "<br>" + esc(item.proof);
-  if (kind === "withdrawals") details = "User " + esc(item.user_id) + "<br>" + esc(item.amount) + " points<br>" + esc(item.wallet) + "<br>" + esc(item.status);
+  if (kind === "withdrawals") details = "User " + esc(item.user_id) + "<br>" + esc(item.amount) + " points<br>" + esc(item.wallet) + "<br>" + esc(chipLabel(item.status));
   if (kind === "deposits") details = "User " + esc(item.user_id) + "<br>" + esc(item.amount) + " USDT<br>" + esc(item.network) + "<br>" + esc(item.reference);
   if (kind === "advwithdrawals") details = "User " + esc(item.user_id) + "<br>" + esc(item.amount) + " USDT<br>" + esc(item.network) + "<br>" + esc(item.wallet);
-  if (kind === "campaigns") details = esc(item.title) + "<br>Advertiser " + esc(item.advertiser_id) + "<br>" + esc(item.total_budget) + " USDT<br>" + esc(item.status) + "<br>" + esc(item.channel_link);
+  if (kind === "campaigns") details = esc(item.title) + "<br>Advertiser " + esc(item.advertiser_id) + "<br>" + esc(item.total_budget) + " USDT<br>" + esc(chipLabel(item.status)) + "<br>" + esc(item.channel_link);
   if (kind === "users") details = esc(item.points) + " points<br>Banned: " + esc(item.is_banned);
   let actions = "";
   if (kind === "submissions") actions = '<button class="btn success smallbtn" type="button" onclick="adminAction(\'approve-submission\',' + id + ')">Approve</button><button class="btn danger smallbtn" type="button" onclick="adminAction(\'reject-submission\',' + id + ')">Reject</button>';
@@ -1415,13 +1619,13 @@ async function deactivateTask(){
 function paintPreview(){
   setConnection("Preview", "");
   setText("greeting", "Hello");
-  setText("homeTitle", "Open in Telegram for your live balance.");
+  setText("homeTitle", "Open EarnWave from Telegram to see your balance.");
   const balance = el("balance");
   if (balance) balance.innerHTML = '0<span>pts</span>';
   const walletPoints = el("walletPoints");
   if (walletPoints) walletPoints.innerHTML = '0<span>pts</span>';
-  setText("usdtValue", "$0.000");
-  setText("walletUsdt", "$0.000");
+  setText("usdtValue", "$0.00");
+  setText("walletUsdt", "$0.00");
   setText("minWithdraw", "5,000 points");
   ["refCount","paidRefCount","refTotal","paidRefTotal","withdrawAvailable","taskCount","campaignCount"].forEach(id => setText(id, "0"));
   setText("refBonus", "0 points bonus");
