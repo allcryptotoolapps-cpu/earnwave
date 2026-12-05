@@ -1489,6 +1489,7 @@ async def api_cancel_campaign(request):
             if campaign["status"] not in ("pending_payment","pending_review","active"):
                 raise web.HTTPConflict(text="Only pending or active campaigns can be cancelled.")
             remaining=max(Decimal("0"),campaign["total_budget"]-campaign["spent"])
+            refunded=Decimal("0")
             if campaign["budget_reserved"] and remaining>0:
                 wallet=await c.fetchrow(
                     "SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",uid
@@ -1499,17 +1500,18 @@ async def api_cancel_campaign(request):
                     """UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,
                        updated_at=NOW() WHERE user_id=$2""",remaining,uid
                 )
+                refunded=remaining
             await c.execute(
                 """UPDATE campaigns SET status='cancelled',budget_reserved=FALSE,updated_at=NOW()
                    WHERE campaign_id=$1""",cid
             )
             await add_notification(
                 c,uid,"campaign","Campaign cancelled",
-                f"Campaign #{cid} was cancelled. {remaining:.8f} USDT of unused budget was returned. Rewards already earned by users were not changed.",
+                f"Campaign #{cid} was cancelled. {refunded:.8f} USDT of unused budget was returned. Rewards already earned by users were not changed.",
                 f"campaign:{cid}:cancelled"
             )
     return json_response({
-        "ok":True,"message":f"Campaign cancelled. {remaining:.3f} USDT unused budget returned; user rewards already earned are unchanged."
+        "ok":True,"message":f"Campaign cancelled. {refunded:.3f} USDT unused budget returned; user rewards already earned are unchanged."
     })
 
 
@@ -2308,6 +2310,7 @@ async def create_web_app():
     app.router.add_get("/api/campaigns", api_campaigns)
     app.router.add_get("/api/my-campaigns", api_my_campaigns)
     app.router.add_post("/api/campaigns/create", api_create_campaign)
+    app.router.add_post("/api/campaigns/{cid}/cancel", api_cancel_campaign)
     app.router.add_post("/api/campaigns/{cid}/join", api_join_campaign)
     app.router.add_post("/api/campaigns/{cid}/verify", api_verify_campaign)
     app.router.add_get("/api/wallet", api_wallet)
