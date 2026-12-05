@@ -9,6 +9,7 @@ from decimal import Decimal, InvalidOperation, ROUND_DOWN
 
 import aiohttp
 import asyncpg
+import content_policy
 from aiohttp import web
 from aiogram import Bot, Dispatcher
 from aiogram.filters import CommandStart, Command
@@ -166,6 +167,7 @@ async def setup_database():
           user_id BIGINT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           UNIQUE(campaign_id,user_id));
+        ALTER TABLE campaign_joins ADD COLUMN IF NOT EXISTS preexisting_member BOOLEAN NOT NULL DEFAULT FALSE;
         CREATE TABLE IF NOT EXISTS advertiser_withdrawals(
           withdrawal_id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL,
           amount NUMERIC(20,8) NOT NULL, network TEXT NOT NULL,
@@ -193,6 +195,21 @@ async def setup_database():
         CREATE INDEX IF NOT EXISTS points_ledger_reason_created
           ON points_ledger(reason, created_at DESC);
 
+        CREATE TABLE IF NOT EXISTS referral_review_queue(
+          review_id BIGSERIAL PRIMARY KEY,
+          referrer_id BIGINT NOT NULL REFERENCES users(user_id),
+          referred_user_id BIGINT NOT NULL REFERENCES users(user_id),
+          reason TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+          points_awarded BIGINT NOT NULL DEFAULT 0,
+          reviewed_by BIGINT,
+          reviewed_at TIMESTAMPTZ,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          UNIQUE(referred_user_id)
+        );
+        CREATE INDEX IF NOT EXISTS referral_review_pending_idx
+          ON referral_review_queue(status,created_at DESC);
+
         CREATE TABLE IF NOT EXISTS daily_checkins(
           checkin_id BIGSERIAL PRIMARY KEY,
           user_id BIGINT NOT NULL REFERENCES users(user_id),
@@ -217,13 +234,32 @@ async def setup_database():
           ON CONFLICT(key) DO UPDATE SET value =
             GREATEST(COALESCE(NULLIF(settings.value,'')::BIGINT,5000),5000)::TEXT
         """)
-        # Existing test campaigns created by the previous version must never
-        # become real paid campaigns after this migration.
-        await c.execute("""
-          UPDATE campaigns
-          SET is_test=TRUE, budget_reserved=FALSE
-          WHERE title LIKE 'TEST:%'
-        """)
+        # Remove legacy test campaigns from all live feeds and safely return
+        # only budget that is still actually reserved in the advertiser wallet.
+        async with c.transaction():
+            await c.execute("UPDATE campaigns SET is_test=TRUE WHERE title ILIKE 'TEST:%'")
+            test_rows = await c.fetch("""
+              SELECT campaign_id,advertiser_id,total_budget,spent,budget_reserved
+              FROM campaigns
+              WHERE is_test=TRUE AND status IN ('active','pending_payment','pending_review')
+              FOR UPDATE
+            """)
+            for test_campaign in test_rows:
+                if test_campaign["budget_reserved"]:
+                    remaining = max(test_campaign["total_budget"] - test_campaign["spent"], Decimal("0"))
+                    wallet = await c.fetchrow(
+                        "SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",
+                        test_campaign["advertiser_id"],
+                    )
+                    refund = min(remaining, wallet["reserved"]) if wallet else Decimal("0")
+                    if refund > 0:
+                        await c.execute("""UPDATE advertiser_wallets
+                          SET available=available+$1,reserved=reserved-$1,updated_at=NOW()
+                          WHERE user_id=$2""",refund,test_campaign["advertiser_id"])
+                await c.execute("""UPDATE campaigns
+                  SET status='rejected',budget_reserved=FALSE,updated_at=NOW()
+                  WHERE campaign_id=$1""",test_campaign["campaign_id"])
+        await c.execute("UPDATE tasks SET active=FALSE WHERE title ILIKE '%test%'")
         await c.execute("""
         CREATE TABLE IF NOT EXISTS admin_audit_log(
           audit_id BIGSERIAL PRIMARY KEY,
@@ -401,25 +437,87 @@ async def grant_rewarded_ad(conn, user_id, provider, reference_id):
 
 
 async def register_user(uid, ref=None):
+    """Create a user and attach a valid referral exactly once.
+
+    The Mini App middleware can create the user before /api/me runs. Therefore
+    referral attribution must also work for an existing account whose
+    referred_by field is still empty.
+    """
+    try:
+        uid = int(uid)
+        ref = int(ref) if ref is not None else None
+    except (TypeError, ValueError):
+        return
+
     async with db_pool.acquire() as c:
         async with c.transaction():
             inserted = await c.fetchval("""
-              INSERT INTO users(user_id,referred_by) VALUES($1,$2)
+              INSERT INTO users(user_id) VALUES($1)
               ON CONFLICT(user_id) DO NOTHING RETURNING user_id
-            """, uid, ref if ref != uid else None)
+            """, uid)
             if inserted:
                 await c.execute(
                     "INSERT INTO advertiser_wallets(user_id) VALUES($1) ON CONFLICT DO NOTHING", uid)
-                if ref and ref != uid:
-                    referrer = await c.fetchrow(
-                        "SELECT user_id, is_banned FROM users WHERE user_id=$1 FOR UPDATE", ref)
-                    if referrer and not referrer["is_banned"]:
-                        bonus = int(await c.fetchval(
-                            "SELECT value FROM settings WHERE key='referral_bonus'") or REFERRAL_BONUS)
-                        if bonus > 0:
-                            await apply_points(
-                                c, ref, bonus, "referral", "user", str(uid), f"referral:{uid}")
-                        await c.execute("UPDATE users SET referral_paid=TRUE WHERE user_id=$1", uid)
+
+            if not ref or ref == uid:
+                return
+
+            # Lock both rows in a stable order to avoid reciprocal-referral
+            # deadlocks and only attach a referrer to an unassigned account.
+            locked = await c.fetch(
+                """SELECT user_id,is_banned,referred_by FROM users
+                   WHERE user_id = ANY($1::bigint[])
+                   ORDER BY user_id FOR UPDATE""",
+                [uid, ref],
+            )
+            users = {int(row["user_id"]): row for row in locked}
+            current = users.get(uid)
+            referrer = users.get(ref)
+            if not current or current["referred_by"] is not None:
+                return
+            if not referrer or referrer["is_banned"]:
+                return
+
+            attached = await c.fetchval(
+                """UPDATE users SET referred_by=$2
+                   WHERE user_id=$1 AND referred_by IS NULL
+                   RETURNING user_id""",
+                uid, ref,
+            )
+            if not attached:
+                return
+
+            bonus_value = await c.fetchval(
+                "SELECT value FROM settings WHERE key='referral_bonus'")
+            bonus = int(bonus_value or REFERRAL_BONUS)
+            if bonus > 0:
+                limits = await c.fetchrow(
+                    """SELECT
+                         COUNT(*) FILTER (WHERE created_at >=
+                           (date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')) AS today,
+                         COUNT(*) FILTER (WHERE created_at >=
+                           (date_trunc('week', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')) AS week
+                       FROM points_ledger
+                       WHERE user_id=$1 AND reason='referral' AND delta>0""",
+                    ref,
+                )
+                today_count = int(limits["today"] or 0)
+                week_count = int(limits["week"] or 0)
+                if today_count >= 10 or week_count >= 50:
+                    reason = "daily referral cap reached" if today_count >= 10 else "weekly referral cap reached"
+                    await c.execute(
+                        """INSERT INTO referral_review_queue(referrer_id,referred_user_id,reason)
+                           VALUES($1,$2,$3) ON CONFLICT(referred_user_id) DO NOTHING""",
+                        ref, uid, reason,
+                    )
+                else:
+                    await apply_points(
+                        c, ref, bonus, "referral", "user", str(uid), f"referral:{uid}")
+                    await c.execute(
+                        "UPDATE users SET referral_paid=TRUE WHERE user_id=$1", uid)
+            else:
+                await c.execute(
+                    "UPDATE users SET referral_paid=TRUE WHERE user_id=$1", uid)
 
 
 async def get_user(uid):
@@ -1257,7 +1355,7 @@ async def add_task(message: Message):
 @dp.message(Command("tasklist"))
 async def task_list(message: Message):
     if not await is_admin(message.from_user.id): return
-    async with db_pool.acquire() as c: rows=await c.fetch("SELECT task_id,title,reward,active FROM tasks ORDER BY task_id DESC")
+    async with db_pool.acquire() as c: rows=await c.fetch("SELECT task_id,title,reward,active FROM tasks WHERE title NOT ILIKE '%test%' ORDER BY task_id DESC")
     await message.answer("\n\n".join(f"#{r['task_id']} {r['title']} | {r['reward']} points | {'Active' if r['active'] else 'Deleted'}" for r in rows) or "No tasks.")
 
 
@@ -1756,6 +1854,10 @@ async def create_campaign(message: Message):
         title,link,target_s,reward_s=parts
         target=int(target_s); reward=parse_usdt(reward_s)
         if not title or target<1 or target>100000: raise ValueError
+        prohibited=content_policy.disallowed_reason(title,link)
+        if prohibited:
+            await message.answer("This campaign appears to involve prohibited "+prohibited+" content.")
+            return
         chat=await get_public_chat(link)
         budget=(reward*target).quantize(Decimal("0.00000001"))
         if budget<1: await message.answer("Campaign budget must be at least 1 USDT."); return
@@ -1849,11 +1951,29 @@ async def join_campaign(message: Message):
     try:
         cid=int(message.text.split()[1]); uid=message.from_user.id
         async with db_pool.acquire() as c:
-            camp=await c.fetchrow("SELECT campaign_id,title,channel_link,chat_id,target_members,verified_joins FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
-            if not camp: await message.answer("Campaign not found or inactive."); return
-            if camp["verified_joins"]>=camp["target_members"]: await message.answer("Campaign target reached."); return
-            await c.execute("INSERT INTO campaign_joins(campaign_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",cid,uid)
-            status=await c.fetchval("SELECT status FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
+            camp=await c.fetchrow("""SELECT campaign_id,title,channel_link,chat_id,advertiser_id,
+              target_members,verified_joins FROM campaigns
+              WHERE campaign_id=$1 AND status='active' AND is_test=FALSE""",cid)
+            user=await c.fetchrow("SELECT referred_by FROM users WHERE user_id=$1",uid)
+        if not camp: await message.answer("Campaign not found or inactive."); return
+        if camp["verified_joins"]>=camp["target_members"]: await message.answer("Campaign target reached."); return
+        if int(camp["advertiser_id"])==uid or int(user["referred_by"] or 0)==int(camp["advertiser_id"]):
+            await message.answer("The advertiser and their referrals cannot earn from this campaign."); return
+        try:
+            member=await bot.get_chat_member(camp["chat_id"],uid)
+            already_member=member.status in ("member","administrator","creator") or (member.status=="restricted" and getattr(member,"is_member",False))
+        except Exception as e:
+            print("Campaign pre-join membership check failed:",repr(e))
+            await message.answer("Could not check your previous membership. Try again later."); return
+        if already_member:
+            await message.answer("This channel membership existed before your campaign request, so it is not eligible for a reward."); return
+        async with db_pool.acquire() as c:
+            async with c.transaction():
+                current=await c.fetchrow("SELECT status FROM campaigns WHERE campaign_id=$1 AND status='active' FOR UPDATE",cid)
+                if not current: await message.answer("Campaign is no longer active."); return
+                await c.execute("""INSERT INTO campaign_joins(campaign_id,user_id,preexisting_member)
+                  VALUES($1,$2,FALSE) ON CONFLICT DO NOTHING""",cid,uid)
+                status=await c.fetchval("SELECT status FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
         if status=="approved": await message.answer("Already verified."); return
         if status=="rejected": await message.answer("Previous request rejected."); return
         await message.answer(f"{camp['title']}\nJoin: {camp['channel_link']}\nThen use /verifycampaign {cid}")
@@ -1866,9 +1986,14 @@ async def verify_campaign(message: Message):
     try:
         cid=int(message.text.split()[1]); uid=message.from_user.id
         async with db_pool.acquire() as c:
-            camp=await c.fetchrow("SELECT chat_id FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
-            join=await c.fetchrow("SELECT status FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
+            camp=await c.fetchrow("SELECT chat_id,advertiser_id FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
+            join=await c.fetchrow("SELECT status,preexisting_member FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
+            user=await c.fetchrow("SELECT referred_by FROM users WHERE user_id=$1",uid)
         if not camp or not join: await message.answer("Campaign/join request not found."); return
+        if int(camp["advertiser_id"])==uid or int(user["referred_by"] or 0)==int(camp["advertiser_id"]):
+            await message.answer("The advertiser and their referrals cannot earn from this campaign."); return
+        if join["preexisting_member"]:
+            await message.answer("This membership predates the campaign request and is not eligible."); return
         if join["status"]=="approved": await message.answer("Already rewarded."); return
         if join["status"]!="pending": await message.answer("Join request is not pending."); return
         try:
@@ -1882,7 +2007,10 @@ async def verify_campaign(message: Message):
             async with c.transaction():
                 campaign=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE FOR UPDATE",cid)
                 j=await c.fetchrow("SELECT * FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2 FOR UPDATE",cid,uid)
+                user=await c.fetchrow("SELECT referred_by FROM users WHERE user_id=$1 FOR UPDATE",uid)
                 if not campaign or not j or j["status"]!="pending": await message.answer("Request already processed."); return
+                if j["preexisting_member"] or int(campaign["advertiser_id"])==uid or int(user["referred_by"] or 0)==int(campaign["advertiser_id"]):
+                    await message.answer("This account is not eligible for this campaign reward."); return
                 if campaign["verified_joins"]>=campaign["target_members"]: await message.answer("Campaign target reached."); return
                 reward=campaign["reward_per_join"]
                 spent=campaign["spent"]+reward
@@ -1905,7 +2033,7 @@ async def verify_campaign(message: Message):
                         w=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",campaign["advertiser_id"])
                         if not w or w["reserved"]<remaining: raise RuntimeError("Reserved balance mismatch on campaign completion")
                         await c.execute("UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",remaining,campaign["advertiser_id"])
-        await message.answer("✅ Test membership verified; no points awarded." if campaign["is_test"] else f"✅ Membership verified! +{points} points. Campaign #{cid}")
+        await message.answer(f"✅ Membership verified! +{points} points. Campaign #{cid}")
     except (ValueError,IndexError): await message.answer("Use: /verifycampaign ID")
     except Exception as e: print("Campaign verify error:",repr(e)); await message.answer("Verification failed safely. Please contact admin.")
 

@@ -184,12 +184,9 @@ async def admin_review(request):
     return out({"ok":True,"message":"Submission "+status+"."})
 
 def register_routes(app,core,require_admin):
+    # Daily Quiz and Skill Challenges were retired because they do not have a
+    # dependable advertiser-funded revenue source. Keep only admin review
+    # endpoints so already-submitted legacy work can be closed out.
     app["community_core"]=core; app["community_require_admin"]=require_admin
-    app.router.add_get("/api/community/daily",daily)
-    app.router.add_post("/api/community/daily/submit",submit_daily)
-    app.router.add_get("/api/community/skills",skills)
-    app.router.add_post("/api/community/skills/submit",submit_skill)
-    app.router.add_post("/api/admin/community/daily",admin_create_daily)
-    app.router.add_post("/api/admin/community/skills",admin_create_skill)
     app.router.add_get("/api/admin/community/queue",admin_queue)
     app.router.add_post("/api/admin/community/review",admin_review)

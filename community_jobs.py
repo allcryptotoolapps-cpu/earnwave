@@ -1,5 +1,6 @@
 """Funded community micro-jobs, independent of advertiser Campaigns."""
 from aiohttp import web
+import content_policy
 import json
 
 def out(data): return web.json_response(data)
@@ -20,8 +21,15 @@ async def setup_database(core):
           reward_usdt NUMERIC(20,8) NOT NULL, reward_points BIGINT NOT NULL,
           total_slots INTEGER NOT NULL, completed_slots INTEGER NOT NULL DEFAULT 0,
           reserved_budget NUMERIC(20,8) NOT NULL,
-          status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','completed','cancelled')),
+          status TEXT NOT NULL DEFAULT 'pending_review',
+          reviewed_by BIGINT, reviewed_at TIMESTAMPTZ,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+        ALTER TABLE community_jobs ADD COLUMN IF NOT EXISTS reviewed_by BIGINT;
+        ALTER TABLE community_jobs ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ;
+        ALTER TABLE community_jobs DROP CONSTRAINT IF EXISTS community_jobs_status_check;
+        ALTER TABLE community_jobs ADD CONSTRAINT community_jobs_status_check
+          CHECK(status IN ('pending_review','active','completed','cancelled','rejected'));
+        ALTER TABLE community_jobs ALTER COLUMN status SET DEFAULT 'pending_review';
         CREATE TABLE IF NOT EXISTS community_job_submissions(
           submission_id BIGSERIAL PRIMARY KEY, job_id BIGINT NOT NULL REFERENCES community_jobs(job_id),
           user_id BIGINT NOT NULL, proof TEXT NOT NULL,
@@ -59,6 +67,9 @@ async def create_job(request):
         raise web.HTTPBadRequest(text="Enter a valid USDT reward and number of slots.")
     if not title or len(title)>160 or not desc or len(desc)>3000 or not 1<=slots<=100:
         raise web.HTTPBadRequest(text="Enter a title, instructions, and 1–100 slots.")
+    prohibited=content_policy.disallowed_reason(title,desc,category)
+    if prohibited:
+        raise web.HTTPForbidden(text="This job appears to involve prohibited "+prohibited+" content.")
     points_value=reward*core.Decimal("1000")
     if points_value!=points_value.to_integral_value() or points_value<10:
         raise web.HTTPBadRequest(text="Reward must be at least 0.01 USDT and use up to 3 decimal places.")
@@ -74,9 +85,57 @@ async def create_job(request):
             raise web.HTTPBadRequest(text=f"Insufficient advertiser balance. Required: {budget:.3f} USDT; available: {available:.3f} USDT.")
         await c.execute("UPDATE advertiser_wallets SET available=available-$1,reserved=reserved+$1,updated_at=NOW() WHERE user_id=$2",budget,uid)
         jid=await c.fetchval("""INSERT INTO community_jobs
-          (employer_id,title,description,category,reward_usdt,reward_points,total_slots,reserved_budget)
-          VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING job_id""",uid,title,desc,category,reward,points,slots,budget)
-    return out({"ok":True,"id":jid,"message":f"Job published. {budget:.3f} USDT reserved."})
+          (employer_id,title,description,category,reward_usdt,reward_points,total_slots,reserved_budget,status)
+          VALUES($1,$2,$3,$4,$5,$6,$7,$8,'pending_review') RETURNING job_id""",uid,title,desc,category,reward,points,slots,budget)
+    return out({"ok":True,"id":jid,"message":f"Job submitted for admin review. {budget:.3f} USDT reserved."})
+
+async def admin_pending_jobs(request):
+    await request.app["jobs_require_admin"](request)
+    core=request.app["jobs_core"]
+    async with core.db_pool.acquire() as c:
+        rows=await c.fetch("""SELECT job_id,employer_id,title,description,category,reward_usdt,
+          reward_points,total_slots,reserved_budget,status,created_at
+          FROM community_jobs WHERE status IN ('pending_review','active') ORDER BY created_at ASC LIMIT 100""")
+    return out({"items":[{"id":int(r["job_id"]),"employer_id":int(r["employer_id"]),
+      "title":r["title"],"description":r["description"],"category":r["category"],
+      "reward_usdt":str(r["reward_usdt"]),"reward_points":int(r["reward_points"]),
+      "slots":int(r["total_slots"]),"budget":str(r["reserved_budget"]),
+      "status":r["status"],"created_at":r["created_at"].isoformat()} for r in rows]})
+
+
+async def admin_moderate_job(request):
+    await request.app["jobs_require_admin"](request)
+    core=request.app["jobs_core"]; data=await body(request)
+    try: jid=int(data.get("id"))
+    except (TypeError,ValueError): raise web.HTTPBadRequest(text="Invalid job ID.")
+    action=str(data.get("action","")).lower()
+    if action not in ("reject","cancel"):
+        raise web.HTTPBadRequest(text="Only reject or cancel is available because Community Jobs has been retired.")
+    async with core.db_pool.acquire() as c:
+      async with c.transaction():
+        job=await c.fetchrow("""SELECT job_id,employer_id,status,reserved_budget
+          FROM community_jobs WHERE job_id=$1 FOR UPDATE""",jid)
+        if not job or job["status"] not in ("pending_review","active"):
+            raise web.HTTPConflict(text="Job not found or already closed.")
+        amount=job["reserved_budget"]
+        wallet=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",job["employer_id"])
+        if amount>0 and (not wallet or wallet["reserved"]<amount):
+            raise web.HTTPConflict(text="Reserved advertiser balance does not cover this job refund.")
+        if amount>0:
+            await c.execute("""UPDATE advertiser_wallets SET reserved=reserved-$1,available=available+$1,updated_at=NOW()
+              WHERE user_id=$2""",amount,job["employer_id"])
+        final_status="rejected" if job["status"]=="pending_review" else "cancelled"
+        await c.execute("""UPDATE community_jobs SET status=$1,reserved_budget=0,reviewed_by=$2,reviewed_at=NOW()
+          WHERE job_id=$3""",final_status,request["tg_user"]["id"],jid)
+        await c.execute("""UPDATE community_job_submissions SET status='rejected',reviewed_by=$1,reviewed_at=NOW()
+          WHERE job_id=$2 AND status='pending'""",request["tg_user"]["id"],jid)
+        await c.execute("""INSERT INTO user_notifications(user_id,kind,title,message,dedupe_key)
+          VALUES($1,'campaign','Community job closed',$2,$3)
+          ON CONFLICT(dedupe_key) DO NOTHING""",job["employer_id"],
+          "Your Community Job was retired. Its remaining reserved budget was returned to your advertiser balance.",
+          f"community-job:{jid}:retired")
+    return out({"ok":True,"message":"Community job closed and remaining budget refunded."})
+
 
 async def submit_job(request):
     core=request.app["jobs_core"]; uid=request["tg_user"]["id"]; data=await body(request)
@@ -137,9 +196,10 @@ async def admin_review(request):
     return out({"ok":True,"message":"Job submission "+("approved and paid." if action=="approve" else "rejected.")})
 
 def register_routes(app,core,require_admin):
+    # Community Jobs were retired; keep admin-only closure/review routes for
+    # existing submissions and advertiser funds. No new jobs or submissions.
     app["jobs_core"]=core; app["jobs_require_admin"]=require_admin
-    app.router.add_get("/api/community/jobs",list_jobs)
-    app.router.add_post("/api/community/jobs",create_job)
-    app.router.add_post("/api/community/jobs/{job_id}/submit",submit_job)
     app.router.add_get("/api/admin/community/jobs-queue",admin_queue)
     app.router.add_post("/api/admin/community/jobs-review",admin_review)
+    app.router.add_get("/api/admin/community/jobs-pending",admin_pending_jobs)
+    app.router.add_post("/api/admin/community/jobs-moderate",admin_moderate_job)

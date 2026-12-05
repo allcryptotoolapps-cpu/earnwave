@@ -9,6 +9,7 @@ import json
 import os
 import re
 import time
+from datetime import date
 import secrets
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -31,6 +32,8 @@ import stars_payments
 import advanced_ads
 import community_earning
 import campaign_discovery
+import official_tasks
+import content_policy
 
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
@@ -111,8 +114,9 @@ async def auth_middleware(request, handler):
         request["tg_user"] = user
         if user["id"] not in core.ADMIN_IDS:
             existing = await core.get_user(user["id"])
-            if not existing:
-                await core.register_user(user["id"], core.referral_id_from_start_param(user.get("start_param")))
+            referral_id = core.referral_id_from_start_param(user.get("start_param"))
+            if not existing or referral_id:
+                await core.register_user(user["id"], referral_id)
                 existing = await core.get_user(user["id"])
             if existing and existing["is_banned"]:
                 return json_response({"error": "Your account is banned."}, 403)
@@ -134,7 +138,8 @@ async def api_monetag_session(request):
     if not os.getenv("MONETAG_POSTBACK_SECRET", "").strip():
         raise web.HTTPServiceUnavailable(text="Monetag is not configured.")
     async with core.db_pool.acquire() as c:
-        enabled = bool(await advanced_ads.get_int_setting(c, "ads_monetag_enabled", 0))
+        enabled = (bool(await advanced_ads.get_int_setting(c, "ads_monetag_enabled", 0))
+                   and bool(await advanced_ads.get_int_setting(c, "ads_monetag_policy_confirmed", 0)))
         cap = await advanced_ads.get_int_setting(c, "ads_daily_cap", core.AD_DAILY_CAP)
         used = await core.rewarded_ads_today(c, uid)
         if not enabled:
@@ -170,6 +175,10 @@ async def monetag_postback(request):
         return web.Response(text="Ignored")
 
     async with core.db_pool.acquire() as c:
+        enabled = (bool(await advanced_ads.get_int_setting(c,"ads_monetag_enabled",0))
+                   and bool(await advanced_ads.get_int_setting(c,"ads_monetag_policy_confirmed",0)))
+        if not enabled:
+            return web.Response(text="Ignored")
         async with c.transaction():
             session = await c.fetchrow(
                 "SELECT user_id,status FROM monetag_ad_sessions WHERE ymid=$1 FOR UPDATE",
@@ -231,6 +240,10 @@ async def adsun_reward(request):
         return web.Response(text="Stale timestamp", status=400)
 
     async with core.db_pool.acquire() as c:
+        enabled = (bool(await advanced_ads.get_int_setting(c,"ads_adsun_enabled",0))
+                   and bool(await advanced_ads.get_int_setting(c,"ads_adsun_policy_confirmed",0)))
+        if not enabled:
+            return web.Response(text="Ignored")
         async with c.transaction():
             user = await c.fetchval(
                 "SELECT user_id FROM users WHERE user_id=$1 FOR UPDATE",
@@ -265,8 +278,10 @@ async def api_ads_status(request):
         cap = await advanced_ads.get_int_setting(c, "ads_daily_cap", core.AD_DAILY_CAP)
         monetag_reward = await advanced_ads.get_int_setting(c, "ads_monetag_reward_points", core.REWARD_POINTS)
         adsun_reward = await advanced_ads.get_int_setting(c, "ads_adsun_reward_points", core.REWARD_POINTS)
-        monetag_enabled = bool(await advanced_ads.get_int_setting(c, "ads_monetag_enabled", 0))
-        adsun_enabled = bool(await advanced_ads.get_int_setting(c, "ads_adsun_enabled", 0))
+        monetag_enabled = (bool(await advanced_ads.get_int_setting(c, "ads_monetag_enabled", 0))
+                           and bool(await advanced_ads.get_int_setting(c, "ads_monetag_policy_confirmed", 0)))
+        adsun_enabled = (bool(await advanced_ads.get_int_setting(c, "ads_adsun_enabled", 0))
+                         and bool(await advanced_ads.get_int_setting(c, "ads_adsun_policy_confirmed", 0)))
     def provider(secret_name, enabled, reward, name):
         configured = bool(os.getenv(secret_name, "").strip())
         playable = configured and enabled
@@ -475,7 +490,7 @@ async def api_leaderboard(request):
     earning_reasons = [
         "task", "campaign", "referral", "ad_monetag", "ad_adsun",
         "daily_checkin", "daily_knowledge", "skill_challenge",
-        "community_job", "sponsor_challenge", "community_contribution",
+        "community_job", "sponsor_challenge", "community_contribution", "official_task",
     ]
     excluded_admins = list(core.ADMIN_IDS)
     since = None
@@ -601,6 +616,81 @@ async def activate_vip_membership(conn, user_id, plan_code, duration_days, grant
     )
 
 
+async def api_vip_visual_settings_get(request):
+    uid=request["tg_user"]["id"]
+    async with core.db_pool.acquire() as c:
+        row=await c.fetchrow("""SELECT live_effect,profile_theme,avatar_frame,name_accent
+            FROM user_vip_visual_settings WHERE user_id=$1""",uid)
+        vip_active=bool(await c.fetchval("""SELECT 1 FROM vip_memberships m
+            JOIN vip_plans p ON p.code=m.plan_code
+            WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
+              AND p.code='vip_experience' LIMIT 1""",uid))
+        owned=await c.fetch("SELECT theme_code FROM profile_theme_ownership WHERE user_id=$1",uid)
+    saved={
+        "live_effect":row["live_effect"] if row else "none",
+        "profile_theme":row["profile_theme"] if row else "obsidian",
+        "avatar_frame":row["avatar_frame"] if row else "none",
+        "name_accent":row["name_accent"] if row else "silver",
+    }
+    premium_themes={"aurora","crimson","celestial","glacier"}
+    owned_codes={r["theme_code"] for r in owned}
+    theme=saved["profile_theme"]
+    if theme in premium_themes and not vip_active and theme not in owned_codes:
+        theme="obsidian"
+    return json_response({
+        "vip_active":vip_active,
+        "live_effect":saved["live_effect"] if vip_active else "none",
+        "saved_live_effect":saved["live_effect"],
+        "profile_theme":theme,
+        "saved_profile_theme":saved["profile_theme"],
+        "avatar_frame":saved["avatar_frame"] if vip_active else "none",
+        "saved_avatar_frame":saved["avatar_frame"],
+        "name_accent":saved["name_accent"] if vip_active else "silver",
+        "saved_name_accent":saved["name_accent"],
+    })
+
+
+async def api_vip_visual_settings_save(request):
+    uid=request["tg_user"]["id"]
+    data=await body_json(request)
+    allowed_effects={"none","rain","snow","galaxy","aurora"}
+    allowed_themes={"obsidian","imperial","jade","aurora","crimson","celestial","glacier"}
+    allowed_frames={"none","halo","filigree","crown","monolith"}
+    allowed_accents={"silver","gold","jade","aurora","crimson","violet"}
+    async with core.db_pool.acquire() as c:
+        current=await c.fetchrow("""SELECT live_effect,profile_theme,avatar_frame,name_accent
+            FROM user_vip_visual_settings WHERE user_id=$1""",uid)
+        vip_active=bool(await c.fetchval("""SELECT 1 FROM vip_memberships m
+            JOIN vip_plans p ON p.code=m.plan_code
+            WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
+              AND p.code='vip_experience' LIMIT 1""",uid))
+        effect=str(data.get("live_effect",current["live_effect"] if current else "none")).lower()
+        theme=str(data.get("profile_theme",current["profile_theme"] if current else "obsidian")).lower()
+        frame=str(data.get("avatar_frame",current["avatar_frame"] if current else "none")).lower()
+        accent=str(data.get("name_accent",current["name_accent"] if current else "silver")).lower()
+        if effect not in allowed_effects or theme not in allowed_themes or frame not in allowed_frames or accent not in allowed_accents:
+            raise web.HTTPBadRequest(text="Choose a supported visual setting.")
+        if not vip_active:
+            if (data.get("live_effect") not in (None,"none")
+                or data.get("avatar_frame") not in (None,"none")
+                or data.get("name_accent") not in (None,"silver")):
+                raise web.HTTPForbidden(text="Live effects and advanced profile customization require active VIP.")
+            if theme in {"aurora","crimson","celestial","glacier"}:
+                owned=await c.fetchval("SELECT 1 FROM profile_theme_ownership WHERE user_id=$1 AND theme_code=$2",uid,theme)
+                if not owned:
+                    raise web.HTTPForbidden(text="This premium theme requires active VIP or a permanent theme unlock.")
+            effect=current["live_effect"] if current else "none"
+            frame=current["avatar_frame"] if current else "none"
+            accent=current["name_accent"] if current else "silver"
+        await c.execute("""INSERT INTO user_vip_visual_settings(user_id,live_effect,profile_theme,avatar_frame,name_accent)
+            VALUES($1,$2,$3,$4,$5)
+            ON CONFLICT(user_id) DO UPDATE SET live_effect=EXCLUDED.live_effect,
+              profile_theme=EXCLUDED.profile_theme,avatar_frame=EXCLUDED.avatar_frame,
+              name_accent=EXCLUDED.name_accent,updated_at=NOW()""",
+            uid,effect,theme,frame,accent)
+    return await api_vip_visual_settings_get(request)
+
+
 async def api_membership(request):
     uid = request["tg_user"]["id"]
     async with core.db_pool.acquire() as c:
@@ -673,6 +763,8 @@ async def api_membership_purchase(request):
     uid=request["tg_user"]["id"]
     data=await body_json(request)
     code=str(data.get("plan_code","")).strip().lower()
+    if code != "vip_experience":
+        raise web.HTTPBadRequest(text="EarnWave has one VIP Experience plan.")
     async with core.db_pool.acquire() as c:
         async with c.transaction():
             await c.execute("SELECT pg_advisory_xact_lock(hashtext($1))",f"vip:{uid}:{code}")
@@ -745,7 +837,7 @@ async def vip_stars_pre_checkout(query):
         async with core.db_pool.acquire() as c:
             async with c.transaction():
                 row=await c.fetchrow(
-                    """SELECT o.user_id,o.plan_code,o.amount_stars,o.invoice_payload,o.status,p.is_active,p.allow_stars
+                    """SELECT o.user_id,o.plan_code,o.amount_stars,o.duration_days,o.invoice_payload,o.status,p.is_active,p.allow_stars
                        FROM vip_stars_orders o JOIN vip_plans p ON p.code=o.plan_code
                        WHERE o.order_id=$1 FOR UPDATE OF o""",
                     order_id
@@ -753,7 +845,9 @@ async def vip_stars_pre_checkout(query):
                 banned=await c.fetchval("SELECT is_banned FROM users WHERE user_id=$1",uid)
                 valid=bool(row and row["status"]=="pending" and row["is_active"] and row["allow_stars"] and not banned
                     and int(row["user_id"])==uid and row["invoice_payload"]==query.invoice_payload
-                    and int(row["amount_stars"])==int(query.total_amount))
+                    and row["plan_code"]=="vip_experience"
+                    and int(row["amount_stars"])==59 and int(row["duration_days"])==365
+                    and int(query.total_amount)==59)
         if not valid:
             raise ValueError("VIP order expired or is already processed")
         await query.answer(ok=True)
@@ -792,7 +886,9 @@ async def vip_stars_successful_payment(message):
                     return
                 if (order and int(order["user_id"])==uid and order["status"]=="pending"
                     and order["invoice_payload"]==payment.invoice_payload
-                    and payment.currency=="XTR" and int(payment.total_amount)==int(order["amount_stars"])):
+                    and order["plan_code"]=="vip_experience"
+                    and int(order["duration_days"])==365 and int(order["amount_stars"])==59
+                    and payment.currency=="XTR" and int(payment.total_amount)==59):
                     charge_used=await c.fetchval(
                         "SELECT 1 FROM vip_stars_orders WHERE telegram_payment_charge_id=$1",
                         payment.telegram_payment_charge_id
@@ -1005,6 +1101,7 @@ async def admin_vip_overview(request):
             """SELECT p.code,p.name,
                       COUNT(m.membership_id) FILTER (WHERE m.status='active' AND m.expires_at>NOW()) AS active_count
                FROM vip_plans p LEFT JOIN vip_memberships m ON m.plan_code=p.code
+               WHERE p.is_active=TRUE
                GROUP BY p.plan_id,p.code,p.name,p.sort_order
                ORDER BY p.sort_order,p.plan_id""")
         revenue=await c.fetchrow(
@@ -1030,7 +1127,7 @@ async def admin_vip_plans(request):
             """SELECT plan_id,code,name,badge_label,accent,duration_days,
                       price_stars,allow_stars,vip_badge_enabled,
                       priority_support_enabled,early_access_enabled,benefits,is_active,sort_order
-               FROM vip_plans ORDER BY sort_order,plan_id"""
+               FROM vip_plans WHERE is_active=TRUE ORDER BY sort_order,plan_id"""
         )
     return json_response({"plans":[{"id":int(x["plan_id"]),"code":x["code"],"name":x["name"],
         "badge_label":x["badge_label"],"accent":x["accent"],"duration_days":int(x["duration_days"]),
@@ -1046,46 +1143,25 @@ async def admin_vip_plan_save(request):
     await require_admin(request)
     data = await body_json(request)
     code = str(data.get("code","")).strip().lower()
-    name = " ".join(str(data.get("name","")).split())
-    badge = " ".join(str(data.get("badge_label","VIP")).split())[:40] or "VIP"
-    accent = str(data.get("accent","gold")).strip().lower()
-    if not re.fullmatch(r"[a-z0-9_]{2,24}", code):
-        raise web.HTTPBadRequest(text="Plan code must be 2-24 lowercase letters, numbers or underscores.")
-    if not name or len(name)>50:
-        raise web.HTTPBadRequest(text="Enter a plan name (max 50 characters).")
-    if accent not in ("bronze","silver","gold","diamond","violet","jade"):
-        raise web.HTTPBadRequest(text="Choose a supported accent.")
-    try:
-        days=int(data.get("duration_days",30))
-        stars=int(data.get("price_stars",0))
-        sort_order=int(data.get("sort_order",0))
-    except (ValueError,TypeError):
-        raise web.HTTPBadRequest(text="Invalid duration or Stars price.")
-    if days<1 or days>3650 or stars<0 or stars>100000 or sort_order<0:
-        raise web.HTTPBadRequest(text="Duration, Stars price or display order is out of range.")
-    benefits=data.get("benefits",[])
-    if not isinstance(benefits,list) or len(benefits)>10:
-        raise web.HTTPBadRequest(text="Benefits must be a list of up to 10 items.")
-    benefits=[" ".join(str(x).split())[:100] for x in benefits if str(x).strip()]
-    active=bool(data.get("is_active",True))
+    if code != "vip_experience":
+        raise web.HTTPBadRequest(text="EarnWave has one fixed VIP Experience plan.")
     async with core.db_pool.acquire() as c:
-        row=await c.fetchrow(
-            """INSERT INTO vip_plans(code,name,badge_label,accent,duration_days,price_stars,allow_stars,
-                       vip_badge_enabled,priority_support_enabled,early_access_enabled,benefits,is_active,sort_order,updated_at)
-               VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,NOW())
-               ON CONFLICT(code) DO UPDATE SET name=EXCLUDED.name,badge_label=EXCLUDED.badge_label,
-                 accent=EXCLUDED.accent,duration_days=EXCLUDED.duration_days,
-                 price_stars=EXCLUDED.price_stars,allow_stars=EXCLUDED.allow_stars,
-                 vip_badge_enabled=EXCLUDED.vip_badge_enabled,
-                 priority_support_enabled=EXCLUDED.priority_support_enabled,
-                 early_access_enabled=EXCLUDED.early_access_enabled,benefits=EXCLUDED.benefits,
-                 is_active=EXCLUDED.is_active,sort_order=EXCLUDED.sort_order,updated_at=NOW()
-               RETURNING plan_id""",
-            code,name,badge,accent,days,stars,bool(data.get("allow_stars",True)),
-            bool(data.get("vip_badge_enabled",True)),bool(data.get("priority_support_enabled",False)),
-            bool(data.get("early_access_enabled",False)),benefits,active,sort_order
+        row = await c.fetchrow(
+            """UPDATE vip_plans SET
+                 name='VIP Experience',badge_label='VIP MEMBER',accent='gold',
+                 duration_days=365,price_stars=59,allow_stars=TRUE,
+                 allow_usdt=FALSE,allow_points=FALSE,price_usdt=0,price_points=0,
+                 vip_badge_enabled=TRUE,priority_support_enabled=FALSE,
+                 early_access_enabled=FALSE,
+                 benefits=ARRAY['App-wide live effects','Exclusive profile themes','VIP badge',
+                               'Animated profile frame','Advanced profile customization'],
+                 is_active=TRUE,sort_order=1,updated_at=NOW()
+               WHERE code='vip_experience' RETURNING plan_id"""
         )
-    return json_response({"ok":True,"id":int(row["plan_id"])})
+        await c.execute("UPDATE vip_plans SET is_active=FALSE WHERE code<>'vip_experience'")
+    if not row:
+        raise web.HTTPNotFound(text="VIP Experience plan is not initialized.")
+    return json_response({"ok":True,"id":int(row["plan_id"]),"message":"The single VIP Experience plan is fixed at 365 days and 59 Stars."})
 
 
 async def admin_vip_membership_action(request):
@@ -1100,7 +1176,9 @@ async def admin_vip_membership_action(request):
         async with c.transaction():
             if action=="grant":
                 code=str(data.get("plan_code","")).strip().lower()
-                plan=await c.fetchrow("SELECT code,duration_days FROM vip_plans WHERE code=$1 AND is_active=TRUE",code)
+                if code != "vip_experience":
+                    raise web.HTTPBadRequest(text="Only the VIP Experience plan can be granted.")
+                plan=await c.fetchrow("SELECT code,duration_days FROM vip_plans WHERE code='vip_experience' AND is_active=TRUE")
                 if not plan: raise web.HTTPNotFound(text="Active VIP plan not found.")
                 exists=await c.fetchval("SELECT 1 FROM users WHERE user_id=$1",uid)
                 if not exists: raise web.HTTPNotFound(text="EarnWave user not found.")
@@ -1279,6 +1357,10 @@ async def api_create_campaign(request):
     if not title or len(title) > 200:
         raise web.HTTPBadRequest(text="Enter a campaign title (max 200 characters).")
 
+    prohibited=content_policy.disallowed_reason(title,link)
+    if prohibited:
+        raise web.HTTPForbidden(text="This campaign appears to involve prohibited "+prohibited+" content.")
+
     raw_target = data.get("target_members")
     if isinstance(raw_target, bool):
         raise web.HTTPBadRequest(text="Target members must be a whole number.")
@@ -1393,16 +1475,74 @@ async def api_my_campaigns(request):
     return json_response({"campaigns":items})
 
 
+async def api_cancel_campaign(request):
+    uid=request["tg_user"]["id"]; cid=path_integer(request,"cid")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            campaign=await c.fetchrow(
+                """SELECT campaign_id,title,advertiser_id,total_budget,spent,status,budget_reserved
+                   FROM campaigns WHERE campaign_id=$1 AND advertiser_id=$2 FOR UPDATE""",
+                cid,uid
+            )
+            if not campaign:
+                raise web.HTTPNotFound(text="Campaign not found.")
+            if campaign["status"] not in ("pending_payment","pending_review","active"):
+                raise web.HTTPConflict(text="Only pending or active campaigns can be cancelled.")
+            remaining=max(Decimal("0"),campaign["total_budget"]-campaign["spent"])
+            refunded=Decimal("0")
+            if campaign["budget_reserved"] and remaining>0:
+                wallet=await c.fetchrow(
+                    "SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",uid
+                )
+                if not wallet or wallet["reserved"]<remaining:
+                    raise web.HTTPConflict(text="Reserved campaign balance does not cover the remaining refund.")
+                await c.execute(
+                    """UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,
+                       updated_at=NOW() WHERE user_id=$2""",remaining,uid
+                )
+                refunded=remaining
+            await c.execute(
+                """UPDATE campaigns SET status='cancelled',budget_reserved=FALSE,updated_at=NOW()
+                   WHERE campaign_id=$1""",cid
+            )
+            await add_notification(
+                c,uid,"campaign","Campaign cancelled",
+                f"Campaign #{cid} was cancelled. {refunded:.8f} USDT of unused budget was returned. Rewards already earned by users were not changed.",
+                f"campaign:{cid}:cancelled"
+            )
+    return json_response({
+        "ok":True,"message":f"Campaign cancelled. {refunded:.3f} USDT unused budget returned; user rewards already earned are unchanged."
+    })
+
+
 async def api_join_campaign(request):
     uid=request["tg_user"]["id"]; cid=path_integer(request, "cid")
     async with core.db_pool.acquire() as c:
-        camp=await c.fetchrow("SELECT campaign_id,title,channel_link,chat_id,target_members,verified_joins FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
-        if not camp: raise web.HTTPNotFound(text="Campaign not found")
-        if camp["verified_joins"]>=camp["target_members"]: raise web.HTTPConflict(text="Campaign target reached")
-        if not await _campaign_is_public_channel(camp["chat_id"]):
-            raise web.HTTPForbidden(text="Only public Telegram channel campaigns are supported.")
-        await c.execute("INSERT INTO campaign_joins(campaign_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",cid,uid)
-        status=await c.fetchval("SELECT status FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
+        camp=await c.fetchrow("""SELECT campaign_id,title,channel_link,chat_id,advertiser_id,
+          target_members,verified_joins FROM campaigns
+          WHERE campaign_id=$1 AND status='active' AND is_test=FALSE""",cid)
+        user=await c.fetchrow("SELECT referred_by FROM users WHERE user_id=$1",uid)
+    if not camp: raise web.HTTPNotFound(text="Campaign not found")
+    if camp["verified_joins"]>=camp["target_members"]: raise web.HTTPConflict(text="Campaign target reached")
+    if int(camp["advertiser_id"])==uid or int(user["referred_by"] or 0)==int(camp["advertiser_id"]):
+        raise web.HTTPForbidden(text="The advertiser and their referrals cannot earn from this campaign.")
+    if not await _campaign_is_public_channel(camp["chat_id"]):
+        raise web.HTTPForbidden(text="Only public Telegram channel campaigns are supported.")
+    try:
+        member=await core.bot.get_chat_member(camp["chat_id"],uid)
+        already_member=member.status in ("member","administrator","creator") or (member.status=="restricted" and getattr(member,"is_member",False))
+    except Exception as exc:
+        print("Campaign pre-join membership check failed:",repr(exc))
+        raise web.HTTPBadGateway(text="Telegram could not verify your previous membership. Try again later.")
+    if already_member:
+        raise web.HTTPForbidden(text="This channel membership existed before your campaign request and is not eligible for a reward.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            current=await c.fetchrow("SELECT status FROM campaigns WHERE campaign_id=$1 AND status='active' FOR UPDATE",cid)
+            if not current: raise web.HTTPConflict(text="Campaign is no longer active.")
+            await c.execute("""INSERT INTO campaign_joins(campaign_id,user_id,preexisting_member)
+              VALUES($1,$2,FALSE) ON CONFLICT DO NOTHING""",cid,uid)
+            status=await c.fetchval("SELECT status FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
     return json_response({"ok":True,"status":status,"link":camp["channel_link"],"message":"Join the channel, then return and tap Verify."})
 
 
@@ -1411,7 +1551,12 @@ async def api_verify_campaign(request):
     async with core.db_pool.acquire() as c:
         camp=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE",cid)
         join=await c.fetchrow("SELECT * FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2",cid,uid)
+        user=await c.fetchrow("SELECT referred_by FROM users WHERE user_id=$1",uid)
     if not camp or not join: raise web.HTTPNotFound(text="Campaign/join request not found")
+    if int(camp["advertiser_id"])==uid or int(user["referred_by"] or 0)==int(camp["advertiser_id"]):
+        raise web.HTTPForbidden(text="The advertiser and their referrals cannot earn from this campaign.")
+    if join["preexisting_member"]:
+        raise web.HTTPForbidden(text="This channel membership predates the campaign request and is not eligible.")
     if not await _campaign_is_public_channel(camp["chat_id"]):
         raise web.HTTPForbidden(text="Only public Telegram channel campaigns are supported.")
     if join["status"]=="approved": return json_response({"ok":True,"message":"Already verified."})
@@ -1426,31 +1571,30 @@ async def api_verify_campaign(request):
         async with c.transaction():
             campaign=await c.fetchrow("SELECT * FROM campaigns WHERE campaign_id=$1 AND status='active' AND is_test=FALSE FOR UPDATE",cid)
             j=await c.fetchrow("SELECT * FROM campaign_joins WHERE campaign_id=$1 AND user_id=$2 FOR UPDATE",cid,uid)
+            user=await c.fetchrow("SELECT referred_by FROM users WHERE user_id=$1 FOR UPDATE",uid)
             if not campaign or not j or j["status"]!="pending": raise web.HTTPConflict(text="Request already processed")
+            if j["preexisting_member"] or int(campaign["advertiser_id"])==uid or int(user["referred_by"] or 0)==int(campaign["advertiser_id"]):
+                raise web.HTTPForbidden(text="This account is not eligible for this campaign reward.")
             if campaign["verified_joins"]>=campaign["target_members"]: raise web.HTTPConflict(text="Campaign target reached")
             reward=campaign["reward_per_join"]; spent=campaign["spent"]+reward
             if spent>campaign["total_budget"]: raise web.HTTPConflict(text="Campaign budget exhausted")
-            points=0 if campaign["is_test"] else int((reward*core.POINTS_PER_USDT).to_integral_value(rounding=core.ROUND_DOWN))
-            if not campaign["is_test"] and points<1: raise web.HTTPBadRequest(text="Reward is too small")
-            if not campaign["is_test"]:
-                w=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",campaign["advertiser_id"])
-                if not w or w["reserved"]<reward: raise web.HTTPConflict(text="Campaign accounting needs admin review")
+            points=int((reward*core.POINTS_PER_USDT).to_integral_value(rounding=core.ROUND_DOWN))
+            if points<1: raise web.HTTPBadRequest(text="Reward is too small")
+            w=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",campaign["advertiser_id"])
+            if not w or w["reserved"]<reward: raise web.HTTPConflict(text="Campaign accounting needs admin review")
             await c.execute("UPDATE campaign_joins SET status='approved' WHERE join_id=$1",j["join_id"])
             await c.execute("UPDATE campaigns SET verified_joins=verified_joins+1,spent=spent+$1,updated_at=NOW() WHERE campaign_id=$2",reward,cid)
-            if not campaign["is_test"]:
-                await c.execute("UPDATE advertiser_wallets SET reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",reward,campaign["advertiser_id"])
-                if points:
-                    await core.apply_points(c, uid, points, "campaign", "campaign_join", str(j["join_id"]), f"campaign_join:{j['join_id']}")
-            if not campaign["is_test"]:
-                await add_notification(c, uid, "reward", "Campaign completed", f"Your channel membership was verified. {points:,} points were added.", f"campaign-join:{j['join_id']}")
+            await c.execute("UPDATE advertiser_wallets SET reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",reward,campaign["advertiser_id"])
+            await core.apply_points(c,uid,points,"campaign","campaign_join",str(j["join_id"]),f"campaign_join:{j['join_id']}")
+            await add_notification(c,uid,"reward","Campaign completed",f"Your channel membership was verified. {points:,} points were added.",f"campaign-join:{j['join_id']}")
             if campaign["verified_joins"]+1>=campaign["target_members"]:
                 remaining=campaign["total_budget"]-spent
                 await c.execute("UPDATE campaigns SET status='completed',budget_reserved=FALSE,updated_at=NOW() WHERE campaign_id=$1",cid)
-                if not campaign["is_test"] and campaign["budget_reserved"] and remaining>0:
+                if campaign["budget_reserved"] and remaining>0:
                     w=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",campaign["advertiser_id"])
                     if not w or w["reserved"]<remaining: raise web.HTTPConflict(text="Campaign refund accounting mismatch")
                     await c.execute("UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",remaining,campaign["advertiser_id"])
-    return json_response({"ok":True,"points_awarded":points,"message":"Test membership verified; no points awarded." if campaign["is_test"] else f"Membership verified! +{points} points."})
+    return json_response({"ok":True,"points_awarded":points,"message":f"Membership verified! +{points} points."})
 
 
 async def api_wallet(request):
@@ -1490,6 +1634,12 @@ async def api_history(request):
         "campaign": "Campaign reward",
         "referral": "Friend joined",
         "daily_checkin": "Daily check-in reward",
+        "daily_knowledge": "Daily knowledge reward",
+        "skill_challenge": "Skill challenge reward",
+        "community_job": "Community job reward",
+        "sponsor_challenge": "Sponsor challenge reward",
+        "community_contribution": "Community contribution reward",
+        "official_task": "Official EarnWave task",
         "admin": "Adjustment",
         "withdraw_refund": "Refund",
     }
@@ -1611,6 +1761,73 @@ async def require_admin(request):
 
 
 
+async def admin_referral_review_queue(request):
+    await require_admin(request)
+    async with core.db_pool.acquire() as c:
+        rows=await c.fetch(
+            """SELECT review_id,referrer_id,referred_user_id,reason,created_at
+               FROM referral_review_queue WHERE status='pending'
+               ORDER BY created_at ASC LIMIT 100"""
+        )
+    return json_response({"items":[
+        {"id":int(r["review_id"]),"referrer_id":int(r["referrer_id"]),
+         "referred_user_id":int(r["referred_user_id"]),"reason":r["reason"],
+         "created_at":r["created_at"].isoformat()} for r in rows
+    ]})
+
+
+async def admin_referral_review(request):
+    await require_admin(request)
+    data=await body_json(request)
+    try:
+        review_id=int(data.get("id"))
+    except (TypeError,ValueError):
+        raise web.HTTPBadRequest(text="Invalid referral review ID.")
+    action=str(data.get("action","")).lower()
+    if action not in ("approve","reject"):
+        raise web.HTTPBadRequest(text="Choose approve or reject.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            row=await c.fetchrow(
+                """SELECT review_id,referrer_id,referred_user_id,status
+                   FROM referral_review_queue WHERE review_id=$1 FOR UPDATE""",
+                review_id
+            )
+            if not row or row["status"]!="pending":
+                raise web.HTTPConflict(text="Referral review not found or already handled.")
+            if action=="approve":
+                referred=await c.fetchrow(
+                    "SELECT referred_by,referral_paid FROM users WHERE user_id=$1 FOR UPDATE",
+                    row["referred_user_id"]
+                )
+                if not referred or int(referred["referred_by"] or 0)!=int(row["referrer_id"]):
+                    raise web.HTTPConflict(text="Referral attribution no longer matches this review.")
+                if referred["referral_paid"]:
+                    raise web.HTTPConflict(text="This referral bonus has already been paid.")
+                bonus=int(await core.get_setting("referral_bonus",core.REFERRAL_BONUS))
+                if bonus<=0:
+                    raise web.HTTPConflict(text="Referral bonus is currently disabled.")
+                await core.apply_points(
+                    c,row["referrer_id"],bonus,"referral","user",str(row["referred_user_id"]),
+                    f"referral:{row['referred_user_id']}"
+                )
+                await c.execute(
+                    "UPDATE users SET referral_paid=TRUE WHERE user_id=$1",
+                    row["referred_user_id"]
+                )
+                status="approved"
+                awarded=bonus
+            else:
+                status="rejected"
+                awarded=0
+            await c.execute(
+                """UPDATE referral_review_queue SET status=$1,points_awarded=$2,
+                   reviewed_by=$3,reviewed_at=NOW() WHERE review_id=$4""",
+                status,awarded,request["tg_user"]["id"],review_id
+            )
+    return json_response({"ok":True,"message":"Referral "+status+(" and bonus awarded." if awarded else ".")})
+
+
 async def admin_database_backup(request):
     """Admin-only, read-only full logical JSON export for the Free Postgres instance."""
     await require_admin(request)
@@ -1649,10 +1866,12 @@ async def admin_database_backup(request):
 
 
 async def admin_finance(request):
-    """Read-only picture of liabilities and points issued. Platform revenue is 0 until a fee exists."""
+    """Read-only finance view using recorded provider revenue and the points ledger."""
     await require_admin(request)
     start = core.utc_day_start()
-    sources = ("ad_monetag", "ad_adsun", "task", "campaign", "referral", "admin")
+    sources = ("ad_monetag", "ad_adsun", "task", "campaign", "referral", "admin",
+               "daily_checkin", "daily_knowledge", "skill_challenge", "community_job",
+               "sponsor_challenge", "community_contribution", "official_task")
     async with core.db_pool.acquire() as c:
         points = int(await c.fetchval("SELECT COALESCE(SUM(points),0) FROM users") or 0)
         available = await c.fetchval("SELECT COALESCE(SUM(available),0) FROM advertiser_wallets")
@@ -1681,20 +1900,45 @@ async def admin_finance(request):
                GROUP BY reason""",
             start, list(sources),
         )
+        provider_rows = await c.fetch(
+            """SELECT provider,COALESCE(SUM(revenue_usdt),0) AS revenue,
+                      COALESCE(SUM(impressions),0) AS impressions
+               FROM provider_revenue_entries GROUP BY provider""")
+        ad_points = await c.fetchval(
+            """SELECT COALESCE(SUM(delta),0) FROM points_ledger
+               WHERE reason = ANY($1::text[]) AND delta > 0""",
+            ["ad_monetag", "ad_adsun"],
+        )
     issued = {name: {"today": 0, "total": 0} for name in sources}
     for row in issued_rows:
         issued[row["reason"]] = {"today": int(row["today_points"]), "total": int(row["total_points"])}
+    provider_revenue = {"monetag": {"usdt": "0.00", "impressions": 0, "cpm_usdt": "0.000000"},
+                        "adsun": {"usdt": "0.00", "impressions": 0, "cpm_usdt": "0.000000"}}
+    for row in provider_rows:
+        revenue_value = Decimal(row["revenue"] or 0)
+        impression_value = int(row["impressions"] or 0)
+        cpm_value = (revenue_value * Decimal(1000) / Decimal(impression_value)) if impression_value else Decimal(0)
+        provider_revenue[row["provider"]] = {
+            "usdt": f"{revenue_value:.8f}",
+            "impressions": impression_value,
+            "cpm_usdt": f"{cpm_value:.6f}",
+        }
     def usdt_points(value):
         return f"{(Decimal(int(value)) / Decimal(1000)):.2f}"
     def usdt_amount(value):
         return f"{Decimal(value or 0):.2f}"
+    total_revenue = sum((Decimal(v["usdt"]) for v in provider_revenue.values()), Decimal("0"))
+    ad_reward_cost = Decimal(int(ad_points or 0)) / Decimal(1000)
     return json_response({
         "day_boundary": "UTC",
         "user_points": points,
         "user_liability_usdt": usdt_points(points),
         "advertiser_available_usdt": usdt_amount(available),
         "advertiser_reserved_usdt": usdt_amount(reserved),
-        "platform_revenue_usdt": "0.00",
+        "platform_revenue_usdt": usdt_amount(total_revenue),
+        "ad_reward_cost_usdt": usdt_amount(ad_reward_cost),
+        "ad_net_usdt": usdt_amount(total_revenue - ad_reward_cost),
+        "provider_revenue": provider_revenue,
         "pending_deposits": {"count": int(pending_deposits["count"]), "usdt": usdt_amount(pending_deposits["amount"])},
         "pending_withdrawals": {"count": int(pending_withdrawals["count"]), "points": int(pending_withdrawals["points"]), "usdt": usdt_points(pending_withdrawals["points"])},
         "approved_withdrawals": {"count": int(approved_withdrawals["count"]), "points": int(approved_withdrawals["points"]), "usdt": usdt_points(approved_withdrawals["points"])},
@@ -1710,9 +1954,63 @@ async def admin_summary(request):
         data={"users":await c.fetchval("SELECT COUNT(*) FROM users"),"points":await c.fetchval("SELECT COALESCE(SUM(points),0) FROM users"),
           "pending_withdrawals":await c.fetchval("SELECT COUNT(*) FROM withdrawals WHERE status='pending'"),
           "pending_deposits":await c.fetchval("SELECT COUNT(*) FROM advertiser_transactions WHERE tx_type='deposit' AND status='pending'"),
-          "pending_submissions":await c.fetchval("SELECT COUNT(*) FROM submissions WHERE status='pending'"),
-          "pending_campaigns":await c.fetchval("SELECT COUNT(*) FROM campaigns WHERE status IN ('pending_payment','pending_review')")}
+          "pending_submissions":(int(await c.fetchval("SELECT COUNT(*) FROM submissions WHERE status='pending'") or 0)
+                                + int(await c.fetchval("SELECT COUNT(*) FROM official_task_completions WHERE status='pending'") or 0)
+                                + int(await c.fetchval("SELECT COUNT(*) FROM discovery_campaign_submissions WHERE status='pending'") or 0)
+                                + int(await c.fetchval("SELECT COUNT(*) FROM community_job_submissions WHERE status='pending'") or 0)
+                                + int(await c.fetchval("SELECT COUNT(*) FROM community_skill_submissions WHERE status='pending'") or 0)
+                                + int(await c.fetchval("SELECT COUNT(*) FROM community_contributions WHERE status='pending'") or 0)
+                                + int(await c.fetchval("SELECT COUNT(*) FROM referral_review_queue WHERE status='pending'") or 0)),
+          "pending_campaigns":(int(await c.fetchval("SELECT COUNT(*) FROM campaigns WHERE status IN ('pending_payment','pending_review')") or 0)
+                              + int(await c.fetchval("SELECT COUNT(*) FROM discovery_campaigns WHERE status='pending'") or 0)
+                              + int(await c.fetchval("SELECT COUNT(*) FROM community_jobs WHERE status='pending_review'") or 0)
+                              + int(await c.fetchval("SELECT COUNT(*) FROM community_sponsor_challenges WHERE status='pending_review'") or 0))}
     return json_response(data)
+
+async def admin_ad_revenue_list(request):
+    await require_admin(request)
+    async with core.db_pool.acquire() as c:
+        rows = await c.fetch(
+            """SELECT revenue_id,provider,report_date,impressions,revenue_usdt,note,updated_at
+               FROM provider_revenue_entries ORDER BY report_date DESC,provider LIMIT 90""")
+    return json_response({"items":[
+        {"id":int(r["revenue_id"]),"provider":r["provider"],"date":r["report_date"].isoformat(),
+         "impressions":int(r["impressions"]),"revenue_usdt":str(r["revenue_usdt"]),
+         "cpm_usdt":f"{(Decimal(r['revenue_usdt'] or 0)*Decimal(1000)/Decimal(r['impressions'])):.6f}" if int(r["impressions"] or 0) else "0.000000",
+         "note":r["note"],"updated_at":r["updated_at"].isoformat() if r["updated_at"] else None}
+        for r in rows
+    ]})
+
+
+async def admin_ad_revenue_save(request):
+    await require_admin(request)
+    data = await body_json(request)
+    provider = str(data.get("provider","")).strip().lower()
+    if provider not in ("monetag","adsun"):
+        raise web.HTTPBadRequest(text="Choose Monetag or AdSun.")
+    try:
+        report_date = date.fromisoformat(str(data.get("date","")))
+        impressions = int(data.get("impressions",0))
+        revenue = Decimal(str(data.get("revenue_usdt","")))
+    except (TypeError,ValueError,InvalidOperation):
+        raise web.HTTPBadRequest(text="Enter a valid report date, impression count and revenue.")
+    if impressions < 0 or impressions > 10**12 or not revenue.is_finite() or revenue < 0 or revenue > Decimal("1000000000"):
+        raise web.HTTPBadRequest(text="Revenue and impressions must be non-negative and within range.")
+    if revenue.as_tuple().exponent < -8:
+        raise web.HTTPBadRequest(text="Revenue supports up to 8 decimal places.")
+    note = " ".join(str(data.get("note","")).split())[:300]
+    async with core.db_pool.acquire() as c:
+        row = await c.fetchrow(
+            """INSERT INTO provider_revenue_entries(provider,report_date,impressions,revenue_usdt,note,recorded_by)
+               VALUES($1,$2,$3,$4,$5,$6)
+               ON CONFLICT(provider,report_date) DO UPDATE SET
+                 impressions=EXCLUDED.impressions,revenue_usdt=EXCLUDED.revenue_usdt,
+                 note=EXCLUDED.note,recorded_by=EXCLUDED.recorded_by,updated_at=NOW()
+               RETURNING revenue_id""",
+            provider,report_date,impressions,revenue,note,request["tg_user"]["id"],
+        )
+    return json_response({"ok":True,"id":int(row["revenue_id"]),"message":"Provider revenue saved from the dashboard report."})
+
 
 async def admin_list(request):
     await require_admin(request); kind=request.match_info["kind"]
@@ -1987,6 +2285,8 @@ async def create_web_app():
     app.router.add_post("/api/notifications/read", api_notifications_read)
     app.router.add_get("/api/me", api_me)
     app.router.add_get("/api/membership", api_membership)
+    app.router.add_get("/api/vip/visual-settings", api_vip_visual_settings_get)
+    app.router.add_post("/api/vip/visual-settings", api_vip_visual_settings_save)
     app.router.add_post("/api/membership/purchase", api_membership_purchase)
     app.router.add_post("/api/vip-support", api_vip_support_create)
     app.router.add_get("/api/admin/vip-support", admin_vip_support_list)
@@ -2003,12 +2303,14 @@ async def create_web_app():
     community_contributions.register_routes(app, core, require_admin)
     stars_payments.register_routes(app, core, require_admin)
     campaign_discovery.register_routes(app, core, require_admin)
+    official_tasks.register_routes(app, core, require_admin)
     app.router.add_get("/api/tasks", api_tasks)
     app.router.add_get("/api/leaderboard", api_leaderboard)
     app.router.add_post("/api/tasks/submit", api_submit_task)
     app.router.add_get("/api/campaigns", api_campaigns)
     app.router.add_get("/api/my-campaigns", api_my_campaigns)
     app.router.add_post("/api/campaigns/create", api_create_campaign)
+    app.router.add_post("/api/campaigns/{cid}/cancel", api_cancel_campaign)
     app.router.add_post("/api/campaigns/{cid}/join", api_join_campaign)
     app.router.add_post("/api/campaigns/{cid}/verify", api_verify_campaign)
     app.router.add_get("/api/wallet", api_wallet)
@@ -2021,7 +2323,11 @@ async def create_web_app():
     app.router.add_get("/api/admin/deposits/review", admin_deposit_review)
     app.router.add_post("/api/admin/deposits/credit", admin_deposit_credit_late)
     app.router.add_get("/api/admin/summary", admin_summary)
+    app.router.add_get("/api/admin/referrals/review-queue", admin_referral_review_queue)
+    app.router.add_post("/api/admin/referrals/review", admin_referral_review)
     app.router.add_get("/api/admin/finance", admin_finance)
+    app.router.add_get("/api/admin/ad-revenue", admin_ad_revenue_list)
+    app.router.add_post("/api/admin/ad-revenue", admin_ad_revenue_save)
     advanced_ads.register_routes(app, core, require_admin)
     app.router.add_get("/api/admin/{kind}", admin_list)
     app.router.add_post("/api/admin/action/{action}", admin_action)
@@ -2047,6 +2353,7 @@ async def main():
     await community_contributions.setup_database(core)
     await stars_payments.setup_database(core)
     await campaign_discovery.setup_database(core)
+    await official_tasks.setup_database(core)
 
     async with core.db_pool.acquire() as c:
         await c.execute("""CREATE TABLE IF NOT EXISTS user_notifications(
@@ -2061,6 +2368,18 @@ async def main():
         )""")
         await c.execute("""CREATE INDEX IF NOT EXISTS user_notifications_inbox
             ON user_notifications(user_id, notification_id DESC)""")
+        await c.execute("""CREATE TABLE IF NOT EXISTS provider_revenue_entries(
+            revenue_id BIGSERIAL PRIMARY KEY,
+            provider TEXT NOT NULL CHECK(provider IN ('monetag','adsun')),
+            report_date DATE NOT NULL,
+            impressions BIGINT NOT NULL DEFAULT 0 CHECK(impressions>=0),
+            revenue_usdt NUMERIC(20,8) NOT NULL CHECK(revenue_usdt>=0),
+            note TEXT NOT NULL DEFAULT '',
+            recorded_by BIGINT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            UNIQUE(provider,report_date)
+        )""")
 
         await c.execute("""CREATE TABLE IF NOT EXISTS vip_plans(
             plan_id BIGSERIAL PRIMARY KEY,
@@ -2094,6 +2413,14 @@ async def main():
             granted_by BIGINT,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )""")
+        await c.execute("""CREATE TABLE IF NOT EXISTS user_vip_visual_settings(
+            user_id BIGINT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+            live_effect TEXT NOT NULL DEFAULT 'none' CHECK(live_effect IN ('none','rain','snow','galaxy','aurora')),
+            profile_theme TEXT NOT NULL DEFAULT 'obsidian' CHECK(profile_theme IN ('obsidian','imperial','jade','aurora','crimson','celestial','glacier')),
+            avatar_frame TEXT NOT NULL DEFAULT 'none' CHECK(avatar_frame IN ('none','halo','filigree','crown','monolith')),
+            name_accent TEXT NOT NULL DEFAULT 'silver' CHECK(name_accent IN ('silver','gold','jade','aurora','crimson','violet')),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )""")
         await c.execute("""ALTER TABLE vip_plans ADD COLUMN IF NOT EXISTS allow_usdt BOOLEAN NOT NULL DEFAULT FALSE""")
         await c.execute("""ALTER TABLE vip_plans ALTER COLUMN allow_usdt SET DEFAULT FALSE""")
         await c.execute("""UPDATE vip_plans SET allow_usdt=FALSE WHERE allow_usdt IS DISTINCT FROM FALSE""")
@@ -2107,14 +2434,30 @@ async def main():
         await c.execute("""ALTER TABLE vip_plans ADD COLUMN IF NOT EXISTS early_access_enabled BOOLEAN NOT NULL DEFAULT FALSE""")
         await c.execute("""CREATE INDEX IF NOT EXISTS vip_memberships_user_status_idx
             ON vip_memberships(user_id,status,expires_at DESC)""")
-        await c.execute("""INSERT INTO vip_plans(code,name,badge_label,accent,sort_order)
-            VALUES('bronze','Bronze','VIP BRONZE','bronze',10),
-                  ('silver','Silver','VIP SILVER','silver',20),
-                  ('gold','Gold','VIP GOLD','gold',30),
-                  ('diamond','Diamond','VIP DIAMOND','diamond',40),
-                  ('elite','Elite','VIP ELITE','violet',50)
-            ON CONFLICT(code) DO NOTHING""")
-
+        await c.execute("""INSERT INTO vip_plans(
+            code,name,badge_label,accent,duration_days,price_stars,allow_stars,
+            vip_badge_enabled,priority_support_enabled,early_access_enabled,
+            benefits,is_active,sort_order,allow_usdt,allow_points,price_usdt,price_points)
+            VALUES(
+              'vip_experience','VIP Experience','VIP MEMBER','gold',365,59,TRUE,
+              TRUE,FALSE,FALSE,
+              ARRAY['App-wide live effects','Exclusive profile themes','VIP badge',
+                    'Animated profile frame','Advanced profile customization'],
+              TRUE,1,FALSE,FALSE,0,0)
+            ON CONFLICT(code) DO UPDATE SET
+              name=EXCLUDED.name,badge_label=EXCLUDED.badge_label,accent=EXCLUDED.accent,
+              duration_days=365,price_stars=59,allow_stars=TRUE,
+              vip_badge_enabled=TRUE,priority_support_enabled=FALSE,early_access_enabled=FALSE,
+              benefits=EXCLUDED.benefits,is_active=TRUE,sort_order=1,
+              allow_usdt=FALSE,allow_points=FALSE,price_usdt=0,price_points=0,updated_at=NOW()""")
+        await c.execute("""UPDATE vip_plans SET
+            is_active=(code='vip_experience'),
+            allow_usdt=FALSE,allow_points=FALSE,
+            priority_support_enabled=FALSE,early_access_enabled=FALSE""")
+        # Existing active members keep their paid expiry; only their cosmetic
+        # plan identity is migrated to the single VIP Experience membership.
+        await c.execute("""UPDATE vip_memberships SET plan_code='vip_experience'
+            WHERE status='active' AND expires_at>NOW() AND plan_code<>'vip_experience'""")
         await c.execute("""CREATE TABLE IF NOT EXISTS vip_support_tickets(
             ticket_id BIGSERIAL PRIMARY KEY,
             user_id BIGINT NOT NULL REFERENCES users(user_id),
@@ -2151,6 +2494,8 @@ async def main():
             ON vip_purchase_orders(network,LOWER(txid)) WHERE txid IS NOT NULL""")
         await c.execute("""CREATE INDEX IF NOT EXISTS vip_purchase_user_created_idx
             ON vip_purchase_orders(user_id,created_at DESC)""")
+        await c.execute("""UPDATE vip_purchase_orders SET status='rejected'
+            WHERE status='pending'""")
 
         await c.execute("""CREATE TABLE IF NOT EXISTS vip_stars_orders(
             order_id BIGSERIAL PRIMARY KEY,
@@ -2174,6 +2519,12 @@ async def main():
             ON vip_stars_orders(user_id,plan_code) WHERE status='pending'""")
         await c.execute("""CREATE INDEX IF NOT EXISTS vip_stars_user_created_idx
             ON vip_stars_orders(user_id,created_at DESC)""")
+        # Old pending invoices for retired VIP tiers/prices cannot pass the fixed
+        # 365-day, 59-Star pre-checkout validation. Cancel them so users can create
+        # a fresh invoice instead of being trapped by the one-pending-order index.
+        await c.execute("""UPDATE vip_stars_orders SET status='cancelled'
+            WHERE status='pending'
+              AND (plan_code<>'vip_experience' OR duration_days<>365 OR amount_stars<>59)""")
 
         await c.execute("""CREATE TABLE IF NOT EXISTS monetag_ad_sessions(
             ymid TEXT PRIMARY KEY,
