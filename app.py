@@ -1728,6 +1728,20 @@ async def admin_finance(request):
     })
 
 
+async def admin_summary(request):
+    await require_admin(request)
+    async with core.db_pool.acquire() as c:
+        data={"users":await c.fetchval("SELECT COUNT(*) FROM users"),"points":await c.fetchval("SELECT COALESCE(SUM(points),0) FROM users"),
+          "pending_withdrawals":await c.fetchval("SELECT COUNT(*) FROM withdrawals WHERE status='pending'"),
+          "pending_deposits":await c.fetchval("SELECT COUNT(*) FROM advertiser_transactions WHERE tx_type='deposit' AND status='pending'"),
+          "pending_submissions":(int(await c.fetchval("SELECT COUNT(*) FROM submissions WHERE status='pending'") or 0)
+                                + int(await c.fetchval("SELECT COUNT(*) FROM official_task_completions WHERE status='pending'") or 0)),
+          "pending_campaigns":(int(await c.fetchval("SELECT COUNT(*) FROM campaigns WHERE status IN ('pending_payment','pending_review')") or 0)
+                              + int(await c.fetchval("SELECT COUNT(*) FROM discovery_campaigns WHERE status='pending'") or 0)
+                              + int(await c.fetchval("SELECT COUNT(*) FROM community_jobs WHERE status='pending_review'") or 0)
+                              + int(await c.fetchval("SELECT COUNT(*) FROM community_sponsor_challenges WHERE status='pending_review'") or 0))}
+    return json_response(data)
+
 async def admin_ad_revenue_list(request):
     await require_admin(request)
     async with core.db_pool.acquire() as c:
@@ -1772,20 +1786,6 @@ async def admin_ad_revenue_save(request):
         )
     return json_response({"ok":True,"id":int(row["revenue_id"]),"message":"Provider revenue saved from the dashboard report."})
 
-
-async def admin_summary(request):
-    await require_admin(request)
-    async with core.db_pool.acquire() as c:
-        data={"users":await c.fetchval("SELECT COUNT(*) FROM users"),"points":await c.fetchval("SELECT COALESCE(SUM(points),0) FROM users"),
-          "pending_withdrawals":await c.fetchval("SELECT COUNT(*) FROM withdrawals WHERE status='pending'"),
-          "pending_deposits":await c.fetchval("SELECT COUNT(*) FROM advertiser_transactions WHERE tx_type='deposit' AND status='pending'"),
-          "pending_submissions":(int(await c.fetchval("SELECT COUNT(*) FROM submissions WHERE status='pending'") or 0)
-                                + int(await c.fetchval("SELECT COUNT(*) FROM official_task_completions WHERE status='pending'") or 0)),
-          "pending_campaigns":(int(await c.fetchval("SELECT COUNT(*) FROM campaigns WHERE status IN ('pending_payment','pending_review')") or 0)
-                              + int(await c.fetchval("SELECT COUNT(*) FROM discovery_campaigns WHERE status='pending'") or 0)
-                              + int(await c.fetchval("SELECT COUNT(*) FROM community_jobs WHERE status='pending_review'") or 0)
-                              + int(await c.fetchval("SELECT COUNT(*) FROM community_sponsor_challenges WHERE status='pending_review'") or 0))}
-    return json_response(data)
 
 async def admin_list(request):
     await require_admin(request); kind=request.match_info["kind"]
