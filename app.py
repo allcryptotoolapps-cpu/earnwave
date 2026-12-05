@@ -16,6 +16,7 @@ from urllib.parse import parse_qsl
 
 from aiohttp import web
 from aiogram import F
+from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.filters import Command
 from aiogram.types import (
     KeyboardButton, ReplyKeyboardMarkup, WebAppInfo,
@@ -23,6 +24,13 @@ from aiogram.types import (
 )
 
 import main as core
+import community_jobs
+import community_sponsor
+import community_contributions
+import stars_payments
+import advanced_ads
+import community_earning
+import campaign_discovery
 
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
@@ -123,15 +131,22 @@ async def body_json(request):
 
 async def api_monetag_session(request):
     uid = request["tg_user"]["id"]
-    ymid = secrets.token_hex(16)
-
+    if not os.getenv("MONETAG_POSTBACK_SECRET", "").strip():
+        raise web.HTTPServiceUnavailable(text="Monetag is not configured.")
     async with core.db_pool.acquire() as c:
+        enabled = bool(await advanced_ads.get_int_setting(c, "ads_monetag_enabled", 0))
+        cap = await advanced_ads.get_int_setting(c, "ads_daily_cap", core.AD_DAILY_CAP)
+        used = await core.rewarded_ads_today(c, uid)
+        if not enabled:
+            raise web.HTTPServiceUnavailable(text="Monetag is paused by the administrator.")
+        if used >= cap:
+            raise web.HTTPTooManyRequests(text="Daily rewarded-ad limit reached.")
+        ymid = secrets.token_hex(16)
         await c.execute(
             """INSERT INTO monetag_ad_sessions(ymid,user_id)
                VALUES($1,$2)""",
             ymid, uid
         )
-
     return json_response({"ok": True, "ymid": ymid})
 
 
@@ -243,37 +258,29 @@ async def adsun_reward(request):
 
 
 async def api_ads_status(request):
-    """Tell the Mini App whether ad providers can actually be used.
-
-    Secrets are never returned. Neither provider has an in-app player in
-    this repository, so both stay unplayable even when a server secret is set.
-    Points are still credited only by the existing server callbacks.
-    """
-    def provider(secret_name, detail):
-        configured = bool(os.getenv(secret_name, "").strip())
-        return {
-            "configured": configured,
-            "playable": False,
-            "status": "unavailable",
-            "detail": detail,
-        }
-
+    """Expose provider readiness and the user's UTC daily rewarded-ad allowance."""
     uid = request["tg_user"]["id"]
     async with core.db_pool.acquire() as c:
         rewarded_today = await core.rewarded_ads_today(c, uid)
+        cap = await advanced_ads.get_int_setting(c, "ads_daily_cap", core.AD_DAILY_CAP)
+        monetag_reward = await advanced_ads.get_int_setting(c, "ads_monetag_reward_points", core.REWARD_POINTS)
+        adsun_reward = await advanced_ads.get_int_setting(c, "ads_adsun_reward_points", core.REWARD_POINTS)
+        monetag_enabled = bool(await advanced_ads.get_int_setting(c, "ads_monetag_enabled", 0))
+        adsun_enabled = bool(await advanced_ads.get_int_setting(c, "ads_adsun_enabled", 0))
+    def provider(secret_name, enabled, reward, name):
+        configured = bool(os.getenv(secret_name, "").strip())
+        playable = configured and enabled
+        detail = (f"Earn {reward} points after a confirmed {name} rewarded ad."
+                  if playable else ("Provider is paused by the administrator." if configured and not enabled
+                  else "Provider callback secret is not configured."))
+        return {"configured": configured, "enabled": enabled, "playable": playable,
+                "status": "ready" if playable else "unavailable",
+                "reward_points": reward, "detail": detail}
     return json_response({
-        "monetag": provider(
-            "MONETAG_POSTBACK_SECRET",
-            "Coming soon. Ads are not available in the app yet.",
-        ),
-        "adsun": provider(
-            "ADSUN_REWARD_SECRET",
-            "Coming soon. Ads are not available in the app yet.",
-        ),
-        "daily_cap": core.AD_DAILY_CAP,
-        "rewarded_today": rewarded_today,
-        "cap_reached": rewarded_today >= core.AD_DAILY_CAP,
-        "day_boundary": "UTC",
+        "monetag": provider("MONETAG_POSTBACK_SECRET", monetag_enabled, monetag_reward, "Monetag"),
+        "adsun": provider("ADSUN_REWARD_SECRET", adsun_enabled, adsun_reward, "AdSun"),
+        "daily_cap": cap, "rewarded_today": rewarded_today,
+        "cap_reached": rewarded_today >= cap, "day_boundary": "UTC",
     })
 
 
@@ -467,7 +474,8 @@ async def api_leaderboard(request):
     # refunds, withdrawals and other balance corrections are intentionally excluded.
     earning_reasons = [
         "task", "campaign", "referral", "ad_monetag", "ad_adsun",
-        "daily_checkin",
+        "daily_checkin", "daily_knowledge", "skill_challenge",
+        "community_job", "sponsor_challenge", "community_contribution",
     ]
     excluded_admins = list(core.ADMIN_IDS)
     since = None
@@ -723,6 +731,9 @@ async def api_membership_purchase(request):
 
 
 async def vip_stars_pre_checkout(query):
+    # Theme invoices use ewtheme and are answered by stars_payments.
+    if not str(query.invoice_payload or "").startswith("ewvip:"):
+        raise SkipHandler()
     error="This VIP Stars order is no longer valid. Please create a new invoice."
     try:
         parts=(query.invoice_payload or "").split(":")
@@ -757,6 +768,9 @@ async def vip_stars_successful_payment(message):
     payment=message.successful_payment
     uid=message.from_user.id
     parts=(payment.invoice_payload or "").split(":")
+    # A theme purchase must not be refunded by the VIP handler.
+    if not (len(parts)==3 and parts[0]=="ewvip"):
+        raise SkipHandler()
     try:
         order_id=int(parts[1]) if len(parts)==3 and parts[0]=="ewvip" else 0
     except ValueError:
@@ -1958,7 +1972,7 @@ async def terms_page(request):
 
 
 async def create_web_app():
-    app=web.Application(middlewares=[auth_middleware], client_max_size=1024*1024)
+    app=web.Application(middlewares=[auth_middleware], client_max_size=3*1024*1024)
     app.router.add_get("/", index)
     app.router.add_get("/app", index)
     app.router.add_get("/app/", index)
@@ -1983,6 +1997,12 @@ async def create_web_app():
     app.router.add_get("/api/admin/vip-plans", admin_vip_plans)
     app.router.add_post("/api/admin/vip-plans", admin_vip_plan_save)
     app.router.add_post("/api/admin/vip-membership", admin_vip_membership_action)
+    community_earning.register_routes(app, core, require_admin)
+    community_jobs.register_routes(app, core, require_admin)
+    community_sponsor.register_routes(app, core, require_admin)
+    community_contributions.register_routes(app, core, require_admin)
+    stars_payments.register_routes(app, core, require_admin)
+    campaign_discovery.register_routes(app, core, require_admin)
     app.router.add_get("/api/tasks", api_tasks)
     app.router.add_get("/api/leaderboard", api_leaderboard)
     app.router.add_post("/api/tasks/submit", api_submit_task)
@@ -2002,6 +2022,7 @@ async def create_web_app():
     app.router.add_post("/api/admin/deposits/credit", admin_deposit_credit_late)
     app.router.add_get("/api/admin/summary", admin_summary)
     app.router.add_get("/api/admin/finance", admin_finance)
+    advanced_ads.register_routes(app, core, require_admin)
     app.router.add_get("/api/admin/{kind}", admin_list)
     app.router.add_post("/api/admin/action/{action}", admin_action)
     app.router.add_post("/api/admin/deposit-action", admin_deposit_action)
@@ -2020,6 +2041,12 @@ async def main():
         raise RuntimeError("Set MINI_APP_URL to the public HTTPS URL of this Render service")
 
     await core.setup_database()
+    await community_earning.setup_database(core)
+    await community_jobs.setup_database(core)
+    await community_sponsor.setup_database(core)
+    await community_contributions.setup_database(core)
+    await stars_payments.setup_database(core)
+    await campaign_discovery.setup_database(core)
 
     async with core.db_pool.acquire() as c:
         await c.execute("""CREATE TABLE IF NOT EXISTS user_notifications(
@@ -2203,7 +2230,6 @@ async def main():
 async def _run_bot():
     core.dp.pre_checkout_query.register(vip_stars_pre_checkout)
     core.dp.message.register(vip_stars_successful_payment,F.successful_payment)
-    core.dp.message.register(vip_stars_pay_support,Command("paysupport"))
     try:
         await core.bot.set_chat_menu_button(
             menu_button=MenuButtonWebApp(
