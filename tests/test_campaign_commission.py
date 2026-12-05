@@ -24,6 +24,17 @@ class CampaignCommissionTests(unittest.TestCase):
     def setUpClass(cls):
         cls.calculate = staticmethod(load_budget_helper())
 
+    def test_admin_vip_test_access_is_included_in_entitlements(self):
+        app_source = (ROOT / "app.py").read_text(encoding="utf-8")
+        self.assertEqual(app_source.count("async def user_has_vip_entitlement"), 1)
+        helper_start = app_source.index("async def user_has_vip_entitlement")
+        helper_end = app_source.index("\nasync def ", helper_start + 10)
+        helper = app_source[helper_start:helper_end]
+        self.assertIn("vip_test_access", helper)
+        self.assertIn("vip_memberships", helper)
+        self.assertIn("CREATE TABLE IF NOT EXISTS vip_test_access", app_source)
+        self.assertIn('/api/admin/vip-test-access', app_source)
+
     def test_campaign_modules_parse(self):
         for filename in ("main.py", "app.py", "campaign_discovery.py"):
             ast.parse((ROOT / filename).read_text(encoding="utf-8"), filename=filename)
