@@ -616,6 +616,79 @@ async def activate_vip_membership(conn, user_id, plan_code, duration_days, grant
     )
 
 
+async def api_vip_visual_settings_get(request):
+    uid=request["tg_user"]["id"]
+    async with core.db_pool.acquire() as c:
+        row=await c.fetchrow("""SELECT live_effect,profile_theme,avatar_frame,name_accent
+            FROM user_vip_visual_settings WHERE user_id=$1""",uid)
+        vip_active=bool(await c.fetchval("""SELECT 1 FROM vip_memberships m
+            JOIN vip_plans p ON p.code=m.plan_code
+            WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
+              AND p.code='vip_experience' LIMIT 1""",uid))
+        owned=await c.fetch("SELECT theme_code FROM profile_theme_ownership WHERE user_id=$1",uid)
+    saved={
+        "live_effect":row["live_effect"] if row else "none",
+        "profile_theme":row["profile_theme"] if row else "obsidian",
+        "avatar_frame":row["avatar_frame"] if row else "none",
+        "name_accent":row["name_accent"] if row else "silver",
+    }
+    premium_themes={"aurora","crimson","celestial","glacier"}
+    owned_codes={r["theme_code"] for r in owned}
+    theme=saved["profile_theme"]
+    if theme in premium_themes and not vip_active and theme not in owned_codes:
+        theme="obsidian"
+    return json_response({
+        "vip_active":vip_active,
+        "live_effect":saved["live_effect"] if vip_active else "none",
+        "saved_live_effect":saved["live_effect"],
+        "profile_theme":theme,
+        "saved_profile_theme":saved["profile_theme"],
+        "avatar_frame":saved["avatar_frame"] if vip_active else "none",
+        "saved_avatar_frame":saved["avatar_frame"],
+        "name_accent":saved["name_accent"] if vip_active else "silver",
+        "saved_name_accent":saved["name_accent"],
+    })
+
+
+async def api_vip_visual_settings_save(request):
+    uid=request["tg_user"]["id"]
+    data=await body_json(request)
+    allowed_effects={"none","rain","snow","galaxy","aurora"}
+    allowed_themes={"obsidian","imperial","jade","aurora","crimson","celestial","glacier"}
+    allowed_frames={"none","halo","filigree","crown","monolith"}
+    allowed_accents={"silver","gold","jade","aurora","crimson","violet"}
+    async with core.db_pool.acquire() as c:
+        current=await c.fetchrow("""SELECT live_effect,profile_theme,avatar_frame,name_accent
+            FROM user_vip_visual_settings WHERE user_id=$1""",uid)
+        vip_active=bool(await c.fetchval("""SELECT 1 FROM vip_memberships m
+            JOIN vip_plans p ON p.code=m.plan_code
+            WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
+              AND p.code='vip_experience' LIMIT 1""",uid))
+        effect=str(data.get("live_effect",current["live_effect"] if current else "none")).lower()
+        theme=str(data.get("profile_theme",current["profile_theme"] if current else "obsidian")).lower()
+        frame=str(data.get("avatar_frame",current["avatar_frame"] if current else "none")).lower()
+        accent=str(data.get("name_accent",current["name_accent"] if current else "silver")).lower()
+        if effect not in allowed_effects or theme not in allowed_themes or frame not in allowed_frames or accent not in allowed_accents:
+            raise web.HTTPBadRequest(text="Choose a supported visual setting.")
+        if not vip_active:
+            if effect!="none" or frame!="none" or accent!="silver":
+                raise web.HTTPForbidden(text="Live effects and advanced profile customization require active VIP.")
+            if theme in {"aurora","crimson","celestial","glacier"}:
+                owned=await c.fetchval("SELECT 1 FROM profile_theme_ownership WHERE user_id=$1 AND theme_code=$2",uid,theme)
+                if not owned:
+                    raise web.HTTPForbidden(text="This premium theme requires active VIP or a permanent theme unlock.")
+            effect=current["live_effect"] if current else "none"
+            frame=current["avatar_frame"] if current else "none"
+            accent=current["name_accent"] if current else "silver"
+        await c.execute("""INSERT INTO user_vip_visual_settings(user_id,live_effect,profile_theme,avatar_frame,name_accent)
+            VALUES($1,$2,$3,$4,$5)
+            ON CONFLICT(user_id) DO UPDATE SET live_effect=EXCLUDED.live_effect,
+              profile_theme=EXCLUDED.profile_theme,avatar_frame=EXCLUDED.avatar_frame,
+              name_accent=EXCLUDED.name_accent,updated_at=NOW()""",
+            uid,effect,theme,frame,accent)
+    return await api_vip_visual_settings_get(request)
+
+
 async def api_membership(request):
     uid = request["tg_user"]["id"]
     async with core.db_pool.acquire() as c:
@@ -2076,6 +2149,8 @@ async def create_web_app():
     app.router.add_post("/api/notifications/read", api_notifications_read)
     app.router.add_get("/api/me", api_me)
     app.router.add_get("/api/membership", api_membership)
+    app.router.add_get("/api/vip/visual-settings", api_vip_visual_settings_get)
+    app.router.add_post("/api/vip/visual-settings", api_vip_visual_settings_save)
     app.router.add_post("/api/membership/purchase", api_membership_purchase)
     app.router.add_post("/api/vip-support", api_vip_support_create)
     app.router.add_get("/api/admin/vip-support", admin_vip_support_list)
@@ -2198,6 +2273,14 @@ async def main():
             expires_at TIMESTAMPTZ NOT NULL,
             granted_by BIGINT,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )""")
+        await c.execute("""CREATE TABLE IF NOT EXISTS user_vip_visual_settings(
+            user_id BIGINT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+            live_effect TEXT NOT NULL DEFAULT 'none' CHECK(live_effect IN ('none','rain','snow','galaxy','aurora')),
+            profile_theme TEXT NOT NULL DEFAULT 'obsidian' CHECK(profile_theme IN ('obsidian','imperial','jade','aurora','crimson','celestial','glacier')),
+            avatar_frame TEXT NOT NULL DEFAULT 'none' CHECK(avatar_frame IN ('none','halo','filigree','crown','monolith')),
+            name_accent TEXT NOT NULL DEFAULT 'silver' CHECK(name_accent IN ('silver','gold','jade','aurora','crimson','violet')),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )""")
         await c.execute("""ALTER TABLE vip_plans ADD COLUMN IF NOT EXISTS allow_usdt BOOLEAN NOT NULL DEFAULT FALSE""")
         await c.execute("""ALTER TABLE vip_plans ALTER COLUMN allow_usdt SET DEFAULT FALSE""")
