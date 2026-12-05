@@ -1182,6 +1182,22 @@ details.fold summary{min-height:49px;font-size:14px}
       <p class="note">Only admins can see this.</p>
       <div id="financeBody"></div>
     </div>
+    <div class="panel" id="adRevenuePanel">
+      <h3>Provider revenue records</h3>
+      <p class="note">Enter the actual revenue and impressions shown in Monetag or AdSun Statistics. This is manual reporting, not an estimate.</p>
+      <label for="adRevenueProvider">Provider</label>
+      <select id="adRevenueProvider"><option value="monetag">Monetag</option><option value="adsun">AdSun</option></select>
+      <label for="adRevenueDate">Report date (UTC)</label>
+      <input id="adRevenueDate" type="date">
+      <label for="adRevenueImpressions">Impressions</label>
+      <input id="adRevenueImpressions" type="number" min="0" max="1000000000000" step="1" value="0">
+      <label for="adRevenueAmount">Revenue (USDT)</label>
+      <input id="adRevenueAmount" type="number" min="0" step="0.00000001" placeholder="0.00000000">
+      <label for="adRevenueNote">Note (optional)</label>
+      <input id="adRevenueNote" maxlength="300" placeholder="Country / format / CPM details">
+      <button class="btn" type="button" onclick="saveAdminAdRevenue()">Save revenue record</button>
+      <div id="adRevenueList" style="margin-top:12px"><div class="empty">No provider revenue records yet.</div></div>
+    </div>
     <div class="panel" id="depositReviewPanel">
       <h3>Deposit review</h3>
       <p class="note">An exact amount attributes the payment to the person it was reserved for. It does not prove who controls the sending wallet.</p>
@@ -2624,7 +2640,9 @@ async function loadAdminFinance(){
     const earnings = Number(d.platform_revenue_usdt || 0) === 0 ? "None" : money(d.platform_revenue_usdt);
     box.innerHTML = '<div class="stats">'
       + '<div class="stat"><small>OWED TO USERS</small><strong>' + money(d.user_liability_usdt) + '</strong><em>USDT · ' + Number(d.user_points || 0).toLocaleString("en-US") + ' points</em></div>'
-      + '<div class="stat"><small>OUR EARNINGS</small><strong>' + earnings + '</strong><em>USDT we keep</em></div>'
+      + '<div class="stat"><small>RECORDED AD REVENUE</small><strong>' + earnings + '</strong><em>USDT from provider dashboards</em></div>'
+      + '<div class="stat"><small>AD REWARD COST</small><strong>' + money(d.ad_reward_cost_usdt) + '</strong><em>USDT value of points issued</em></div>'
+      + '<div class="stat"><small>AD NET</small><strong>' + money(d.ad_net_usdt) + '</strong><em>Recorded revenue minus ad rewards</em></div>'
       + '<div class="stat"><small>ADVERTISER BALANCE</small><strong>' + money(d.advertiser_available_usdt) + '</strong><em>USDT ready to use</em></div>'
       + '<div class="stat"><small>LOCKED IN CAMPAIGNS</small><strong>' + money(d.advertiser_reserved_usdt) + '</strong><em>USDT set aside</em></div>'
       + '</div><div class="group" style="margin-top:12px">'
@@ -2679,11 +2697,42 @@ async function saveAdminAdsSettings(){
   try{const d=await api("/api/admin/ads-settings",{method:"POST",body:JSON.stringify(data)});toast(d.message||"Ad settings saved.");await Promise.all([loadAdminAdsSettings(),loadAdStatus()]);}
   catch(e){toast(e.message,true);}
 }
+async function loadAdminAdRevenue(){
+if(el("adRevenueDate")&&!el("adRevenueDate").value)el("adRevenueDate").value=new Date().toISOString().slice(0,10);
+  const box=el("adRevenueList");
+  if(!box||!isAdmin)return;
+  try{
+    const d=await api("/api/admin/ad-revenue");
+    const items=d.items||[];
+    box.innerHTML=items.length?'<div class="group">'+items.map(r=>{
+      const provider=String(r.provider||"").toUpperCase();
+      const amount=Number(r.revenue_usdt||0).toFixed(8);
+      return '<div class="cell"><div style="flex:1"><div class="title">'+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString('en-US')+' impressions · '+esc(r.note||'No note')+'</div></div><strong>'+amount+' USDT</strong></div>';
+    }).join('')+'</div>':'<div class="empty">No provider revenue records yet.</div>';
+  }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
+}
+async function saveAdminAdRevenue(){
+  const data={
+    provider:el("adRevenueProvider")?.value||"monetag",
+    date:el("adRevenueDate")?.value||"",
+    impressions:Number(el("adRevenueImpressions")?.value||0),
+    revenue_usdt:el("adRevenueAmount")?.value||"",
+    note:el("adRevenueNote")?.value||""
+  };
+  try{
+    const d=await api("/api/admin/ad-revenue",{method:"POST",body:JSON.stringify(data)});
+    toast(d.message||"Revenue record saved.");
+    if(el("adRevenueAmount"))el("adRevenueAmount").value="";
+    if(el("adRevenueNote"))el("adRevenueNote").value="";
+    await Promise.all([loadAdminAdRevenue(),loadAdminFinance()]);
+  }catch(e){toast(e.message,true);}
+}
 async function loadAdminSummary(){
   if (!isAdmin) return;
   await loadAdminFinance();
   await loadDepositReview();
   await loadAdminAdsSettings();
+  await loadAdminAdRevenue();
   try {
     const d = await api("/api/admin/summary");
     setText("adminUsers", Number(d.users || 0).toLocaleString());
