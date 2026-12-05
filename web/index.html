@@ -3174,7 +3174,7 @@ function paintPreview(){
   showError("historyList", "No activity yet", "Open EarnWave from Telegram to load it.");
   paintProvider("monetag", {playable:false, configured:false, detail:"Unavailable until you open EarnWave in Telegram. This does not add points."});
   paintProvider("adsun", {playable:false, configured:false, detail:"Unavailable until you open EarnWave in Telegram. This does not add points."});
-  const adminButton = el("profileAdminButton");
+  const adminButton = el("topbarAdminButton");
   if (adminButton) adminButton.classList.add("hidden");
 }
 async function startApp(){
