@@ -2419,7 +2419,6 @@ async def main():
     await community_earning.setup_database(core)
     await community_jobs.setup_database(core)
     await community_sponsor.setup_database(core)
-    await community_contributions.setup_database(core)
     await stars_payments.setup_database(core)
     await campaign_discovery.setup_database(core)
     await official_tasks.setup_database(core)
