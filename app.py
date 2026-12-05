@@ -1819,6 +1819,73 @@ async def admin_finance(request):
     })
 
 
+async def admin_referral_review_queue(request):
+    await require_admin(request)
+    async with core.db_pool.acquire() as c:
+        rows=await c.fetch(
+            """SELECT review_id,referrer_id,referred_user_id,reason,created_at
+               FROM referral_review_queue WHERE status='pending'
+               ORDER BY created_at ASC LIMIT 100"""
+        )
+    return json_response({"items":[
+        {"id":int(r["review_id"]),"referrer_id":int(r["referrer_id"]),
+         "referred_user_id":int(r["referred_user_id"]),"reason":r["reason"],
+         "created_at":r["created_at"].isoformat()} for r in rows
+    ]})
+
+
+async def admin_referral_review(request):
+    await require_admin(request)
+    data=await body_json(request)
+    try:
+        review_id=int(data.get("id"))
+    except (TypeError,ValueError):
+        raise web.HTTPBadRequest(text="Invalid referral review ID.")
+    action=str(data.get("action","")).lower()
+    if action not in ("approve","reject"):
+        raise web.HTTPBadRequest(text="Choose approve or reject.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            row=await c.fetchrow(
+                """SELECT review_id,referrer_id,referred_user_id,status
+                   FROM referral_review_queue WHERE review_id=$1 FOR UPDATE""",
+                review_id
+            )
+            if not row or row["status"]!="pending":
+                raise web.HTTPConflict(text="Referral review not found or already handled.")
+            if action=="approve":
+                referred=await c.fetchrow(
+                    "SELECT referred_by,referral_paid FROM users WHERE user_id=$1 FOR UPDATE",
+                    row["referred_user_id"]
+                )
+                if not referred or int(referred["referred_by"] or 0)!=int(row["referrer_id"]):
+                    raise web.HTTPConflict(text="Referral attribution no longer matches this review.")
+                if referred["referral_paid"]:
+                    raise web.HTTPConflict(text="This referral bonus has already been paid.")
+                bonus=int(await core.get_setting("referral_bonus",core.REFERRAL_BONUS))
+                if bonus<=0:
+                    raise web.HTTPConflict(text="Referral bonus is currently disabled.")
+                await core.apply_points(
+                    c,row["referrer_id"],bonus,"referral","user",str(row["referred_user_id"]),
+                    f"referral:{row['referred_user_id']}"
+                )
+                await c.execute(
+                    "UPDATE users SET referral_paid=TRUE WHERE user_id=$1",
+                    row["referred_user_id"]
+                )
+                status="approved"
+                awarded=bonus
+            else:
+                status="rejected"
+                awarded=0
+            await c.execute(
+                """UPDATE referral_review_queue SET status=$1,points_awarded=$2,
+                   reviewed_by=$3,reviewed_at=NOW() WHERE review_id=$4""",
+                status,awarded,request["tg_user"]["id"],review_id
+            )
+    return json_response({"ok":True,"message":"Referral "+status+(" and bonus awarded." if awarded else ".")})
+
+
 async def admin_summary(request):
     await require_admin(request)
     async with core.db_pool.acquire() as c:
@@ -1830,7 +1897,8 @@ async def admin_summary(request):
                                 + int(await c.fetchval("SELECT COUNT(*) FROM discovery_campaign_submissions WHERE status='pending'") or 0)
                                 + int(await c.fetchval("SELECT COUNT(*) FROM community_job_submissions WHERE status='pending'") or 0)
                                 + int(await c.fetchval("SELECT COUNT(*) FROM community_skill_submissions WHERE status='pending'") or 0)
-                                + int(await c.fetchval("SELECT COUNT(*) FROM community_contributions WHERE status='pending'") or 0)),
+                                + int(await c.fetchval("SELECT COUNT(*) FROM community_contributions WHERE status='pending'") or 0)
+                                + int(await c.fetchval("SELECT COUNT(*) FROM referral_review_queue WHERE status='pending'") or 0)),
           "pending_campaigns":(int(await c.fetchval("SELECT COUNT(*) FROM campaigns WHERE status IN ('pending_payment','pending_review')") or 0)
                               + int(await c.fetchval("SELECT COUNT(*) FROM discovery_campaigns WHERE status='pending'") or 0)
                               + int(await c.fetchval("SELECT COUNT(*) FROM community_jobs WHERE status='pending_review'") or 0)
@@ -2192,6 +2260,8 @@ async def create_web_app():
     app.router.add_get("/api/admin/deposits/review", admin_deposit_review)
     app.router.add_post("/api/admin/deposits/credit", admin_deposit_credit_late)
     app.router.add_get("/api/admin/summary", admin_summary)
+    app.router.add_get("/api/admin/referrals/review-queue", admin_referral_review_queue)
+    app.router.add_post("/api/admin/referrals/review", admin_referral_review)
     app.router.add_get("/api/admin/finance", admin_finance)
     app.router.add_get("/api/admin/ad-revenue", admin_ad_revenue_list)
     app.router.add_post("/api/admin/ad-revenue", admin_ad_revenue_save)
