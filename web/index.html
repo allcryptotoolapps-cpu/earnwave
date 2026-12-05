@@ -840,16 +840,6 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
     <p class="note">Join EarnWave's official Telegram community or follow its social pages. Telegram membership is verified automatically; other social tasks are reviewed from submitted proof.</p>
     <div id="officialTaskList"><div class="empty">Loading official tasks…</div></div>
 
-    <div class="section-head"><div><span class="eyebrow">Learn and grow</span><h2>Community earning</h2></div></div>
-    <div class="panel" id="dailyKnowledgePanel">
-      <div class="row"><span class="tile">✦</span><div style="flex:1"><h3>Daily Knowledge</h3><p class="note">Earn points for each correct answer.</p></div><span class="badge" id="dailyKnowledgeReward">Daily</span></div>
-      <div id="dailyKnowledgeBody"><p class="note">Loading today's quiz…</p></div>
-    </div>
-    <div class="section-head"><div><span class="eyebrow">Show what you can do</span><h2>Skill Challenges</h2></div></div>
-    <div id="skillChallengeList"><p class="note">Loading challenges…</p></div>
-
-
-
     <div class="section-head"><div><span class="eyebrow">Help the community</span><h2>Community Contributions</h2></div></div>
     <div class="panel" id="communityContributionPanel">
       <h3>Share something useful</h3><p class="note">Submit a helpful answer, tutorial, guide, correction, or resource. Admins review it and decide the Points reward.</p>
@@ -866,24 +856,9 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
 
     <div class="panel hidden" id="communityAdminPanel">
       <div class="section-head"><div><span class="eyebrow">Admin tools</span><h2>Community manager</h2></div></div>
-      <h3>Publish today's quiz</h3>
-      <label for="communityQuizTitle">Quiz title</label><input id="communityQuizTitle" maxlength="160" placeholder="Daily knowledge challenge">
-      <label for="communityQuizReward">Points per correct answer</label><input id="communityQuizReward" type="number" min="1" max="100000" value="5">
-      <label for="communityQuizQuestions">Questions JSON (1–10)</label>
-      <textarea id="communityQuizQuestions" rows="5" placeholder='[{"question":"What is the capital of Japan?","options":["Tokyo","Seoul","Beijing"],"answer":0}]'></textarea>
-      <button class="btn" type="button" onclick="createCommunityQuiz()">Publish today's quiz</button>
-      <div class="divider"></div>
-      <h3>Create a skill challenge</h3>
-      <label for="communitySkillTitle">Challenge title</label><input id="communitySkillTitle" maxlength="160" placeholder="Write a helpful article">
-      <label for="communitySkillCategory">Category</label><input id="communitySkillCategory" maxlength="60" placeholder="Writing, Design, Language…">
-      <label for="communitySkillReward">Reward points</label><input id="communitySkillReward" type="number" min="1" max="100000" value="25">
-      <label for="communitySkillDescription">Instructions</label><textarea id="communitySkillDescription" rows="3" maxlength="3000" placeholder="Explain the task and what users should submit."></textarea>
-      <button class="btn" type="button" onclick="createCommunitySkill()">Publish skill challenge</button>
-      <div class="divider"></div><h3>Skill submissions awaiting review</h3><div id="communityReviewQueue"><p class="note">Loading…</p></div>
+      <p class="note">Legacy submissions only. Daily Quiz and Skill Challenges are retired; no new rewards are created.</p>
+      <h3>Existing skill submissions awaiting review</h3><div id="communityReviewQueue"><p class="note">Loading…</p></div>
       <h3>Community contributions awaiting review</h3><div id="communityContributionQueue"><p class="note">Loading…</p></div>
-      <h3>Sponsor challenges awaiting approval</h3><div id="sponsorChallengeQueue"><p class="note">Loading…</p></div>
-      <h3>Job submissions awaiting review</h3><div id="communityJobReviewQueue"><p class="note">Loading…</p></div>
-      <h3>Recent daily quizzes</h3><div id="communityQuizHistory"><p class="note">Loading…</p></div>
     </div>
 
     <div class="section-head"><div><span class="eyebrow">Earnwave verified</span><h2>Available tasks</h2></div></div>
@@ -970,36 +945,6 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
     <div class="section-head"><div><span class="eyebrow">Advertiser workspace</span><h2>My campaigns</h2></div></div>
     <div id="myCampaignList"><p class="note">Your campaign history will appear here.</p></div>
 
-    <div class="section-head"><div><span class="eyebrow">More sponsored opportunities</span><h2>Sponsor Challenges</h2></div></div>
-    <div class="panel" id="sponsorChallengePostPanel">
-      <h3>Create a sponsor challenge</h3><p class="note">Your advertiser wallet reserves the full budget. Admin approval publishes it.</p>
-      <label for="sponsorChallengeTitle">Title</label><input id="sponsorChallengeTitle" maxlength="160" placeholder="Product knowledge quiz">
-      <label for="sponsorChallengeDescription">Description</label><textarea id="sponsorChallengeDescription" rows="2" maxlength="2000" placeholder="Explain what this sponsored challenge is about."></textarea>
-      <label for="sponsorChallengeQuestion">Question</label><input id="sponsorChallengeQuestion" maxlength="500" placeholder="Which feature does this product provide?">
-      <label for="sponsorChallengeOptions">Options (one per line)</label><textarea id="sponsorChallengeOptions" rows="4" placeholder="Option A&#10;Option B&#10;Option C"></textarea>
-      <label for="sponsorChallengeAnswer">Correct option number (starting at 1)</label><input id="sponsorChallengeAnswer" type="number" min="1" max="6" value="1">
-      <label for="sponsorChallengeReward">Reward per correct answer (points)</label><input id="sponsorChallengeReward" type="number" min="10" max="100000" step="1" value="20">
-      <label for="sponsorChallengeSlots">Maximum participants</label><input id="sponsorChallengeSlots" type="number" min="1" max="500" value="100">
-      <p class="note">Budget is reserved upfront. Incorrect answers use a participant slot but receive no reward.</p>
-      <button class="btn" type="button" onclick="createSponsorChallenge()">Submit sponsor challenge</button>
-    </div>
-    <div id="sponsorChallengeList"><p class="note">Loading sponsor challenges…</p></div>
-
-    <div class="section-head"><div><span class="eyebrow">Small paid tasks</span><h2>Community Jobs Board</h2></div></div>
-    <div class="panel" id="communityJobPostPanel">
-      <h3>Post a job</h3><p class="note">Your advertiser wallet funds the reward. Funds are reserved until approved work is paid in points.</p>
-      <label for="communityJobTitle">Job title</label><input id="communityJobTitle" maxlength="160" placeholder="Translate a short article">
-      <label for="communityJobCategory">Category</label><input id="communityJobCategory" maxlength="60" placeholder="Writing, Translation, Design…">
-      <label for="communityJobReward">Reward per approved worker (USDT)</label><input id="communityJobReward" type="number" min="0.01" step="0.001" value="0.05">
-      <label for="communityJobSlots">Number of workers</label><input id="communityJobSlots" type="number" min="1" max="100" value="20">
-      <label for="communityJobDescription">Instructions and delivery requirements</label><textarea id="communityJobDescription" rows="3" maxlength="3000" placeholder="Describe the work and what proof users must submit."></textarea>
-      <p class="note">Minimum total budget: 1 USDT. Reward is converted at 1 USDT = 1,000 points.</p>
-      <button class="btn" type="button" onclick="createCommunityJob()">Publish funded job</button>
-    </div>
-    <div id="communityJobsList"><p class="note">Loading jobs…</p></div>
-    <div class="section-head"><div><span class="eyebrow">Employer dashboard</span><h2>My posted jobs</h2></div></div>
-    <div id="myCommunityJobs"><p class="note">Loading your jobs…</p></div>
-
     <div class="panel hidden" id="discoveryCampaignAdmin">
       <div class="section-head"><div><span class="eyebrow">Admin moderation</span><h2>Campaign approvals</h2></div></div>
       <p class="note">Safety review required before publishing: reject adult/18+, sexual, dating, gambling, betting, casino, suspicious or otherwise inappropriate destinations. Reject campaign images containing women's faces/profile photos. Review the destination page and image manually; text filters cannot inspect images or linked pages.</p>
@@ -1009,12 +954,13 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <div id="discoveryProofQueue"><p class="note">Loading…</p></div>
     </div>
     <div class="panel hidden" id="campaignCommunityAdmin">
-      <div class="section-head"><div><span class="eyebrow">Admin moderation</span><h2>Sponsored opportunities</h2></div></div>
-      <h3>Sponsor challenges awaiting approval</h3><div id="sponsorChallengeQueue"><p class="note">Loading…</p></div>
+      <div class="section-head"><div><span class="eyebrow">Admin moderation</span><h2>Legacy records to close</h2></div></div>
+      <p class="note">Community Jobs and Sponsor Challenges are retired. Close old listings to return their unused reserved advertiser budgets. Existing approved user rewards remain unchanged.</p>
+      <h3>Legacy sponsor challenges</h3><div id="sponsorChallengeQueue"><p class="note">Loading…</p></div>
       <div class="divider"></div>
-      <h3>Community jobs awaiting approval</h3><div id="communityJobApprovalQueue"><p class="note">Loading…</p></div>
+      <h3>Legacy community jobs</h3><div id="communityJobApprovalQueue"><p class="note">Loading…</p></div>
       <div class="divider"></div>
-      <h3>Job submissions awaiting review</h3><div id="communityJobReviewQueue"><p class="note">Loading…</p></div>
+      <h3>Existing job submissions awaiting review</h3><div id="communityJobReviewQueue"><p class="note">Loading…</p></div>
     </div>
   </section>
 
@@ -2253,75 +2199,31 @@ async function reviewCommunityContribution(id,action){
   catch(e){toast(e.message,true);}
 }
 
-async function loadSponsorChallenges(){
-  const box=el("sponsorChallengeList");if(!box)return;
-  try{const d=await api("/api/community/sponsor-challenges");
-    box.innerHTML=!d.challenges.length?'<div class="empty">No sponsor challenges are open right now.</div>':d.challenges.map(c=>{
-      const options=c.options.map((o,i)=>'<label class="choice"><input type="radio" name="sponsorAnswer'+c.id+'" value="'+i+'"> '+esc(o)+'</label>').join("");
-      return '<div class="panel"><div class="row"><div style="flex:1"><h3>'+esc(c.title)+'</h3><p class="note">'+c.completed+'/'+c.max_participants+' participants</p></div><span class="badge">'+c.reward_points+' pts</span></div><p>'+esc(c.description)+'</p><strong>'+esc(c.question)+'</strong><div class="choice-list">'+options+'</div>'+
-      (c.attempted?'<p class="note">'+(c.is_correct?'Correct answer · reward credited':'Attempt completed · no reward')+'</p>':'<button class="btn" type="button" onclick="answerSponsorChallenge('+c.id+')">Submit answer</button>')+'</div>';
-    }).join("");
-  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
-}
-async function createSponsorChallenge(){
-  const options=(el("sponsorChallengeOptions")?.value||"").split("\n").map(x=>x.trim()).filter(Boolean);
-  const data={title:(el("sponsorChallengeTitle")?.value||"").trim(),description:(el("sponsorChallengeDescription")?.value||"").trim(),question:(el("sponsorChallengeQuestion")?.value||"").trim(),options,answer:Number(el("sponsorChallengeAnswer")?.value)-1,reward_points:Number(el("sponsorChallengeReward")?.value),max_participants:Number(el("sponsorChallengeSlots")?.value)};
-  if(!data.title||!data.description||!data.question)return toast("Complete the challenge details first.",true);
-  try{const d=await api("/api/community/sponsor-challenges",{method:"POST",body:JSON.stringify(data)});toast(d.message||"Submitted for review.");["sponsorChallengeTitle","sponsorChallengeDescription","sponsorChallengeQuestion","sponsorChallengeOptions"].forEach(id=>{if(el(id))el(id).value="";});await Promise.all([loadSponsorChallenges(),refreshWallet(),loadSponsorAdminQueue()]);}
-  catch(e){toast(e.message,true);}
-}
-async function answerSponsorChallenge(id){
-  const selected=document.querySelector('input[name="sponsorAnswer'+id+'"]:checked');if(!selected)return toast("Choose an answer first.",true);
-  try{const d=await api("/api/community/sponsor-challenges/"+id+"/answer",{method:"POST",body:JSON.stringify({answer:Number(selected.value)})});toast(d.message||"Answer submitted.");await Promise.all([loadSponsorChallenges(),loadMe(),loadHomeHistory()]);}
-  catch(e){toast(e.message,true);}
-}
 async function loadSponsorAdminQueue(){
   const box=el("sponsorChallengeQueue");if(!box||!isAdmin)return;
   try{const d=await api("/api/admin/community/sponsor-queue");
-    box.innerHTML=!d.items.length?'<p class="note">No sponsor challenges waiting.</p>':d.items.map(c=>'<div class="panel"><strong>'+esc(c.title)+'</strong><p class="note">Sponsor '+esc(c.sponsor_id)+' · '+c.reward_points+' pts × '+c.max_participants+' · '+esc(c.budget)+' USDT</p><p>'+esc(c.description)+'</p><p>'+esc(c.question)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewSponsorChallenge('+c.id+',\'approve\')">Approve</button><button class="btn danger smallbtn" onclick="reviewSponsorChallenge('+c.id+',\'reject\')">Reject + refund</button></div></div>').join("");
+    box.innerHTML=!d.items.length?'<p class="note">No legacy sponsor challenges remain.</p>':d.items.map(c=>'<div class="panel"><strong>'+esc(c.title)+'</strong><p class="note">Sponsor '+esc(c.sponsor_id)+' · '+c.reward_points+' pts × '+c.max_participants+' · '+esc(c.budget)+' USDT · '+esc(c.status)+'</p><p>'+esc(c.description)+'</p><div class="actions"><button class="btn danger smallbtn" onclick="reviewSponsorChallenge('+c.id+',\'cancel\')">Close & refund remaining budget</button></div></div>').join("");
   }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
 }
 async function reviewSponsorChallenge(id,action){
-  if(!confirm(action==="approve"?"Publish this sponsor challenge?":"Reject and refund the sponsor budget?"))return;
-  try{const d=await api("/api/admin/community/sponsor-review",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Review saved.");await Promise.all([loadSponsorAdminQueue(),loadSponsorChallenges(),refreshWallet()]);}
+  if(!confirm("Close this retired sponsor challenge and return its unused reserved budget?"))return;
+  try{const d=await api("/api/admin/community/sponsor-review",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Legacy challenge closed.");await Promise.all([loadSponsorAdminQueue(),refreshWallet(),loadAdminSummary()]);}
   catch(e){toast(e.message,true);}
 }
 
-async function loadJobsBoard(){
-  const box=el("communityJobsList");if(!box)return;
-  try{const d=await api("/api/community/jobs");
-    box.innerHTML=!d.jobs.length?'<div class="empty">No funded jobs are open right now.</div>':d.jobs.map(j=>{
-      const st=j.status||"",done=!!st;
-      return '<div class="panel"><div class="row"><div style="flex:1"><h3>'+esc(j.title)+'</h3><p class="note">'+esc(j.category)+' · '+j.completed+'/'+j.slots+' workers</p></div><span class="badge">'+Number(j.reward_points).toLocaleString()+' pts</span></div><p>'+esc(j.description)+'</p><p class="note">'+esc(j.reward_usdt)+' USDT per approved submission</p>'+
-      (j.is_mine?'<span class="badge">Your job</span>':done?'<span class="badge">'+esc(chipLabel(st))+'</span>':'<label for="jobProof'+j.id+'">Your work / proof</label><textarea id="jobProof'+j.id+'" rows="3" maxlength="4000" placeholder="Describe your completed work or add a link"></textarea><button class="btn" type="button" onclick="submitCommunityJob('+j.id+')">Submit work</button>')+'</div>';
-    }).join("");
-    const mine=el("myCommunityJobs");if(mine)mine.innerHTML=!d.my_jobs.length?'<p class="note">You have not posted any jobs yet.</p>':d.my_jobs.map(j=>'<div class="cell"><span>'+esc(j.title)+'<small class="note">'+j.completed+'/'+j.slots+' approved · '+esc(j.status)+'</small></span><strong>'+esc(j.reward_usdt)+' USDT</strong></div>').join("");
-  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
-}
-async function createCommunityJob(){
-  const data={title:(el("communityJobTitle")?.value||"").trim(),category:(el("communityJobCategory")?.value||"General").trim(),reward_usdt:(el("communityJobReward")?.value||"").trim(),slots:Number(el("communityJobSlots")?.value),description:(el("communityJobDescription")?.value||"").trim()};
-  if(!data.title||!data.description)return toast("Enter the job title and instructions.",true);
-  try{const d=await api("/api/community/jobs",{method:"POST",body:JSON.stringify(data)});toast(d.message||"Job published.");["communityJobTitle","communityJobCategory","communityJobDescription"].forEach(id=>{if(el(id))el(id).value="";});await Promise.all([loadJobsBoard(),refreshWallet()]);}
-  catch(e){toast(e.message,true);}
-}
-async function submitCommunityJob(id){
-  const proof=(el("jobProof"+id)?.value||"").trim();if(!proof)return toast("Add your work or proof first.",true);
-  try{const d=await api("/api/community/jobs/"+id+"/submit",{method:"POST",body:JSON.stringify({proof})});toast(d.message||"Submitted.");await loadJobsBoard();}
-  catch(e){toast(e.message,true);}
-}
 async function loadCommunityJobApprovalQueue(){
   const box=el("communityJobApprovalQueue");if(!box||!isAdmin)return;
   try{
     const d=await api("/api/admin/community/jobs-pending");
-    box.innerHTML=!(d.items||[]).length?'<p class="note">No community jobs awaiting approval.</p>':d.items.map(j=>'<div class="panel"><strong>'+esc(j.title)+'</strong><p class="note">Advertiser '+esc(j.employer_id)+' · '+esc(j.category)+' · '+Number(j.slots)+' workers · '+esc(j.reward_usdt)+' USDT each · budget '+esc(j.budget)+' USDT</p><p>'+esc(j.description)+'</p><div class="actions"><button class="btn success smallbtn" onclick="moderateCommunityJob('+j.id+',\'approve\')">Approve & publish</button><button class="btn danger smallbtn" onclick="moderateCommunityJob('+j.id+',\'reject\')">Reject & refund</button></div></div>').join("");
+    box.innerHTML=!(d.items||[]).length?'<p class="note">No legacy community jobs remain.</p>':d.items.map(j=>'<div class="panel"><strong>'+esc(j.title)+'</strong><p class="note">Advertiser '+esc(j.employer_id)+' · '+esc(j.category)+' · '+Number(j.slots)+' workers · '+esc(j.reward_usdt)+' USDT each · remaining reserve '+esc(j.budget)+' USDT · '+esc(j.status)+'</p><p>'+esc(j.description)+'</p><div class="actions"><button class="btn danger smallbtn" onclick="moderateCommunityJob('+j.id+',\''+(j.status==="active"?"cancel":"reject")+'\')">Close & refund remaining budget</button></div></div>').join("");
   }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
 }
 async function moderateCommunityJob(id,action){
-  if(!confirm(action==="approve"?"Approve and publish this funded job?":"Reject this job and return its reserved budget?"))return;
+  if(!confirm("Close this retired Community Job and return its remaining reserved budget?"))return;
   try{
     const d=await api("/api/admin/community/jobs-moderate",{method:"POST",body:JSON.stringify({id,action})});
     toast(d.message||"Job review saved.");
-    await Promise.all([loadCommunityJobApprovalQueue(),loadCommunityJobQueue(),loadJobsBoard(),refreshWallet(),loadAdminSummary()]);
+    await Promise.all([loadCommunityJobApprovalQueue(),loadCommunityJobQueue(),refreshWallet(),loadAdminSummary()]);
   }catch(e){toast(e.message,true);}
 }
 async function loadCommunityJobQueue(){
@@ -2331,57 +2233,15 @@ async function loadCommunityJobQueue(){
   }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
 }
 async function reviewCommunityJob(id,action){
-  if(!confirm((action==="approve"?"Approve and pay points":"Reject")+" this job submission?"))return;
-  try{const d=await api("/api/admin/community/jobs-review",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Review saved.");await loadCommunityJobQueue();await loadJobsBoard();await loadAdminSummary();}
+  if(!confirm((action==="approve"?"Approve and pay points":"Reject")+" this existing job submission?"))return;
+  try{const d=await api("/api/admin/community/jobs-review",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Review saved.");await loadCommunityJobQueue();await loadAdminSummary();}
   catch(e){toast(e.message,true);}
 }
 
 async function loadCommunityEarning(){
   if (!tg || !tg.initData) return;
-  await Promise.all([loadDailyKnowledge(),loadSkillChallenges(),loadMyCommunityContributions()]);
+  await loadMyCommunityContributions();
   if (isAdmin) { const p=el("communityAdminPanel"); if(p)p.classList.remove("hidden"); await Promise.all([loadCommunityAdminQueue(),loadCommunityContributionQueue()]); }
-}
-async function loadDailyKnowledge(){
-  const box=el("dailyKnowledgeBody"); if(!box)return;
-  try{
-    const d=await api("/api/community/daily");
-    if(!d.quiz){box.innerHTML='<p class="note">No quiz published for today yet. Check back soon.</p>';return;}
-    const q=d.quiz; setText("dailyKnowledgeReward",Number(q.reward_per_correct)+" pts / correct");
-    if(d.attempt){box.innerHTML='<strong>Completed</strong><p class="note">Score: '+Number(d.attempt.score)+'/'+Number(d.attempt.total)+' · Earned '+Number(d.attempt.points_awarded)+' points.</p>';return;}
-    box.innerHTML='<h3>'+esc(q.title)+'</h3><p class="note">'+esc(q.date)+' · '+q.questions.length+' questions</p>'+
-      q.questions.map((x,i)=>'<div class="panel"><strong>'+(i+1)+'. '+esc(x.question)+'</strong><div class="choice-list">'+
-      x.options.map((o,j)=>'<label class="choice"><input type="radio" name="dailyAnswer'+i+'" value="'+j+'"> '+esc(o)+'</label>').join("")+'</div></div>').join("")+
-      '<button class="btn" type="button" onclick="submitDailyKnowledge('+q.questions.length+')">Submit answers</button>';
-  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
-}
-async function submitDailyKnowledge(total){
-  const answers=[]; for(let i=0;i<total;i++){const n=document.querySelector('input[name="dailyAnswer'+i+'"]:checked');if(!n)return toast("Answer every question first.",true);answers.push(Number(n.value));}
-  try{const d=await api("/api/community/daily/submit",{method:"POST",body:JSON.stringify({answers})});toast(d.message||"Quiz complete.");await Promise.all([loadDailyKnowledge(),loadMe(),loadHomeHistory()]);}
-  catch(e){toast(e.message,true);}
-}
-async function loadSkillChallenges(){
-  const box=el("skillChallengeList");if(!box)return;
-  try{const d=await api("/api/community/skills");if(!d.challenges.length){box.innerHTML='<div class="empty">No skill challenges are open right now.</div>';return;}
-    box.innerHTML=d.challenges.map(c=>{const st=c.status||"",done=!!st;const badge=st?'<span class="badge '+(st==="approved"?"green":st==="rejected"?"red":"yellow")+'">'+esc(chipLabel(st))+'</span>':"";
-      return '<div class="panel"><div class="row"><span class="tile">✧</span><div style="flex:1"><h3>'+esc(c.title)+'</h3><p class="note">'+esc(c.category)+'</p></div><span class="badge">'+Number(c.reward_points).toLocaleString()+' pts</span></div><p>'+esc(c.description)+'</p>'+badge+
-      (done?"":'<label for="skillProof'+c.id+'">Your work / proof</label><textarea id="skillProof'+c.id+'" rows="3" maxlength="4000" placeholder="Write your answer or add a link"></textarea><button class="btn" type="button" onclick="submitSkillChallenge('+c.id+')">Submit for review</button>')+'</div>';}).join("");
-  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
-}
-async function submitSkillChallenge(id){
-  const proof=(el("skillProof"+id)?.value||"").trim();if(!proof)return toast("Add your work or proof first.",true);
-  try{const d=await api("/api/community/skills/submit",{method:"POST",body:JSON.stringify({challenge_id:id,proof})});toast(d.message||"Submitted.");await loadSkillChallenges();}
-  catch(e){toast(e.message,true);}
-}
-async function createCommunityQuiz(){
-  const title=(el("communityQuizTitle")?.value||"").trim(),reward=Number(el("communityQuizReward")?.value);let questions;
-  try{questions=JSON.parse(el("communityQuizQuestions")?.value||"");}catch(e){return toast("Questions JSON is not valid.",true);}
-  try{await api("/api/admin/community/daily",{method:"POST",body:JSON.stringify({title,reward_per_correct:reward,questions})});toast("Today's quiz published.");await loadDailyKnowledge();await loadCommunityAdminQueue();}
-  catch(e){toast(e.message,true);}
-}
-async function createCommunitySkill(){
-  const data={title:(el("communitySkillTitle")?.value||"").trim(),category:(el("communitySkillCategory")?.value||"General").trim(),reward_points:Number(el("communitySkillReward")?.value),description:(el("communitySkillDescription")?.value||"").trim()};
-  try{await api("/api/admin/community/skills",{method:"POST",body:JSON.stringify(data)});toast("Skill challenge published.");["communitySkillTitle","communitySkillCategory","communitySkillDescription"].forEach(id=>{if(el(id))el(id).value="";});await loadSkillChallenges();}
-  catch(e){toast(e.message,true);}
 }
 async function loadCommunityAdminQueue(){
   const box=el("communityReviewQueue");if(!box||!isAdmin)return;
@@ -2392,7 +2252,7 @@ async function loadCommunityAdminQueue(){
 }
 async function reviewCommunitySkill(id,action){
   if(!confirm((action==="approve"?"Approve and award points":"Reject")+" this submission?"))return;
-  try{const d=await api("/api/admin/community/review",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Review saved.");await loadCommunityAdminQueue();await loadSkillChallenges();await loadAdminSummary();}
+  try{const d=await api("/api/admin/community/review",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Review saved.");await loadCommunityAdminQueue();await loadAdminSummary();}
   catch(e){toast(e.message,true);}
 }
 
@@ -2518,7 +2378,6 @@ async function createCampaign(){
   } catch (e) { toast(e.message, true); }
 }
 async function loadCampaignCommunity(){
-  await Promise.all([loadJobsBoard(),loadSponsorChallenges()]);
   if(isAdmin){
     const panel=el("campaignCommunityAdmin");if(panel)panel.classList.remove("hidden");
     await Promise.all([loadCommunityJobQueue(),loadSponsorAdminQueue(),loadCommunityJobApprovalQueue(),loadDiscoveryAdmin()]);
