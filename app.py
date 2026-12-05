@@ -1281,7 +1281,9 @@ async def main():
                   ('gold','Gold','VIP GOLD','gold',30),
                   ('diamond','Diamond','VIP DIAMOND','diamond',40),
                   ('elite','Elite','VIP ELITE','violet',50)
-            ON CONFLICT(code) DO NOTHING""")        await c.execute("""CREATE TABLE IF NOT EXISTS vip_purchase_orders(
+            ON CONFLICT(code) DO NOTHING""")
+
+        await c.execute("""CREATE TABLE IF NOT EXISTS vip_purchase_orders(
             order_id BIGSERIAL PRIMARY KEY,
             user_id BIGINT NOT NULL REFERENCES users(user_id),
             plan_code TEXT NOT NULL REFERENCES vip_plans(code),
