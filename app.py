@@ -671,7 +671,9 @@ async def api_vip_visual_settings_save(request):
         if effect not in allowed_effects or theme not in allowed_themes or frame not in allowed_frames or accent not in allowed_accents:
             raise web.HTTPBadRequest(text="Choose a supported visual setting.")
         if not vip_active:
-            if effect!="none" or frame!="none" or accent!="silver":
+            if (data.get("live_effect") not in (None,"none")
+                or data.get("avatar_frame") not in (None,"none")
+                or data.get("name_accent") not in (None,"silver")):
                 raise web.HTTPForbidden(text="Live effects and advanced profile customization require active VIP.")
             if theme in {"aurora","crimson","celestial","glacier"}:
                 owned=await c.fetchval("SELECT 1 FROM profile_theme_ownership WHERE user_id=$1 AND theme_code=$2",uid,theme)
