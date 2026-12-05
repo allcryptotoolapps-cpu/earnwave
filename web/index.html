@@ -565,7 +565,6 @@ details.fold summary{min-height:49px;font-size:14px}
 }
 
 
-
 #home .leaderboard{margin-top:18px;background:#0d0d10;border-color:rgba(255,255,255,.1)}
 .leaderboard-tabs{display:flex;gap:7px;padding:4px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:#08080a;margin:12px 0}
 .leaderboard-tabs button{flex:1;border:0;border-radius:9px;padding:10px 8px;background:transparent;color:#92929d;font:inherit;font-size:12px;font-weight:700}
@@ -584,6 +583,34 @@ details.fold summary{min-height:49px;font-size:14px}
 .leaderboard-points{font-size:12px;font-weight:750;color:#d9d9e3;white-space:nowrap}
 .leaderboard-row.me{background:rgba(108,126,255,.08);border-radius:10px}
 
+#profile .vip-membership-card{min-height:185px;padding:22px;border:1px solid rgba(220,190,125,.3);border-radius:20px;background:radial-gradient(ellipse at 90% 0%,rgba(190,151,83,.22),transparent 48%),linear-gradient(135deg,#17130d,#09090b 65%);box-shadow:0 18px 48px rgba(0,0,0,.28)}
+#profile .vip-card-top,#profile .vip-card-foot{display:flex;justify-content:space-between;color:#c7b58e;font-size:9px;letter-spacing:.15em;font-weight:800}
+#profile .vip-card-name{margin-top:38px;color:#f3e5c5;font-family:Georgia,serif;font-size:30px}
+#profile .vip-membership-card p{margin:7px 0 26px;color:#aaa39a;font-size:12px}
+#profile .vip-card-foot{padding-top:13px;border-top:1px solid rgba(220,190,125,.18)}
+#profile .vip-plan-card{margin-top:10px;padding:16px;border:1px solid rgba(255,255,255,.09);border-radius:16px;background:#101014}
+#profile .vip-plan-card h3{margin:0;font-size:17px}
+#profile .vip-plan-meta{display:flex;justify-content:space-between;margin:9px 0;color:#b7b7c2;font-size:12px}
+#profile .vip-plan-card ul{padding-left:18px;color:#aaaab5;font-size:12px;line-height:1.8}
+#profile .vip-plan-card .vip-buy-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#profile #vipPurchasePanel{margin-top:14px}
+#profile #vipPurchasePanel.hidden{display:none}
+#profile #vipPaymentAddress{font-size:11px;line-height:1.5}
+#profile .vip-plan-card .vip-buy-actions button{flex:1;min-width:110px}
+
+.vip-tier-chip[hidden]{display:none}
+.vip-tier-chip{display:inline-flex;align-items:center;margin-top:5px;padding:4px 9px;border:1px solid rgba(214,189,131,.5);border-radius:999px;background:rgba(214,189,131,.1);color:#e7d5a7;font-size:10px;font-weight:800;letter-spacing:.12em}
+.vip-entitlements{display:grid;gap:8px;margin-top:12px}
+.vip-feature-flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.vip-feature-flags span{padding:5px 8px;border:1px solid rgba(255,255,255,.1);border-radius:999px;color:var(--muted);font-size:10px}
+#vipPrioritySupport textarea{width:100%;min-height:100px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:14px;background:#0d0d10}
+
+.vip-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.vip-stat{padding:12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:5px;min-width:0}
+.vip-stat span{font-size:11px;color:var(--muted)}
+.vip-stat strong{font-size:18px;font-weight:750;overflow-wrap:anywhere}
+.vip-tier-counts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:7px;padding-top:4px}
+.vip-tier-counts span{padding:6px 9px;border:1px solid var(--line);border-radius:999px;font-size:11px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -763,13 +790,14 @@ details.fold summary{min-height:49px;font-size:14px}
           <div class="kicker">Your member identity</div>
           <h2 id="vipHeroName">Your profile</h2>
           <p id="vipHeroUsername">Telegram member</p>
+          <span id="vipHeroBadge" class="vip-tier-chip" hidden>VIP MEMBER</span>
         </div>
       </div>
       <div class="edition edition-foot"><span class="member-tag">Member</span><span>E</span></div>
     </div>
     <div class="segment" role="tablist">
       <button class="active" id="profileTabCosmetics" type="button" role="tab" aria-selected="true" onclick="showProfileTab('cosmetics')">Collection</button>
-      <button id="profileTabStyle" type="button" role="tab" aria-selected="false" onclick="showProfileTab('style')">My style</button>
+      <button id="profileTabStyle" type="button" role="tab" aria-selected="false" onclick="showProfileTab('style')">My style</button><button id="profileTabMembership" type="button" role="tab" aria-selected="false" onclick="showProfileTab('membership')">Membership</button>
     </div>
     <div id="profilePaneCosmetics" class="profile-pane active">
       <div class="section-head" style="margin-top:4px"><div><span class="eyebrow">The collection</span><h2>Personalise your presence</h2></div></div>
@@ -820,6 +848,29 @@ details.fold summary{min-height:49px;font-size:14px}
         <div class="store-perks"><span>Exclusive visual identity</span><span>Personal profile styling</span></div>
         <button class="btn secondary" type="button" disabled>Store not open</button>
       </div>
+    </div>
+    <div id="profilePaneMembership" class="profile-pane">
+      <div class="section-head"><div><span class="eyebrow">EarnWave private club</span><h2>Your membership</h2></div><span class="badge" id="vipStatusBadge">STANDARD MEMBER</span></div>
+      <div class="vip-membership-card"><div class="vip-card-top">EARNWAVE · PRIVATE COLLECTION <span id="vipCardBadge">MEMBER</span></div><div class="vip-card-name" id="vipCardName">Standard Member</div><p id="vipCardExpiry">Explore membership tiers and benefits.</p><div class="vip-card-foot"><span>MEMBERSHIP</span><strong id="vipCardCode">STANDARD</strong></div></div>
+      <div id="vipCurrentBenefits" class="group"></div>
+      <div id="vipEntitlementPanel" class="vip-entitlements hidden"></div>
+      <div id="vipPrioritySupport" class="vip-plan-card hidden">
+        <h3>Priority Support</h3><p class="note">Your VIP membership includes a priority support channel.</p>
+        <label for="vipSupportSubject">Subject</label><input id="vipSupportSubject" maxlength="100" placeholder="How can we help?">
+        <label for="vipSupportMessage">Message</label><textarea id="vipSupportMessage" rows="4" maxlength="1500" placeholder="Describe your issue (at least 10 characters)"></textarea>
+        <button class="btn" type="button" onclick="submitVipSupport()">Send priority request</button>
+        <div class="section-head"><div><span class="eyebrow">Your requests</span><h2>Support history</h2></div></div><div id="vipSupportHistory"></div>
+      </div>
+      <div class="section-head"><div><span class="eyebrow">Choose your level</span><h2>Membership tiers</h2></div></div><div id="vipPlanList"></div>
+      <div id="vipPurchasePanel" class="vip-plan-card hidden">
+        <h3 id="vipPurchaseTitle">Complete membership purchase</h3>
+        <p class="note" id="vipPurchaseHint">VIP Membership purchases are completed securely with Telegram Stars.</p>
+        <button id="vipPurchaseStarsButton" class="btn" type="button" onclick="submitVipStars()">Continue with Telegram Stars ⭐</button>
+        <button class="btn quiet" type="button" onclick="closeVipPurchase()">Cancel</button>
+      </div>
+      <p class="note">VIP Membership is a digital service inside Telegram and is payable exclusively with Telegram Stars. Your ordinary Wallet and Points remain separate.</p>
+      <div class="section-head"><div><span class="eyebrow">Your account</span><h2>Membership history</h2></div></div><div id="vipHistoryList"></div>
+      <div class="section-head"><div><span class="eyebrow">Payments</span><h2>Purchase history</h2></div></div><div id="vipPaymentHistory"></div>
     </div>
     <div id="profilePaneStyle" class="profile-pane">
       <div class="section-head" style="margin-top:0"><div><span class="eyebrow">My style</span><h2>Choose a theme</h2></div></div>
@@ -928,7 +979,34 @@ details.fold summary{min-height:49px;font-size:14px}
       <option value="users">Users</option>
     </select>
     <div id="adminList" style="margin-top:12px"></div>
+    <div class="panel"><h3>VIP Overview</h3><div id="adminVipOverview" class="vip-overview-grid"><div class="empty">Loading membership statistics…</div></div></div>
     <div class="panel">
+      <h3>VIP membership plans</h3><p class="note">Create or update tiers. Zero price means purchase is not configured.</p>
+      <label for="vipPlanCode">Plan code</label><input id="vipPlanCode" maxlength="24" placeholder="platinum">
+      <label for="vipPlanName">Display name</label><input id="vipPlanName" maxlength="50" placeholder="Platinum">
+      <label for="vipPlanBadge">Badge label</label><input id="vipPlanBadge" maxlength="40" placeholder="VIP PLATINUM">
+      <label for="vipPlanAccent">Accent</label><select id="vipPlanAccent"><option value="bronze">Bronze</option><option value="silver">Silver</option><option value="gold">Gold</option><option value="diamond">Diamond</option><option value="violet">Violet</option><option value="jade">Jade</option></select>
+      <label for="vipPlanDays">Duration (days)</label><input id="vipPlanDays" type="number" min="1" max="3650" value="30">
+      <label for="vipPlanStars">Telegram Stars price (0 = disabled)</label><input id="vipPlanStars" type="number" min="0" max="100000" step="1" value="0">
+      <label><input id="vipAllowStars" type="checkbox" checked> Allow Telegram Stars payments</label>
+      <label><input id="vipBadgeEnabled" type="checkbox" checked> Enable VIP profile badge</label>
+      <label><input id="vipPrioritySupportEnabled" type="checkbox"> Enable Priority Support</label>
+      <label><input id="vipEarlyAccessEnabled" type="checkbox"> Enable Early Access entitlement</label>
+      <label for="vipPlanBenefits">Benefits (one per line)</label><textarea id="vipPlanBenefits" rows="4" placeholder="Exclusive profile badge&#10;Priority support"></textarea>
+      <label for="vipPlanOrder">Display order</label><input id="vipPlanOrder" type="number" min="0" value="10">
+      <label><input id="vipPlanActive" type="checkbox" checked> Active plan</label>
+      <button class="btn" type="button" onclick="saveVipPlan()">Save membership plan</button><button class="btn quiet" type="button" onclick="newVipPlan()">New plan</button><div id="adminVipPlanList"></div>
+    </div>
+    <div class="panel"><h3>VIP Stars purchases</h3><p class="note">Review confirmed Telegram Stars payments. Refunds are processed through Telegram.</p><div id="adminVipStarsOrderList"></div></div>
+    <div class="panel"><h3>VIP Priority Support</h3><p class="note">Review and update requests submitted by eligible active members.</p><div id="adminVipSupportList"></div></div>
+    <div class="panel"><h3>Grant or revoke membership</h3>
+      <label for="vipGrantUser">Telegram user ID</label><input id="vipGrantUser" type="number" min="1">
+      <label for="vipGrantPlan">Plan</label><select id="vipGrantPlan"></select>
+      <button class="btn" type="button" onclick="grantVipMembership()">Grant membership</button>
+      <label for="vipRevokeId">Membership record ID</label><input id="vipRevokeId" type="number" min="1">
+      <button class="btn danger" type="button" onclick="revokeVipMembership()">Revoke membership</button>
+    </div>
+<div class="panel">
       <h3>Add a task</h3>
       <label for="newTaskTitle">Title</label>
       <input id="newTaskTitle" maxlength="250" placeholder="Task title">
@@ -1179,9 +1257,9 @@ function updateDepositAddress(){
   if (copy) copy.disabled = !address;
 }
 function showProfileTab(tab){
-  const cosmetics = tab === "cosmetics";
-  [["profilePaneCosmetics","profileTabCosmetics"],["profilePaneStyle","profileTabStyle"]].forEach((pair, index) => {
-    const on = cosmetics ? index === 0 : index === 1;
+  const activeTab = tab === "membership" ? 2 : tab === "style" ? 1 : 0;
+  [["profilePaneCosmetics","profileTabCosmetics"],["profilePaneStyle","profileTabStyle"],["profilePaneMembership","profileTabMembership"]].forEach((pair, index) => {
+    const on = index === activeTab;
     const pane = el(pair[0]), button = el(pair[1]);
     if (pane) pane.classList.toggle("active", on);
     if (button) { button.classList.toggle("active", on); button.setAttribute("aria-selected", on ? "true" : "false"); }
@@ -1209,8 +1287,8 @@ function navigate(page){
   if (page === "wallet") refreshWallet();
   if (page === "tasks") { loadTasks(); loadAdStatus(); loadDailyCheckin(); }
   if (page === "campaigns") loadCampaigns();
-  if (page === "profile") { loadAchievements(); loadNotifications(); }
-  if (page === "admin") { loadAdminSummary(); loadAdminList(); }
+  if (page === "profile") { loadAchievements(); loadNotifications(); loadVipMembership(); }
+  if (page === "admin") { loadAdminSummary(); loadAdminList(); loadAdminVipOverview(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadAdminVipSupport(); }
   if (page === "home") { loadHomeHistory(); loadLeaderboard("weekly"); }
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
 }
@@ -1396,6 +1474,186 @@ async function markNotificationsRead(){
     toast(e.message || "Could not update notifications.", true);
     if (button) button.disabled = false;
   }
+}
+
+let vipMembershipData=null, vipSelectedPlan=null;
+function closeVipPurchase(){
+  const box=el("vipPurchasePanel");if(box)box.classList.add("hidden");
+  vipSelectedPlan=null;
+}
+function selectVipStars(code){
+  const plan=(vipMembershipData?.plans||[]).find(p=>p.code===code);
+  if(!plan||!plan.allow_stars||Number(plan.price_stars)<1)return toast("Telegram Stars purchase is not configured for this tier.",true);
+  vipSelectedPlan=plan;
+  setText("vipPurchaseTitle","Buy "+plan.name+" Membership");
+  setText("vipPurchaseHint","Pay "+Number(plan.price_stars).toLocaleString()+" Telegram Stars for "+Number(plan.duration_days)+" days. Membership activates only after Telegram confirms payment.");
+  el("vipPurchasePanel")?.classList.remove("hidden");
+  el("vipPurchasePanel")?.scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function submitVipStars(){
+  if(!vipSelectedPlan)return;
+  const p=vipSelectedPlan;
+  try{
+    const d=await api("/api/membership/purchase",{method:"POST",body:JSON.stringify({plan_code:p.code})});
+    if(!d.invoice_url)throw new Error("Telegram did not return a payment invoice.");
+    closeVipPurchase();
+    if(tg&&typeof tg.openInvoice==="function"){
+      tg.openInvoice(d.invoice_url,async status=>{
+        if(status==="paid"){
+          toast("⭐ Payment confirmed. Your VIP Membership is activating.");
+          await loadMe();await loadVipMembership();
+        }else if(status==="failed"){
+          toast("Telegram could not complete the payment. You have not been charged.",true);
+        }else if(status==="pending"){
+          toast("Payment is processing. Your membership will activate after confirmation.");
+          await loadVipMembership();
+        }else{
+          toast("Payment was cancelled. No Stars were charged.");
+        }
+      });
+    }else if(tg&&typeof tg.openLink==="function"){
+      tg.openLink(d.invoice_url);
+    }else{
+      window.location.href=d.invoice_url;
+    }
+  }catch(e){toast(e.message,true);}
+}
+async function loadAdminVipStarsOrders(){
+  if(!isAdmin)return;
+  try{
+    const d=await api("/api/admin/vip-stars-orders"),box=el("adminVipStarsOrderList");
+    if(!box)return;
+    box.innerHTML=(d.orders||[]).length?d.orders.map(o=>'<div class="cell" style="align-items:flex-start"><div style="flex:1;min-width:0"><strong>#'+Number(o.id)+' · '+esc(o.name)+'</strong><div class="sub">User '+Number(o.user_id)+' · '+Number(o.amount_stars).toLocaleString()+' ⭐ · '+esc(o.status)+'</div><div class="sub">Created '+esc(when(o.created_at))+'</div></div>'+(o.status==="paid"?'<button class="btn danger smallbtn" type="button" onclick="refundVipStars('+Number(o.id)+')">Refund</button>':'')+'</div>').join(""):'<div class="empty">No VIP Stars purchases yet.</div>';
+  }catch(e){showError("adminVipStarsOrderList","Could not load VIP Stars purchases",e.message);}
+}
+async function refundVipStars(id){
+  if(!confirm("Refund VIP Stars order #"+id+" through Telegram and revoke the membership granted by this order?"))return;
+  try{
+    const d=await api("/api/admin/vip-stars-refund",{method:"POST",body:JSON.stringify({id})});
+    toast(d.message||"VIP Stars payment refunded.");
+    await loadAdminVipStarsOrders();await loadAdminVipOverview();
+  }catch(e){toast(e.message,true);}
+}
+
+async function loadVipMembership(){
+  if(!tg||!tg.initData){showError("vipPlanList","Membership preview","Open EarnWave from Telegram to view membership plans.");return;}
+  try{
+    const d=await api("/api/membership"), c=d.current;
+    vipMembershipData=d;
+    setText("vipStatusBadge",c&&c.vip_badge_enabled?c.badge_label:"STANDARD MEMBER");
+    setText("vipCardBadge",c&&c.vip_badge_enabled?c.badge_label:"MEMBER");
+    setText("vipCardName",c?c.name:"Standard Member");
+    setText("vipCardCode",c?c.code.toUpperCase():"STANDARD");
+    setText("vipCardExpiry",c?(Number(c.days_remaining)<=3?"Expires soon · ":"Active until ")+when(c.expires_at)+" · "+Number(c.days_remaining)+" day"+(Number(c.days_remaining)===1?"":"s")+" remaining":"No active VIP plan. Explore the available tiers.");
+    const heroBadge=el("vipHeroBadge");
+    if(heroBadge){heroBadge.hidden=!(c&&c.vip_badge_enabled);heroBadge.textContent=c?c.badge_label:"VIP MEMBER";}
+    const priorityBox=el("vipPrioritySupport");
+    if(priorityBox)priorityBox.classList.toggle("hidden",!(c&&c.priority_support_enabled));
+    const entitlementBox=el("vipEntitlementPanel");
+    if(entitlementBox){
+      entitlementBox.classList.toggle("hidden",!c);
+      entitlementBox.innerHTML=c?'<div class="cell"><span>VIP Badge</span><strong>'+(c.vip_badge_enabled?'Enabled':'Not included')+'</strong></div><div class="cell"><span>Priority Support</span><strong>'+(c.priority_support_enabled?'Enabled':'Not included')+'</strong></div><div class="cell"><span>Early Access</span><strong>'+(c.early_access_enabled?'Enabled':'Not included')+'</strong></div>':'';
+    }
+    const benefits=el("vipCurrentBenefits");
+    if(benefits) benefits.innerHTML=c&&c.benefits.length?c.benefits.map(x=>'<div class="cell"><span>✦</span><strong>'+esc(x)+'</strong></div>').join(""):'<div class="cell"><span>Status</span><strong>'+(c?"Active":"Standard member")+'</strong></div>';
+    const plans=el("vipPlanList");
+    if(plans) plans.innerHTML=(d.plans||[]).length?d.plans.map(p=>{
+      const list=p.benefits.length?'<ul>'+p.benefits.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>':'<p class="note">Benefits will be announced by EarnWave.</p>';
+      const featureFlags='<div class="vip-feature-flags"><span>Badge '+(p.vip_badge_enabled?'✓':'—')+'</span><span>Priority support '+(p.priority_support_enabled?'✓':'—')+'</span><span>Early access '+(p.early_access_enabled?'✓':'—')+'</span></div>';
+      const price=Number(p.price_stars)>0?Number(p.price_stars).toLocaleString()+" ⭐":"Price not configured";
+      const actions=(p.allow_stars&&Number(p.price_stars)>0?'<button class="btn" type="button" onclick="selectVipStars(\''+esc(p.code)+'\')">Buy with Telegram Stars ⭐</button>':'');
+      return '<div class="vip-plan-card" data-accent="'+esc(p.accent)+'"><div class="row"><h3>'+esc(p.name)+'</h3><span class="badge">'+esc(p.badge_label)+'</span></div><div class="vip-plan-meta"><span>'+Number(p.duration_days)+' days</span><strong>'+(price||"Price coming soon")+'</strong></div>'+list+featureFlags+(actions?'<div class="vip-buy-actions">'+actions+'</div>':'<p class="note">Purchase is not currently enabled for this tier.</p>')+'</div>';
+    }).join(""):'<div class="empty">No membership plans are currently available.</div>';
+    const history=el("vipHistoryList");
+    if(history) history.innerHTML=(d.history||[]).length?d.history.map(x=>'<div class="vip-history-item"><div class="row"><strong>'+esc(x.name)+'</strong><span class="badge">'+esc(chipLabel(x.status))+'</span></div><p class="note">Started '+esc(when(x.started_at))+' · Expires '+esc(when(x.expires_at))+' · Record #'+Number(x.id)+'</p></div>').join(""):'<div class="empty">Your membership history will appear here.</div>';
+    const payments=el("vipPaymentHistory");
+    if(payments)payments.innerHTML=(d.payment_history||[]).length?d.payment_history.map(x=>'<div class="vip-history-item"><div class="row"><strong>Order #'+Number(x.id)+' · '+esc(x.plan_code)+'</strong><span class="badge">'+esc(chipLabel(x.status))+'</span></div><p class="note">'+(x.method==="stars"?Number(x.amount).toLocaleString()+" ⭐ Telegram Stars":x.method==="legacy_usdt"?money(x.amount,8)+" USDT (legacy)":Number(x.amount).toLocaleString()+" points (legacy)")+' · '+esc(when(x.created_at))+'</p></div>').join(""):'<div class="empty">No membership purchases yet.</div>';
+    const supportHistory=el("vipSupportHistory");
+    if(supportHistory)supportHistory.innerHTML=(d.support_tickets||[]).length?d.support_tickets.map(t=>'<div class="vip-history-item"><div class="row"><strong>#'+Number(t.id)+' · '+esc(t.subject)+'</strong><span class="badge">'+esc(chipLabel(t.status))+'</span></div><p class="note">'+esc(t.message)+'</p>'+(t.admin_note?'<p class="note">Admin: '+esc(t.admin_note)+'</p>':'')+'</div>').join(""):'<div class="empty">No priority support requests yet.</div>';
+  }catch(e){showError("vipPlanList","Could not load memberships",e.message);}
+}
+async function submitVipSupport(){
+  const subject=(el("vipSupportSubject").value||"").trim();
+  const message=(el("vipSupportMessage").value||"").trim();
+  if(subject.length<4||message.length<10)return toast("Add a subject and a message with at least 10 characters.",true);
+  try{
+    const d=await api("/api/vip-support",{method:"POST",body:JSON.stringify({subject,message})});
+    el("vipSupportSubject").value="";el("vipSupportMessage").value="";
+    toast(d.message||"Priority request sent.");await loadVipMembership();
+  }catch(e){toast(e.message,true);}
+}
+async function loadAdminVipOverview(){
+  if(!isAdmin)return;
+  try{
+    const d=await api("/api/admin/vip-overview"),box=el("adminVipOverview");
+    if(!box)return;
+    const r=d.revenue_30d||{};
+    box.innerHTML='<div class="vip-stat"><span>Active members</span><strong>'+Number(d.active_members||0).toLocaleString()+'</strong></div><div class="vip-stat"><span>Expiring in 7 days</span><strong>'+Number(d.expiring_7d||0).toLocaleString()+'</strong></div><div class="vip-stat"><span>Expired records</span><strong>'+Number(d.expired_records||0).toLocaleString()+'</strong></div><div class="vip-stat"><span>Pending Stars orders</span><strong>'+Number(r.pending_stars||0).toLocaleString()+'</strong></div><div class="vip-stat"><span>Stars revenue · 30 days</span><strong>'+Number(r.stars||0).toLocaleString()+' ⭐</strong></div><div class="vip-tier-counts">'+(d.tiers||[]).map(t=>'<span>'+esc(t.name)+': <strong>'+Number(t.active_count||0)+'</strong></span>').join("")+'</div>';
+  }catch(e){showError("adminVipOverview","Could not load VIP overview",e.message);}
+}
+async function loadAdminVipSupport(){
+  if(!isAdmin)return;
+  try{
+    const d=await api("/api/admin/vip-support"),box=el("adminVipSupportList");
+    if(!box)return;
+    box.innerHTML=(d.tickets||[]).length?d.tickets.map(t=>'<div class="cell" style="align-items:flex-start"><div style="flex:1;min-width:0"><strong>#'+Number(t.id)+' · '+esc(t.subject)+'</strong><div class="sub">User '+Number(t.user_id)+' · '+esc(t.plan_name)+' · '+esc(t.status)+'</div><p class="note">'+esc(t.message)+'</p>'+(t.admin_note?'<p class="note">Previous note: '+esc(t.admin_note)+'</p>':'')+'</div>'+(t.status==="open"||t.status==="in_progress"?'<div class="vip-buy-actions"><button class="btn smallbtn" type="button" onclick="updateVipSupport('+Number(t.id)+',\'in_progress\')">In progress</button><button class="btn secondary smallbtn" type="button" onclick="updateVipSupport('+Number(t.id)+',\'resolved\')">Resolve</button></div>':'<span class="badge">'+esc(t.status)+'</span>')+'</div>').join(""):'<div class="empty">No VIP support tickets yet.</div>';
+  }catch(e){showError("adminVipSupportList","Could not load VIP support",e.message);}
+}
+async function updateVipSupport(id,status){
+  const admin_note=prompt("Optional note for the member:")||"";
+  try{
+    const d=await api("/api/admin/vip-support-action",{method:"POST",body:JSON.stringify({id,status,admin_note})});
+    toast(d.message||"Support ticket updated.");await loadAdminVipSupport();
+  }catch(e){toast(e.message,true);}
+}
+
+async function loadAdminVipPlans(){
+  if(!isAdmin)return;
+  try{
+    const d=await api("/api/admin/vip-plans"), list=el("adminVipPlanList"), select=el("vipGrantPlan");
+    window.vipAdminPlansData=d.plans||[];
+    if(select)select.innerHTML=(d.plans||[]).filter(p=>p.is_active).map(p=>'<option value="'+esc(p.code)+'">'+esc(p.name)+'</option>').join("")||'<option value="">No active plans</option>';
+    if(list)list.innerHTML=(d.plans||[]).map(p=>'<div class="cell"><div style="flex:1"><strong>'+esc(p.name)+'</strong><div class="sub">'+esc(p.code)+' · '+Number(p.duration_days)+' days · '+(Number(p.price_stars)>0?Number(p.price_stars).toLocaleString()+' ⭐':'No Stars price')+' · '+(p.allow_stars?'Stars on':'Stars off')+' · Badge '+(p.vip_badge_enabled?'on':'off')+' · Priority '+(p.priority_support_enabled?'on':'off')+' · Early access '+(p.early_access_enabled?'on':'off')+'</div></div><div class="vip-buy-actions"><span class="badge">'+(p.is_active?'Active':'Hidden')+'</span><button class="btn quiet smallbtn" type="button" onclick="editVipPlan(\''+esc(p.code)+'\')">Edit</button></div></div>').join("");
+  }catch(e){showError("adminVipPlanList","Could not load VIP plans",e.message);}
+}
+function newVipPlan(){
+  ["vipPlanCode","vipPlanName","vipPlanBadge","vipPlanStars","vipPlanBenefits"].forEach(id=>{el(id).value="";});
+  el("vipPlanCode").readOnly=false;el("vipPlanBadge").value="VIP";el("vipPlanAccent").value="gold";
+  el("vipPlanDays").value=30;el("vipPlanOrder").value=10;el("vipPlanActive").checked=true;
+  el("vipAllowStars").checked=true;el("vipBadgeEnabled").checked=true;
+  el("vipPrioritySupportEnabled").checked=false;el("vipEarlyAccessEnabled").checked=false;
+}
+function editVipPlan(code){
+  const p=(window.vipAdminPlansData||[]).find(x=>x.code===code);
+  if(!p)return toast("VIP plan not found.",true);
+  el("vipPlanCode").value=p.code;el("vipPlanName").value=p.name;el("vipPlanBadge").value=p.badge_label;
+  el("vipPlanAccent").value=p.accent;el("vipPlanDays").value=p.duration_days;
+  el("vipPlanStars").value=p.price_stars;
+  el("vipPlanBenefits").value=(p.benefits||[]).join(String.fromCharCode(10));
+  el("vipPlanOrder").value=p.sort_order;el("vipPlanActive").checked=!!p.is_active;
+  el("vipAllowStars").checked=!!p.allow_stars;
+  el("vipBadgeEnabled").checked=!!p.vip_badge_enabled;
+  el("vipPrioritySupportEnabled").checked=!!p.priority_support_enabled;
+  el("vipEarlyAccessEnabled").checked=!!p.early_access_enabled;
+  el("vipPlanCode").readOnly=true;
+  toast("Editing "+p.name+". Save changes when ready.");
+  el("vipPlanCode").scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function saveVipPlan(){
+  const data={code:(el("vipPlanCode").value||"").trim().toLowerCase(),name:(el("vipPlanName").value||"").trim(),badge_label:el("vipPlanBadge").value||"VIP",accent:el("vipPlanAccent").value,duration_days:Number(el("vipPlanDays").value),price_stars:Number(el("vipPlanStars").value||0),benefits:(el("vipPlanBenefits").value||"").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean),sort_order:Number(el("vipPlanOrder").value||0),is_active:!!el("vipPlanActive").checked,allow_stars:!!el("vipAllowStars").checked,vip_badge_enabled:!!el("vipBadgeEnabled").checked,priority_support_enabled:!!el("vipPrioritySupportEnabled").checked,early_access_enabled:!!el("vipEarlyAccessEnabled").checked};
+  try{await api("/api/admin/vip-plans",{method:"POST",body:JSON.stringify(data)});toast("VIP plan saved.");await loadAdminVipPlans();await loadAdminVipStarsOrders();await loadVipMembership();}catch(e){toast(e.message,true);}
+}
+async function grantVipMembership(){
+  const user_id=Number(el("vipGrantUser").value),plan_code=el("vipGrantPlan").value;
+  if(!Number.isSafeInteger(user_id)||user_id<=0||!plan_code)return toast("Enter a valid user ID and plan.",true);
+  if(!confirm("Grant "+plan_code+" membership to user "+user_id+"?"))return;
+  try{const d=await api("/api/admin/vip-membership",{method:"POST",body:JSON.stringify({action:"grant",user_id,plan_code})});toast("Membership granted. Record #"+d.membership_id);await loadAdminVipPlans();}catch(e){toast(e.message,true);}
+}
+async function revokeVipMembership(){
+  const user_id=Number(el("vipGrantUser").value),membership_id=Number(el("vipRevokeId").value);
+  if(!Number.isSafeInteger(user_id)||user_id<=0||!Number.isSafeInteger(membership_id)||membership_id<=0)return toast("Enter user ID and membership record ID.",true);
+  if(!confirm("Revoke membership record #"+membership_id+"?"))return;
+  try{await api("/api/admin/vip-membership",{method:"POST",body:JSON.stringify({action:"revoke",user_id,membership_id})});toast("Membership revoked.");await loadVipMembership();}catch(e){toast(e.message,true);}
 }
 async function loadMe(){
   const d = await api("/api/me");
@@ -2117,7 +2375,7 @@ async function startApp(){
   if (!tg || !tg.initData) { paintPreview(); return; }
   try {
     await loadMe();
-    await Promise.all([loadTasks(), loadCampaigns(), refreshWallet(), loadHomeHistory(), loadAdStatus(), loadLeaderboard("weekly")]);
+    await Promise.all([loadTasks(), loadCampaigns(), refreshWallet(), loadHomeHistory(), loadAdStatus(), loadLeaderboard("weekly"), loadVipMembership()]);
   } catch (e) {
     setConnection("Offline", "bad");
     toast(e.message, true);
