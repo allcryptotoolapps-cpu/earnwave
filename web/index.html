@@ -565,6 +565,122 @@ details.fold summary{min-height:49px;font-size:14px}
 }
 
 
+#home .leaderboard{margin-top:18px;background:#0d0d10;border-color:rgba(255,255,255,.1)}
+.leaderboard-tabs{display:flex;gap:7px;padding:4px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:#08080a;margin:12px 0}
+.leaderboard-tabs button{flex:1;border:0;border-radius:9px;padding:10px 8px;background:transparent;color:#92929d;font:inherit;font-size:12px;font-weight:700}
+.leaderboard-tabs button.active{background:#20202a;color:#fff}
+.leaderboard-self{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;margin-bottom:10px;border:1px solid rgba(157,170,255,.2);border-radius:13px;background:rgba(108,126,255,.08)}
+.leaderboard-self span{font-size:12px;color:#a7a7b2}
+.leaderboard-self strong{font-size:13px;color:#dce0ff}
+.leaderboard-row{display:flex;align-items:center;gap:11px;padding:12px 10px;border-bottom:1px solid rgba(255,255,255,.06)}
+.leaderboard-row:last-child{border-bottom:0}
+.leaderboard-rank{width:27px;height:27px;display:grid;place-items:center;border-radius:9px;background:#1b1b22;color:#bcbcc8;font-size:12px;font-weight:800;flex:none}
+.leaderboard-rank.gold{background:rgba(220,181,91,.16);color:#e7c77f}
+.leaderboard-rank.silver{background:rgba(190,198,215,.13);color:#cbd0dc}
+.leaderboard-rank.bronze{background:rgba(190,125,83,.14);color:#dba17c}
+.leaderboard-person{flex:1;min-width:0;font-size:13px;color:#e7e7ed}
+.leaderboard-person small{display:block;color:#858590;font-size:10px;margin-top:3px}
+.leaderboard-points{font-size:12px;font-weight:750;color:#d9d9e3;white-space:nowrap}
+.leaderboard-row.me{background:rgba(108,126,255,.08);border-radius:10px}
+
+#profile .vip-membership-card{min-height:185px;padding:22px;border:1px solid rgba(220,190,125,.3);border-radius:20px;background:radial-gradient(ellipse at 90% 0%,rgba(190,151,83,.22),transparent 48%),linear-gradient(135deg,#17130d,#09090b 65%);box-shadow:0 18px 48px rgba(0,0,0,.28)}
+#profile .vip-card-top,#profile .vip-card-foot{display:flex;justify-content:space-between;color:#c7b58e;font-size:9px;letter-spacing:.15em;font-weight:800}
+#profile .vip-card-name{margin-top:38px;color:#f3e5c5;font-family:Georgia,serif;font-size:30px}
+#profile .vip-membership-card p{margin:7px 0 26px;color:#aaa39a;font-size:12px}
+#profile .vip-card-foot{padding-top:13px;border-top:1px solid rgba(220,190,125,.18)}
+#profile .vip-plan-card{margin-top:10px;padding:16px;border:1px solid rgba(255,255,255,.09);border-radius:16px;background:#101014}
+#profile .vip-plan-card h3{margin:0;font-size:17px}
+#profile .vip-plan-meta{display:flex;justify-content:space-between;margin:9px 0;color:#b7b7c2;font-size:12px}
+#profile .vip-plan-card ul{padding-left:18px;color:#aaaab5;font-size:12px;line-height:1.8}
+#profile .vip-plan-card .vip-buy-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#profile #vipPurchasePanel{margin-top:14px}
+#profile #vipPurchasePanel.hidden{display:none}
+#profile #vipPaymentAddress{font-size:11px;line-height:1.5}
+#profile .vip-plan-card .vip-buy-actions button{flex:1;min-width:110px}
+
+.vip-tier-chip[hidden]{display:none}
+.vip-tier-chip{display:inline-flex;align-items:center;margin-top:5px;padding:4px 9px;border:1px solid rgba(214,189,131,.5);border-radius:999px;background:rgba(214,189,131,.1);color:#e7d5a7;font-size:10px;font-weight:800;letter-spacing:.12em}
+.vip-entitlements{display:grid;gap:8px;margin-top:12px}
+.vip-feature-flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.vip-feature-flags span{padding:5px 8px;border:1px solid rgba(255,255,255,.1);border-radius:999px;color:var(--muted);font-size:10px}
+#vipPrioritySupport textarea{width:100%;min-height:100px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:14px;background:#0d0d10}
+
+.vip-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.vip-stat{padding:12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:5px;min-width:0}
+.vip-stat span{font-size:11px;color:var(--muted)}
+.vip-stat strong{font-size:18px;font-weight:750;overflow-wrap:anywhere}
+.vip-tier-counts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:7px;padding-top:4px}
+.vip-tier-counts span{padding:6px 9px;border:1px solid var(--line);border-radius:999px;font-size:11px;color:var(--muted)}
+
+#profile[data-theme="aurora"] .vip{background:radial-gradient(90% 80% at 100% 0%,rgba(58,210,235,.38),transparent 46%),linear-gradient(160deg,#123044,#030a12 72%);border:1px solid rgba(75,210,235,.58);box-shadow:inset 0 1px 0 rgba(180,245,255,.35),0 18px 40px rgba(0,0,0,.5)}
+#profile[data-theme="aurora"] .avatar{background:linear-gradient(160deg,#c8fbff,#167eaa);box-shadow:0 0 0 4px rgba(58,210,235,.28)}
+#profile[data-theme="aurora"] .lede,#profile[data-theme="aurora"] .note{color:#b6e8f2}
+#profile[data-theme="aurora"] .segment button.active{background:rgba(58,210,235,.2);color:#e5fbff}
+#profile[data-theme="aurora"] .swatch.a{background:linear-gradient(160deg,#c8fbff,#167eaa)}
+#profile[data-theme="aurora"] .swatch.b{background:linear-gradient(160deg,#3ad2eb,#123044)}
+#profile[data-theme="aurora"] .swatch.c{background:linear-gradient(160deg,#8ceeff,#17678b)}
+#profile[data-theme="aurora"] .swatch.d{background:linear-gradient(160deg,#3a9dc5,#06111b)}
+#profile[data-theme="crimson"] .vip{background:radial-gradient(90% 80% at 100% 0%,rgba(245,65,100,.35),transparent 46%),linear-gradient(160deg,#401522,#090407 72%);border:1px solid rgba(245,85,115,.55);box-shadow:inset 0 1px 0 rgba(255,190,200,.3),0 18px 40px rgba(0,0,0,.5)}
+#profile[data-theme="crimson"] .avatar{background:linear-gradient(160deg,#ffd0d8,#a51e43);box-shadow:0 0 0 4px rgba(245,65,100,.25)}
+#profile[data-theme="crimson"] .lede,#profile[data-theme="crimson"] .note{color:#e8b7c2}
+#profile[data-theme="crimson"] .segment button.active{background:rgba(245,65,100,.2);color:#ffe9ee}
+#profile[data-theme="crimson"] .swatch.a{background:linear-gradient(160deg,#ffd0d8,#a51e43)}
+#profile[data-theme="crimson"] .swatch.b{background:linear-gradient(160deg,#f54164,#401522)}
+#profile[data-theme="crimson"] .swatch.c{background:linear-gradient(160deg,#f18aa0,#771a37)}
+#profile[data-theme="crimson"] .swatch.d{background:linear-gradient(160deg,#a51e43,#10060a)}
+#profile[data-theme="celestial"] .vip{background:radial-gradient(90% 80% at 100% 0%,rgba(165,115,255,.4),transparent 46%),linear-gradient(160deg,#2a1c4c,#070510 72%);border:1px solid rgba(165,115,255,.58);box-shadow:inset 0 1px 0 rgba(225,205,255,.3),0 18px 40px rgba(0,0,0,.5)}
+#profile[data-theme="celestial"] .avatar{background:linear-gradient(160deg,#eadbff,#7950bb);box-shadow:0 0 0 4px rgba(165,115,255,.25)}
+#profile[data-theme="celestial"] .lede,#profile[data-theme="celestial"] .note{color:#d1c2f1}
+#profile[data-theme="celestial"] .segment button.active{background:rgba(165,115,255,.2);color:#f0e8ff}
+#profile[data-theme="celestial"] .swatch.a{background:linear-gradient(160deg,#eadbff,#7950bb)}
+#profile[data-theme="celestial"] .swatch.b{background:linear-gradient(160deg,#a573ff,#2a1c4c)}
+#profile[data-theme="celestial"] .swatch.c{background:linear-gradient(160deg,#c9adff,#59358e)}
+#profile[data-theme="celestial"] .swatch.d{background:linear-gradient(160deg,#7950bb,#0c0718)}
+#profile[data-theme="glacier"] .vip{background:radial-gradient(90% 80% at 100% 0%,rgba(150,210,255,.4),transparent 46%),linear-gradient(160deg,#23394d,#050b12 72%);border:1px solid rgba(150,210,255,.58);box-shadow:inset 0 1px 0 rgba(225,245,255,.4),0 18px 40px rgba(0,0,0,.5)}
+#profile[data-theme="glacier"] .avatar{background:linear-gradient(160deg,#f0fbff,#7aa6c8);box-shadow:0 0 0 4px rgba(150,210,255,.25)}
+#profile[data-theme="glacier"] .lede,#profile[data-theme="glacier"] .note{color:#c1d9ec}
+#profile[data-theme="glacier"] .segment button.active{background:rgba(150,210,255,.2);color:#eff9ff}
+#profile[data-theme="glacier"] .swatch.a{background:linear-gradient(160deg,#f0fbff,#7aa6c8)}
+#profile[data-theme="glacier"] .swatch.b{background:linear-gradient(160deg,#96d2ff,#23394d)}
+#profile[data-theme="glacier"] .swatch.c{background:linear-gradient(160deg,#c5e8ff,#477b9f)}
+#profile[data-theme="glacier"] .swatch.d{background:linear-gradient(160deg,#7aa6c8,#07111c)}
+.preview.aurora{background:linear-gradient(135deg,#3ad2eb,#06111b)}
+.preview.crimson{background:linear-gradient(135deg,#f54164,#10060a)}
+.preview.celestial{background:linear-gradient(135deg,#a573ff,#0c0718)}
+.preview.glacier{background:linear-gradient(135deg,#96d2ff,#07111c)}
+.nav-btn[data-page="profile"][data-theme="aurora"]{color:#55d8ec}.nav-btn[data-page="profile"][data-theme="aurora"].active{color:#c8fbff}
+.nav-btn[data-page="profile"][data-theme="crimson"]{color:#f06b86}.nav-btn[data-page="profile"][data-theme="crimson"].active{color:#ffd0d8}
+.nav-btn[data-page="profile"][data-theme="celestial"]{color:#b28aff}.nav-btn[data-page="profile"][data-theme="celestial"].active{color:#eadbff}
+.nav-btn[data-page="profile"][data-theme="glacier"]{color:#96d2ff}.nav-btn[data-page="profile"][data-theme="glacier"].active{color:#f0fbff}
+
+
+.nav-btn[data-theme="aurora"] .mark-obsidian,
+.nav-btn[data-theme="crimson"] .mark-obsidian,
+.nav-btn[data-theme="celestial"] .mark-obsidian,
+.nav-btn[data-theme="glacier"] .mark-obsidian{display:block}
+.profile-theme-choice.locked{opacity:.72}
+
+
+/* Discovery Marketplace */
+.campaign-toolbar{display:grid;gap:10px;margin:12px 0 16px}
+.campaign-categories{display:flex;gap:8px;overflow-x:auto;padding:2px 0 7px;scrollbar-width:none}
+.campaign-categories::-webkit-scrollbar{display:none}
+.campaign-categories .chip-action{white-space:nowrap;flex:0 0 auto}
+.campaign-categories .chip-action.active{border-color:var(--accent,#7c8cff);background:rgba(105,125,255,.15)}
+.discovery-feed{display:grid;gap:13px}
+.discovery-card{overflow:hidden;padding:0!important;border:1px solid var(--line);border-radius:20px;background:var(--panel,rgba(255,255,255,.035))}
+.discovery-card .discovery-cover{display:block;width:100%;aspect-ratio:16/8;object-fit:cover;background:linear-gradient(135deg,rgba(90,110,255,.22),rgba(28,200,180,.12))}
+.discovery-card-body{padding:15px}
+.discovery-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted)}
+.discovery-reward{font-size:21px;font-weight:800;letter-spacing:-.03em}
+.discovery-card p{font-size:13px;color:var(--muted);line-height:1.5}
+.discovery-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.discovery-actions .btn{flex:1;min-width:110px}
+.campaign-advertiser-panel{margin-top:22px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.campaign-image-preview img{width:100%;max-height:170px;object-fit:cover;border-radius:14px}
+.discovery-admin-item{padding:12px;border:1px solid var(--line);border-radius:14px;margin:10px 0}
+@media(max-width:380px){.form-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -606,6 +722,19 @@ details.fold summary{min-height:49px;font-size:14px}
       <div class="stat"><small>Available tasks</small><strong id="taskCount">0</strong><em>Ready to do</em></div>
       <div class="stat"><small>Active campaigns</small><strong id="campaignCount">0</strong><em>Open now</em></div>
     </div>
+    <div class="leaderboard panel" id="leaderboardPanel">
+      <div class="section-head" style="margin-top:0">
+        <div><span class="eyebrow">EarnWave community</span><h2>Leaderboard</h2></div>
+        <span class="badge">Top 50</span>
+      </div>
+      <div class="leaderboard-tabs" role="tablist" aria-label="Leaderboard period">
+        <button class="active" id="leaderboardWeeklyTab" type="button" aria-selected="true" onclick="loadLeaderboard('weekly')">This week</button>
+        <button id="leaderboardAllTab" type="button" aria-selected="false" onclick="loadLeaderboard('all_time')">All time</button>
+      </div>
+      <div class="leaderboard-self" id="leaderboardSelf"><span>Your rank</span><strong>Loading…</strong></div>
+      <div id="leaderboardList"><div class="group"><div class="cell"><div style="flex:1"><span class="skel w80"></span><span class="skel w40"></span></div></div></div></div>
+      <p class="note">Rankings count verified points earned from platform activities. Admin adjustments and refunds do not count. Weekly rankings reset every Monday (UTC).</p>
+    </div>
     <button class="earn-center" type="button" onclick="openTasks()">
       <span class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg></span>
       <span><span class="eyebrow">Earn center</span><strong>Your next reward starts here.</strong><em>Tasks and ads show up when they are ready.</em></span>
@@ -636,6 +765,82 @@ details.fold summary{min-height:49px;font-size:14px}
         <button class="btn" id="watchAdsunButton" data-ad="adsun" type="button" onclick="watchAdsunRewardedAd()" disabled>Watch AdSun</button>
       </div>
     </div>
+
+    <div class="section-head"><div><span class="eyebrow">Learn and grow</span><h2>Community earning</h2></div></div>
+    <div class="panel" id="dailyKnowledgePanel">
+      <div class="row"><span class="tile">✦</span><div style="flex:1"><h3>Daily Knowledge</h3><p class="note">Earn points for each correct answer.</p></div><span class="badge" id="dailyKnowledgeReward">Daily</span></div>
+      <div id="dailyKnowledgeBody"><p class="note">Loading today's quiz…</p></div>
+    </div>
+    <div class="section-head"><div><span class="eyebrow">Show what you can do</span><h2>Skill Challenges</h2></div></div>
+    <div id="skillChallengeList"><p class="note">Loading challenges…</p></div>
+
+
+
+    <div class="section-head"><div><span class="eyebrow">Help the community</span><h2>Community Contributions</h2></div></div>
+    <div class="panel" id="communityContributionPanel">
+      <h3>Share something useful</h3><p class="note">Submit a helpful answer, tutorial, guide, correction, or resource. Admins review it and decide the Points reward.</p>
+      <label for="contributionTitle">Title</label><input id="contributionTitle" maxlength="140" placeholder="A useful guide for new members">
+      <label for="contributionCategory">Category</label><input id="contributionCategory" maxlength="60" placeholder="Tutorial, Help, Resource…">
+      <label for="contributionContent">Your contribution</label><textarea id="contributionContent" rows="4" maxlength="5000" placeholder="Write your original contribution here."></textarea>
+      <label for="contributionUrl">Optional resource link</label><input id="contributionUrl" type="url" maxlength="500" placeholder="https://…">
+      <p class="note">Maximum 3 submissions per day. Rewards are granted only after approval.</p>
+      <button class="btn" type="button" onclick="submitCommunityContribution()">Submit contribution</button>
+    </div>
+    <div class="section-head"><div><span class="eyebrow">Your activity</span><h2>My Contributions</h2></div></div>
+    <div id="myCommunityContributions"><p class="note">Loading contributions…</p></div>
+
+    <div class="section-head"><div><span class="eyebrow">Advertiser funded</span><h2>Sponsor Challenges</h2></div></div>
+    <div class="panel" id="sponsorChallengePostPanel">
+      <h3>Create a sponsor challenge</h3><p class="note">Your advertiser wallet reserves the full budget. Admin approval publishes it.</p>
+      <label for="sponsorChallengeTitle">Title</label><input id="sponsorChallengeTitle" maxlength="160" placeholder="Product knowledge quiz">
+      <label for="sponsorChallengeDescription">Description</label><textarea id="sponsorChallengeDescription" rows="2" maxlength="2000" placeholder="Explain what this sponsored challenge is about."></textarea>
+      <label for="sponsorChallengeQuestion">Question</label><input id="sponsorChallengeQuestion" maxlength="500" placeholder="Which feature does this product provide?">
+      <label for="sponsorChallengeOptions">Options (one per line)</label><textarea id="sponsorChallengeOptions" rows="4" placeholder="Option A&#10;Option B&#10;Option C"></textarea>
+      <label for="sponsorChallengeAnswer">Correct option number (starting at 1)</label><input id="sponsorChallengeAnswer" type="number" min="1" max="6" value="1">
+      <label for="sponsorChallengeReward">Reward per correct answer (points)</label><input id="sponsorChallengeReward" type="number" min="10" max="100000" step="1" value="20">
+      <label for="sponsorChallengeSlots">Maximum participants</label><input id="sponsorChallengeSlots" type="number" min="1" max="500" value="100">
+      <p class="note">Budget is reserved upfront. Incorrect answers use a participant slot but receive no reward.</p>
+      <button class="btn" type="button" onclick="createSponsorChallenge()">Submit sponsor challenge</button>
+    </div>
+    <div id="sponsorChallengeList"><p class="note">Loading sponsor challenges…</p></div>
+
+    <div class="section-head"><div><span class="eyebrow">Small paid tasks</span><h2>Community Jobs Board</h2></div></div>
+    <div class="panel" id="communityJobPostPanel">
+      <h3>Post a job</h3><p class="note">Your advertiser wallet funds the reward. Funds are reserved until approved work is paid in points.</p>
+      <label for="communityJobTitle">Job title</label><input id="communityJobTitle" maxlength="160" placeholder="Translate a short article">
+      <label for="communityJobCategory">Category</label><input id="communityJobCategory" maxlength="60" placeholder="Writing, Translation, Design…">
+      <label for="communityJobReward">Reward per approved worker (USDT)</label><input id="communityJobReward" type="number" min="0.01" step="0.001" value="0.05">
+      <label for="communityJobSlots">Number of workers</label><input id="communityJobSlots" type="number" min="1" max="100" value="20">
+      <label for="communityJobDescription">Instructions and delivery requirements</label><textarea id="communityJobDescription" rows="3" maxlength="3000" placeholder="Describe the work and what proof users must submit."></textarea>
+      <p class="note">Minimum total budget: 1 USDT. Reward is converted at 1 USDT = 1,000 points.</p>
+      <button class="btn" type="button" onclick="createCommunityJob()">Publish funded job</button>
+    </div>
+    <div id="communityJobsList"><p class="note">Loading jobs…</p></div>
+    <div class="section-head"><div><span class="eyebrow">Employer dashboard</span><h2>My posted jobs</h2></div></div>
+    <div id="myCommunityJobs"><p class="note">Loading your jobs…</p></div>
+
+    <div class="panel hidden" id="communityAdminPanel">
+      <div class="section-head"><div><span class="eyebrow">Admin tools</span><h2>Community manager</h2></div></div>
+      <h3>Publish today's quiz</h3>
+      <label for="communityQuizTitle">Quiz title</label><input id="communityQuizTitle" maxlength="160" placeholder="Daily knowledge challenge">
+      <label for="communityQuizReward">Points per correct answer</label><input id="communityQuizReward" type="number" min="1" max="100000" value="5">
+      <label for="communityQuizQuestions">Questions JSON (1–10)</label>
+      <textarea id="communityQuizQuestions" rows="5" placeholder='[{"question":"What is the capital of Japan?","options":["Tokyo","Seoul","Beijing"],"answer":0}]'></textarea>
+      <button class="btn" type="button" onclick="createCommunityQuiz()">Publish today's quiz</button>
+      <div class="divider"></div>
+      <h3>Create a skill challenge</h3>
+      <label for="communitySkillTitle">Challenge title</label><input id="communitySkillTitle" maxlength="160" placeholder="Write a helpful article">
+      <label for="communitySkillCategory">Category</label><input id="communitySkillCategory" maxlength="60" placeholder="Writing, Design, Language…">
+      <label for="communitySkillReward">Reward points</label><input id="communitySkillReward" type="number" min="1" max="100000" value="25">
+      <label for="communitySkillDescription">Instructions</label><textarea id="communitySkillDescription" rows="3" maxlength="3000" placeholder="Explain the task and what users should submit."></textarea>
+      <button class="btn" type="button" onclick="createCommunitySkill()">Publish skill challenge</button>
+      <div class="divider"></div><h3>Skill submissions awaiting review</h3><div id="communityReviewQueue"><p class="note">Loading…</p></div>
+      <h3>Community contributions awaiting review</h3><div id="communityContributionQueue"><p class="note">Loading…</p></div>
+      <h3>Sponsor challenges awaiting approval</h3><div id="sponsorChallengeQueue"><p class="note">Loading…</p></div>
+      <h3>Job submissions awaiting review</h3><div id="communityJobReviewQueue"><p class="note">Loading…</p></div>
+      <h3>Recent daily quizzes</h3><div id="communityQuizHistory"><p class="note">Loading…</p></div>
+    </div>
+
     <div class="section-head"><div><span class="eyebrow">Earnwave verified</span><h2>Available tasks</h2></div></div>
     <div id="taskList"><div class="group"><div class="cell"><div style="flex:1"><span class="skel w80"></span><span class="skel w40"></span></div></div></div></div>
     <div class="section-head"><div><span class="eyebrow">Daily reward</span><h2>Check in</h2></div><span class="badge" id="checkinStreak">Day 1 / 7</span></div>
@@ -649,36 +854,84 @@ details.fold summary{min-height:49px;font-size:14px}
   </section>
 
   <section id="campaigns" class="section" aria-label="Campaigns">
+    <input id="campaignTarget" type="hidden" value="100">
+    <input id="campaignReward" type="hidden" value="0.01">
     <div class="intro">
-      <span class="eyebrow">The discovery space</span>
-      <h1>Campaigns</h1>
-      <p class="lede">Sponsored public channels. Points arrive only after we verify you joined.</p>
+      <span class="eyebrow">EarnWave Discovery Marketplace</span>
+      <h1>Discover campaigns</h1>
+      <p class="lede">Explore sponsored opportunities. Complete tasks, get verified and earn Points.</p>
     </div>
-    <div class="panel">
+    <div class="campaign-toolbar">
+      <input id="campaignSearch" type="search" placeholder="Search campaigns…" oninput="filterCampaigns()">
+      <div class="campaign-categories" id="campaignCategories">
+        <button class="chip-action active" data-category="" onclick="setCampaignCategory('')">For you</button>
+        <button class="chip-action" data-category="telegram" onclick="setCampaignCategory('telegram')">Telegram</button>
+        <button class="chip-action" data-category="youtube" onclick="setCampaignCategory('youtube')">YouTube</button>
+        <button class="chip-action" data-category="facebook" onclick="setCampaignCategory('facebook')">Facebook</button>
+        <button class="chip-action" data-category="instagram" onclick="setCampaignCategory('instagram')">Instagram</button>
+        <button class="chip-action" data-category="website" onclick="setCampaignCategory('website')">Website</button>
+        <button class="chip-action" data-category="apps" onclick="setCampaignCategory('apps')">Apps</button>
+        <button class="chip-action" data-category="other" onclick="setCampaignCategory('other')">Other</button>
+      </div>
+    </div>
+    <div id="campaignList" class="discovery-feed"><div class="empty">Loading opportunities…</div></div>
+
+    <div class="panel campaign-advertiser-panel">
       <span class="eyebrow">For advertisers</span>
-      <h2>Turn your channel into a campaign.</h2>
-      <p>Your budget stays set aside until an admin reviews the campaign.</p>
-    <details class="fold">
-      <summary>Create a campaign <b>+</b></summary>
-      <label for="campaignTitle">Title</label>
-      <input id="campaignTitle" maxlength="120" placeholder="Channel name">
-      <label for="campaignLink">Public channel link</label>
-      <input id="campaignLink" placeholder="https://t.me/yourchannel" inputmode="url" autocomplete="url">
-      <label for="campaignTarget">Target members</label>
-      <input id="campaignTarget" type="number" min="1" max="100000" inputmode="numeric" placeholder="100">
-      <label for="campaignReward">Reward per verified join (USDT)</label>
-      <input id="campaignReward" type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="0.01">
-      <p class="note" id="campaignEstimate">Estimated budget: 0.00 USDT</p>
-      <button class="btn" type="button" onclick="createCampaign()">Create campaign</button>
-      <p class="note">The EarnWave bot must be an admin of the public channel. Minimum budget is 1 USDT. An admin reviews the campaign before it goes live. Private groups are not accepted.</p>
-    </details>
+      <h2>Promote your channel, page or product.</h2>
+      <p class="note">Create a sponsored task, set a reward per verified completion and reserve its full budget from your advertiser wallet.</p>
+      <details class="fold">
+        <summary>Create a campaign <b>+</b></summary>
+        <label for="campaignTitle">Campaign title</label>
+        <input id="campaignTitle" maxlength="120" placeholder="What are you promoting?">
+        <label for="campaignDescription">Instructions</label>
+        <textarea id="campaignDescription" rows="3" maxlength="2500" placeholder="Tell users exactly what to do and how to complete it."></textarea>
+        <div class="form-grid">
+          <div><label for="campaignCategory">Category</label>
+            <select id="campaignCategory" onchange="syncCampaignTaskTypes()">
+              <option value="telegram">Telegram</option><option value="youtube">YouTube</option>
+              <option value="facebook">Facebook</option><option value="instagram">Instagram</option>
+              <option value="website">Website</option><option value="apps">Apps</option><option value="other">Other</option>
+            </select>
+          </div>
+          <div><label for="campaignTaskType">Task type</label>
+            <select id="campaignTaskType">
+              <option value="telegram_channel">Join Telegram channel · Auto verify</option>
+              <option value="telegram_group">Join Telegram group · Auto verify</option>
+              <option value="youtube_subscribe">YouTube subscribe · Proof review</option>
+              <option value="facebook_follow">Facebook follow · Proof review</option>
+              <option value="instagram_follow">Instagram follow · Proof review</option>
+              <option value="website_visit">Website visit · Proof review</option>
+              <option value="app_action">App / website task · Proof review</option>
+              <option value="custom">Custom task · Proof review</option>
+            </select>
+          </div>
+        </div>
+        <label for="campaignTargetUrl">Destination link (HTTPS)</label>
+        <input id="campaignTargetUrl" type="url" maxlength="500" placeholder="https://…">
+        <label for="campaignImage">Campaign cover image (optional · JPG/PNG/WebP · max 2 MB)</label>
+        <input id="campaignImage" type="file" accept="image/jpeg,image/png,image/webp">
+        <div id="campaignImagePreview" class="campaign-image-preview hidden"></div>
+        <div class="form-grid">
+          <div><label for="campaignTargetCount">Target completions</label><input id="campaignTargetCount" type="number" min="1" max="100000" value="100"></div>
+          <div><label for="campaignRewardUsdt">Reward per completion (USDT)</label><input id="campaignRewardUsdt" type="number" min="0.001" step="0.001" value="0.01"></div>
+        </div>
+        <p class="note" id="campaignEstimate">Estimated budget: 1.00 USDT</p>
+        <button class="btn" type="button" onclick="createDiscoveryCampaign()">Submit campaign for review</button>
+        <p class="note">Minimum total budget: 1 USDT. Rewards are displayed as Points. Telegram channel/group membership can be auto-verified when the EarnWave bot is an admin; other social platforms use proof review until a reliable official API is available.</p>
+      </details>
     </div>
-    <div class="section-head"><div><span class="eyebrow">Open opportunities</span><h2>Explore campaigns</h2></div></div>
-    <input id="campaignSearch" type="search" placeholder="Search by campaign name" oninput="filterCampaigns()">
-    <div id="campaignList" style="margin-top:12px"></div>
+
     <div class="section-head"><div><span class="eyebrow">Advertiser workspace</span><h2>My campaigns</h2></div></div>
-    <p class="lede">Review status, verified joins, and the budget set aside.</p>
-    <div id="myCampaignList"></div>
+    <div id="myCampaignList"><p class="note">Your campaign history will appear here.</p></div>
+
+    <div class="panel hidden" id="discoveryCampaignAdmin">
+      <div class="section-head"><div><span class="eyebrow">Admin moderation</span><h2>Campaign approvals</h2></div></div>
+      <div id="discoveryCampaignQueue"><p class="note">Loading…</p></div>
+      <div class="divider"></div>
+      <h3>Proof submissions</h3>
+      <div id="discoveryProofQueue"><p class="note">Loading…</p></div>
+    </div>
   </section>
 
   <section id="wallet" class="section" aria-label="Wallet">
@@ -715,6 +968,13 @@ details.fold summary{min-height:49px;font-size:14px}
       <h1>VIP Atelier</h1>
       <p class="lede">Make your profile unmistakably yours.</p>
     </div>
+    <div class="panel" style="margin-bottom:18px">
+      <div class="section-head" style="margin-top:0">
+        <div><span class="eyebrow">Your updates</span><h2>Notification Center <span class="badge" id="notificationUnread">0 new</span></h2></div>
+        <button class="quiet-link" type="button" id="markNotificationsRead" onclick="markNotificationsRead()">Mark all read</button>
+      </div>
+      <div id="notificationList"><div class="empty">Your important updates will appear here.</div></div>
+    </div>
     <div class="vip">
       <div class="edition">The Earnwave edition</div>
       <div class="edition edition-index">01 / Member</div>
@@ -724,13 +984,14 @@ details.fold summary{min-height:49px;font-size:14px}
           <div class="kicker">Your member identity</div>
           <h2 id="vipHeroName">Your profile</h2>
           <p id="vipHeroUsername">Telegram member</p>
+          <span id="vipHeroBadge" class="vip-tier-chip" hidden>VIP MEMBER</span>
         </div>
       </div>
       <div class="edition edition-foot"><span class="member-tag">Member</span><span>E</span></div>
     </div>
     <div class="segment" role="tablist">
       <button class="active" id="profileTabCosmetics" type="button" role="tab" aria-selected="true" onclick="showProfileTab('cosmetics')">Collection</button>
-      <button id="profileTabStyle" type="button" role="tab" aria-selected="false" onclick="showProfileTab('style')">My style</button>
+      <button id="profileTabStyle" type="button" role="tab" aria-selected="false" onclick="showProfileTab('style')">My style</button><button id="profileTabMembership" type="button" role="tab" aria-selected="false" onclick="showProfileTab('membership')">Membership</button>
     </div>
     <div id="profilePaneCosmetics" class="profile-pane active">
       <div class="section-head" style="margin-top:4px"><div><span class="eyebrow">The collection</span><h2>Personalise your presence</h2></div></div>
@@ -776,11 +1037,45 @@ details.fold summary{min-height:49px;font-size:14px}
       </div>
       <div class="panel">
         <span class="eyebrow">VIP store</span>
-        <h3>Build a signature profile</h3>
-        <p>Frames, name styles, and profile themes will be sold here later. Nothing can be bought yet.</p>
-        <div class="store-perks"><span>Exclusive visual identity</span><span>Personal profile styling</span></div>
-        <button class="btn secondary" type="button" disabled>Store not open</button>
+        <h3>Premium profile themes</h3>
+        <p>Unlock permanent profile themes with Telegram Stars. These purchases are separate from VIP Membership.</p>
+        <div id="profileThemeStore"><p class="note">Loading the theme store…</p></div>
       </div>
+      <div class="panel" id="starsAffiliateInfo">
+        <span class="eyebrow">Telegram-native rewards</span>
+        <h3>Stars Affiliate Program</h3>
+        <p>Join EarnWave's official Telegram affiliate program to earn Telegram Stars when people you refer make eligible Stars purchases inside the Mini App. Telegram tracks affiliate links and credits commissions directly to your Stars balance.</p>
+        <p class="note">This is separate from EarnWave's regular Points/USDT referral rewards. Ads, points activity, and USDT payments do not generate Stars affiliate commission.</p>
+        <button class="btn secondary" type="button" onclick="openStarsAffiliate()">Open EarnWave on Telegram</button>
+        <p class="note">Bot owner setup: open the bot profile in Telegram, choose Edit, then Affiliate Program to manage commission rate and duration. Telegram controls link creation and commission accounting.</p>
+      </div>
+      <div class="panel hidden" id="profileThemeAdmin">
+        <h3>Admin · Profile theme products</h3><div id="profileThemeAdminList"><p class="note">Loading…</p></div>
+        <div class="divider"></div><h3>Recent Telegram Stars orders</h3><div id="profileStarsOrders"><p class="note">Loading…</p></div>
+      </div>
+    </div>
+    <div id="profilePaneMembership" class="profile-pane">
+      <div class="section-head"><div><span class="eyebrow">EarnWave private club</span><h2>Your membership</h2></div><span class="badge" id="vipStatusBadge">STANDARD MEMBER</span></div>
+      <div class="vip-membership-card"><div class="vip-card-top">EARNWAVE · PRIVATE COLLECTION <span id="vipCardBadge">MEMBER</span></div><div class="vip-card-name" id="vipCardName">Standard Member</div><p id="vipCardExpiry">Explore membership tiers and benefits.</p><div class="vip-card-foot"><span>MEMBERSHIP</span><strong id="vipCardCode">STANDARD</strong></div></div>
+      <div id="vipCurrentBenefits" class="group"></div>
+      <div id="vipEntitlementPanel" class="vip-entitlements hidden"></div>
+      <div id="vipPrioritySupport" class="vip-plan-card hidden">
+        <h3>Priority Support</h3><p class="note">Your VIP membership includes a priority support channel.</p>
+        <label for="vipSupportSubject">Subject</label><input id="vipSupportSubject" maxlength="100" placeholder="How can we help?">
+        <label for="vipSupportMessage">Message</label><textarea id="vipSupportMessage" rows="4" maxlength="1500" placeholder="Describe your issue (at least 10 characters)"></textarea>
+        <button class="btn" type="button" onclick="submitVipSupport()">Send priority request</button>
+        <div class="section-head"><div><span class="eyebrow">Your requests</span><h2>Support history</h2></div></div><div id="vipSupportHistory"></div>
+      </div>
+      <div class="section-head"><div><span class="eyebrow">Choose your level</span><h2>Membership tiers</h2></div></div><div id="vipPlanList"></div>
+      <div id="vipPurchasePanel" class="vip-plan-card hidden">
+        <h3 id="vipPurchaseTitle">Complete membership purchase</h3>
+        <p class="note" id="vipPurchaseHint">VIP Membership purchases are completed securely with Telegram Stars.</p>
+        <button id="vipPurchaseStarsButton" class="btn" type="button" onclick="submitVipStars()">Continue with Telegram Stars ⭐</button>
+        <button class="btn quiet" type="button" onclick="closeVipPurchase()">Cancel</button>
+      </div>
+      <p class="note">VIP Membership is a digital service inside Telegram and is payable exclusively with Telegram Stars. Your ordinary Wallet and Points remain separate.</p>
+      <div class="section-head"><div><span class="eyebrow">Your account</span><h2>Membership history</h2></div></div><div id="vipHistoryList"></div>
+      <div class="section-head"><div><span class="eyebrow">Payments</span><h2>Purchase history</h2></div></div><div id="vipPaymentHistory"></div>
     </div>
     <div id="profilePaneStyle" class="profile-pane">
       <div class="section-head" style="margin-top:0"><div><span class="eyebrow">My style</span><h2>Choose a theme</h2></div></div>
@@ -789,7 +1084,14 @@ details.fold summary{min-height:49px;font-size:14px}
         <button type="button" class="theme-choice profile-theme-choice selected" data-theme-choice="obsidian" aria-pressed="true" onclick="selectProfileTheme('obsidian', this)"><span class="preview obsidian"></span><span><strong>Obsidian</strong><small>Black and silver</small></span></button>
         <button type="button" class="theme-choice profile-theme-choice" data-theme-choice="imperial" aria-pressed="false" onclick="selectProfileTheme('imperial', this)"><span class="preview imperial"></span><span><strong>Imperial</strong><small>Black and champagne gold</small></span></button>
         <button type="button" class="theme-choice profile-theme-choice" data-theme-choice="jade" aria-pressed="false" onclick="selectProfileTheme('jade', this)"><span class="preview jade"></span><span><strong>Jade</strong><small>Deep green</small></span></button>
+        <button type="button" class="theme-choice profile-theme-choice premium-theme-choice" data-theme-choice="aurora" aria-pressed="false" onclick="selectProfileTheme('aurora', this)"><span class="preview aurora"></span><span><strong>Aurora</strong><small>Premium · Blue teal</small></span></button>
+        <button type="button" class="theme-choice profile-theme-choice premium-theme-choice" data-theme-choice="crimson" aria-pressed="false" onclick="selectProfileTheme('crimson', this)"><span class="preview crimson"></span><span><strong>Crimson</strong><small>Premium · Ruby red</small></span></button>
+        <button type="button" class="theme-choice profile-theme-choice premium-theme-choice" data-theme-choice="celestial" aria-pressed="false" onclick="selectProfileTheme('celestial', this)"><span class="preview celestial"></span><span><strong>Celestial</strong><small>Premium · Violet</small></span></button>
+        <button type="button" class="theme-choice profile-theme-choice premium-theme-choice" data-theme-choice="glacier" aria-pressed="false" onclick="selectProfileTheme('glacier', this)"><span class="preview glacier"></span><span><strong>Glacier</strong><small>Premium · Ice blue</small></span></button>
       </div>
+      <div class="section-head" style="margin-top:22px"><div><span class="eyebrow">Milestones</span><h2>Your achievements</h2></div><span class="badge" id="achievementCount">0 / 8</span></div>
+      <p class="lede">Milestones are earned through real activity. They do not change your points balance.</p>
+      <div id="achievementList"><div class="empty">Your achievements will appear here.</div></div>
       <div class="group" style="margin-top:16px">
         <div class="cell"><span>Name</span><strong id="profileName">—</strong></div>
         <div class="cell"><span>Username</span><strong id="profileUsername">—</strong></div>
@@ -840,7 +1142,7 @@ details.fold summary{min-height:49px;font-size:14px}
       <details class="faq"><summary>How much is a point worth?</summary><p class="lede">1,000 points = 1 USDT. Wallet shows the equivalent from your account.</p></details>
       <details class="faq"><summary>What is the minimum withdrawal?</summary><p class="lede">The number in your wallet is the one that applies. The default is 5,000 points.</p></details>
       <details class="faq"><summary>Which networks can I use?</summary><p class="lede">USDT on TRC20 and BEP20. The address must match the network.</p></details>
-      <details class="faq"><summary>When do ads pay?</summary><p class="lede">Only after the ad company confirms the view. You can earn from up to 20 ads each day.</p></details>
+      <details class="faq"><summary>When do ads pay?</summary><p class="lede">Only after the ad company confirms the view. Your combined daily rewarded-ad limit is set by the EarnWave admin.</p></details>
       <details class="faq"><summary>Why is a campaign missing?</summary><p class="lede">It may be full, private, or not a channel the bot can see. Only active public channels are listed.</p></details>
     </div>
     <button class="btn secondary" type="button" onclick="openPage('https://t.me/EarnWaveOfficialBot')">Message the bot</button>
@@ -860,6 +1162,20 @@ details.fold summary{min-height:49px;font-size:14px}
       <div class="stat"><small>DEPOSITS</small><strong id="adminDeposits">0</strong></div>
       <div class="stat"><small>SUBMISSIONS</small><strong id="adminSubmissions">0</strong></div>
       <div class="stat"><small>CAMPAIGNS</small><strong id="adminCampaigns">0</strong></div>
+    </div>
+    <div class="panel" id="adminAdsSettings">
+      <h3>Rewarded Ads Management</h3>
+      <p class="note">The daily cap is shared across Monetag and AdSun. Providers remain off until enabled. Confirm content/category filtering with each provider before activation.</p>
+      <label for="adsDailyCap">Combined daily ad limit per user</label><input id="adsDailyCap" type="number" min="1" max="1000" value="20">
+      <div class="divider"></div>
+      <h4>Monetag · Zone 12401546</h4><p class="note" id="adsMonetagConfig">Checking provider configuration…</p>
+      <label for="adsMonetagReward">Points per confirmed ad</label><input id="adsMonetagReward" type="number" min="1" max="10000" value="10">
+      <label class="choice"><input id="adsMonetagEnabled" type="checkbox"> Enable Monetag</label>
+      <div class="divider"></div>
+      <h4>AdSun · Block 50410</h4><p class="note" id="adsAdsunConfig">Checking provider configuration…</p>
+      <label for="adsAdsunReward">Points per confirmed ad</label><input id="adsAdsunReward" type="number" min="1" max="10000" value="10">
+      <label class="choice"><input id="adsAdsunEnabled" type="checkbox"> Enable AdSun</label>
+      <button class="btn" type="button" onclick="saveAdminAdsSettings()">Save ad settings</button>
     </div>
     <div class="panel" id="financePanel">
       <h3>Money overview</h3>
@@ -886,7 +1202,34 @@ details.fold summary{min-height:49px;font-size:14px}
       <option value="users">Users</option>
     </select>
     <div id="adminList" style="margin-top:12px"></div>
+    <div class="panel"><h3>VIP Overview</h3><div id="adminVipOverview" class="vip-overview-grid"><div class="empty">Loading membership statistics…</div></div></div>
     <div class="panel">
+      <h3>VIP membership plans</h3><p class="note">Create or update tiers. Zero price means purchase is not configured.</p>
+      <label for="vipPlanCode">Plan code</label><input id="vipPlanCode" maxlength="24" placeholder="platinum">
+      <label for="vipPlanName">Display name</label><input id="vipPlanName" maxlength="50" placeholder="Platinum">
+      <label for="vipPlanBadge">Badge label</label><input id="vipPlanBadge" maxlength="40" placeholder="VIP PLATINUM">
+      <label for="vipPlanAccent">Accent</label><select id="vipPlanAccent"><option value="bronze">Bronze</option><option value="silver">Silver</option><option value="gold">Gold</option><option value="diamond">Diamond</option><option value="violet">Violet</option><option value="jade">Jade</option></select>
+      <label for="vipPlanDays">Duration (days)</label><input id="vipPlanDays" type="number" min="1" max="3650" value="30">
+      <label for="vipPlanStars">Telegram Stars price (0 = disabled)</label><input id="vipPlanStars" type="number" min="0" max="100000" step="1" value="0">
+      <label><input id="vipAllowStars" type="checkbox" checked> Allow Telegram Stars payments</label>
+      <label><input id="vipBadgeEnabled" type="checkbox" checked> Enable VIP profile badge</label>
+      <label><input id="vipPrioritySupportEnabled" type="checkbox"> Enable Priority Support</label>
+      <label><input id="vipEarlyAccessEnabled" type="checkbox"> Enable Early Access entitlement</label>
+      <label for="vipPlanBenefits">Benefits (one per line)</label><textarea id="vipPlanBenefits" rows="4" placeholder="Exclusive profile badge&#10;Priority support"></textarea>
+      <label for="vipPlanOrder">Display order</label><input id="vipPlanOrder" type="number" min="0" value="10">
+      <label><input id="vipPlanActive" type="checkbox" checked> Active plan</label>
+      <button class="btn" type="button" onclick="saveVipPlan()">Save membership plan</button><button class="btn quiet" type="button" onclick="newVipPlan()">New plan</button><div id="adminVipPlanList"></div>
+    </div>
+    <div class="panel"><h3>VIP Stars purchases</h3><p class="note">Review confirmed Telegram Stars payments. Refunds are processed through Telegram.</p><div id="adminVipStarsOrderList"></div></div>
+    <div class="panel"><h3>VIP Priority Support</h3><p class="note">Review and update requests submitted by eligible active members.</p><div id="adminVipSupportList"></div></div>
+    <div class="panel"><h3>Grant or revoke membership</h3>
+      <label for="vipGrantUser">Telegram user ID</label><input id="vipGrantUser" type="number" min="1">
+      <label for="vipGrantPlan">Plan</label><select id="vipGrantPlan"></select>
+      <button class="btn" type="button" onclick="grantVipMembership()">Grant membership</button>
+      <label for="vipRevokeId">Membership record ID</label><input id="vipRevokeId" type="number" min="1">
+      <button class="btn danger" type="button" onclick="revokeVipMembership()">Revoke membership</button>
+    </div>
+<div class="panel">
       <h3>Add a task</h3>
       <label for="newTaskTitle">Title</label>
       <input id="newTaskTitle" maxlength="250" placeholder="Task title">
@@ -996,7 +1339,9 @@ let me = null, walletData = null, isAdmin = false, toastTimer = null, adBusy = f
 let adStatus = {monetag:{configured:false}, adsun:{configured:false}};
 let adCap = {cap_reached:false, rewarded_today:0, daily_cap:20};
 let campaignCache = [], selectedCampaign = null, lastSheetFocus = null;
-const THEMES = {obsidian:"Obsidian", imperial:"Imperial", jade:"Jade"};
+const THEMES = {obsidian:"Obsidian", imperial:"Imperial", jade:"Jade", aurora:"Aurora", crimson:"Crimson", celestial:"Celestial", glacier:"Glacier"};
+const FREE_PROFILE_THEMES = ["obsidian","imperial","jade"];
+let ownedProfileThemes = FREE_PROFILE_THEMES.slice();
 
 function el(id){ return document.getElementById(id); }
 function setText(id, value){ const n = el(id); if (n) n.textContent = value == null ? "" : String(value); }
@@ -1137,9 +1482,9 @@ function updateDepositAddress(){
   if (copy) copy.disabled = !address;
 }
 function showProfileTab(tab){
-  const cosmetics = tab === "cosmetics";
-  [["profilePaneCosmetics","profileTabCosmetics"],["profilePaneStyle","profileTabStyle"]].forEach((pair, index) => {
-    const on = cosmetics ? index === 0 : index === 1;
+  const activeTab = tab === "membership" ? 2 : tab === "style" ? 1 : 0;
+  [["profilePaneCosmetics","profileTabCosmetics"],["profilePaneStyle","profileTabStyle"],["profilePaneMembership","profileTabMembership"]].forEach((pair, index) => {
+    const on = index === activeTab;
     const pane = el(pair[0]), button = el(pair[1]);
     if (pane) pane.classList.toggle("active", on);
     if (button) { button.classList.toggle("active", on); button.setAttribute("aria-selected", on ? "true" : "false"); }
@@ -1165,10 +1510,11 @@ function navigate(page){
   if (section) section.classList.add("active");
   haptic("select");
   if (page === "wallet") refreshWallet();
-  if (page === "tasks") { loadTasks(); loadAdStatus(); loadDailyCheckin(); }
+  if (page === "tasks") { loadTasks(); loadAdStatus(); loadDailyCheckin(); loadCommunityEarning(); }
   if (page === "campaigns") loadCampaigns();
-  if (page === "admin") { loadAdminSummary(); loadAdminList(); }
-  if (page === "home") loadHomeHistory();
+  if (page === "profile") { loadAchievements(); loadNotifications(); loadVipMembership(); loadProfileThemes(); }
+  if (page === "admin") { loadAdminSummary(); loadAdminList(); loadAdminVipOverview(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadAdminVipSupport(); loadDiscoveryAdmin(); }
+  if (page === "home") { loadHomeHistory(); loadLeaderboard("weekly"); }
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
 }
 function openAdsSheet(){ refreshAdUi(); openSheet("adsSheet"); }
@@ -1179,31 +1525,33 @@ function sdkReady(which){
 }
 function refreshAdUi(){
   ["monetag","adsun"].forEach(key => {
-    const configured = !!(adStatus[key] && adStatus[key].configured);
+    const provider = adStatus[key] || {};
+    const configured = !!provider.configured;
+    const enabled = !!provider.enabled;
     const ready = sdkReady(key);
-    const playable = configured && ready && !!tg && !!tg.initData && !adCap.cap_reached;
+    const playable = !!provider.playable && configured && enabled && ready && !!tg && !!tg.initData && !adCap.cap_reached;
     const badge = el(key + "Badge");
     const detail = el(key + "Detail");
     if (badge) {
-      badge.textContent = adCap.cap_reached && configured ? "Limit reached" : (playable ? "Ready" : (ready && !configured ? "Not available" : "Not ready"));
+      badge.textContent = adCap.cap_reached && configured && enabled ? "Limit reached" : (playable ? "Ready" : (!configured ? "Not configured" : (!enabled ? "Paused" : (!ready ? "Loading" : "Unavailable"))));
       badge.className = "badge " + (playable ? "green" : "yellow");
     }
     if (detail) {
-      detail.textContent = adCap.cap_reached && configured
-        ? "That's all 20 ads for today. You can earn from ads again tomorrow."
+      detail.textContent = adCap.cap_reached && configured && enabled
+        ? "Daily limit reached (" + adCap.daily_cap + " ads). You can earn again after the UTC reset."
         : (playable
-          ? "Watch it all the way through. Points are added only after we confirm the view."
-          : (ready ? "Not available right now." : "The player is still loading. Try again in a moment."));
+          ? "Earn " + Number(provider.reward_points || 0) + " points after the provider confirms a completed view."
+          : (!configured ? "Provider callback secret is not configured." : (!enabled ? "Paused by EarnWave admin." : (!ready ? "The player is still loading." : (provider.detail || "Not available right now.")))));
     }
     document.querySelectorAll('[data-ad="' + key + '"]').forEach(button => { button.disabled = !playable || adBusy; });
   });
   const note = el("adsSheetNote");
   if (note) {
-    const monetagOn = sdkReady("monetag") && adStatus.monetag && adStatus.monetag.configured;
-    const adsunOn = sdkReady("adsun") && adStatus.adsun && adStatus.adsun.configured;
+    const monetagOn = sdkReady("monetag") && adStatus.monetag && adStatus.monetag.playable;
+    const adsunOn = sdkReady("adsun") && adStatus.adsun && adStatus.adsun.playable;
     note.textContent = adCap.cap_reached
-      ? "That's all 20 ads for today. You can earn from ads again tomorrow."
-      : (monetagOn || adsunOn ? "Choose an ad below." : "No ad is ready to watch right now.");
+      ? "Daily limit reached (" + adCap.daily_cap + "). You can earn again after the UTC reset."
+      : (monetagOn || adsunOn ? "Choose an ad below. Rewards are confirmed by the provider server." : "No ad is ready to watch right now.");
   }
 }
 function setAdBusy(which, busy, label){
@@ -1214,12 +1562,12 @@ function setAdBusy(which, busy, label){
   });
   if (!busy) refreshAdUi();
 }
-async function waitForReward(beforePoints){
+async function waitForReward(beforePoints,rewardPoints){
   for (let i = 0; i < 10; i++) {
     await new Promise(resolve => setTimeout(resolve, 2000));
     try {
       await loadMe();
-      if (me && Number(me.points) >= beforePoints + 10) return true;
+      if (me && Number(me.points) >= beforePoints + rewardPoints) return true;
     } catch (e) {}
   }
   return false;
@@ -1229,8 +1577,9 @@ async function watchRewardedAd(){
   if (adBusy) return;
   if (!tg || !tg.initData) return toast("Open EarnWave from Telegram to watch ads.", true);
   if (!sdkReady("monetag")) return toast("The ad player is still loading. Try again in a moment.", true);
-  if (!adStatus.monetag || !adStatus.monetag.configured) return toast("Not available right now.", true);
+  if (!adStatus.monetag || !adStatus.monetag.playable) return toast("Not available right now.", true);
   const beforePoints = Number(me && me.points || 0);
+  const rewardPoints = Number(adStatus.monetag.reward_points || 10);
   setAdBusy("monetag", true, "Loading ad...");
   try {
     const session = await api("/api/monetag/session", {method:"POST", body:JSON.stringify({})});
@@ -1240,10 +1589,10 @@ async function watchRewardedAd(){
     if (result && result.reward_event_type === "valued") {
       toast("Ad finished. Checking your reward...");
       setAdBusy("monetag", true, "Checking reward...");
-      const credited = await waitForReward(beforePoints);
+      const credited = await waitForReward(beforePoints,rewardPoints);
       await loadAdStatus();
-      if (credited) toast("10 points added.");
-      else if (adCap.cap_reached) toast("That's all 20 ads for today. No points were added.", true);
+      if (credited) toast(rewardPoints + " points added.");
+      else if (adCap.cap_reached) toast("Daily limit reached (" + adCap.daily_cap + "). No points were added.", true);
       else toast("Ad finished. The reward is still being confirmed.");
     } else {
       toast("The ad was not completed. No points were added.", true);
@@ -1259,8 +1608,9 @@ async function watchAdsunRewardedAd(){
   if (adBusy) return;
   if (!tg || !tg.initData) return toast("Open EarnWave from Telegram to watch ads.", true);
   if (!sdkReady("adsun")) return toast("The ad player is still loading. Try again in a moment.", true);
-  if (!adStatus.adsun || !adStatus.adsun.configured) return toast("Not available right now.", true);
+  if (!adStatus.adsun || !adStatus.adsun.playable) return toast("Not available right now.", true);
   const beforePoints = Number(me && me.points || 0);
+  const rewardPoints = Number(adStatus.adsun.reward_points || 10);
   setAdBusy("adsun", true, "Loading ad...");
   try {
     const controller = window.Adsun.init({blockId:"50410", debug:false});
@@ -1271,8 +1621,8 @@ async function watchAdsunRewardedAd(){
     setAdBusy("adsun", true, "Checking reward...");
     const credited = await waitForReward(beforePoints);
     await loadAdStatus();
-    if (credited) toast("10 points added.");
-    else if (adCap.cap_reached) toast("That's all 20 ads for today. No points were added.", true);
+    if (credited) toast(rewardPoints + " points added.");
+    else if (adCap.cap_reached) toast("Daily limit reached (" + adCap.daily_cap + "). No points were added.", true);
     else toast("Ad finished. The reward is still being confirmed.");
   } catch (e) {
     toast((e && (e.description || e.message)) || "The ad could not be completed.", true);
@@ -1296,6 +1646,244 @@ function showError(id, title, message){
 }
 function paintPoints(id, points){ animateValue(el(id), points); }
 
+async function loadAchievements(){
+  const box = el("achievementList");
+  if (!box || !tg || !tg.initData) return;
+  try {
+    const d = await api("/api/achievements");
+    const items = Array.isArray(d.items) ? d.items : [];
+    setText("achievementCount", Number(d.unlocked || 0) + " / " + Number(d.total || items.length));
+    if (!items.length) {
+      box.innerHTML = '<div class="empty">No milestones available yet.</div>';
+      return;
+    }
+    box.innerHTML = items.map(item => {
+      const progress = Number(item.progress || 0);
+      const target = Math.max(1, Number(item.target || 1));
+      const percent = Math.min(100, Math.round(progress / target * 100));
+      const unlocked = !!item.unlocked;
+      return '<div class="panel" style="margin-bottom:10px"><div class="row"><span class="tile ' + (unlocked ? 'gold' : '') + '">' + (unlocked ? '✦' : '◇') + '</span><div style="flex:1;min-width:0"><h3>' + esc(item.title) + '</h3><p>' + esc(item.description) + '</p></div><span class="badge ' + (unlocked ? 'green' : '') + '">' + (unlocked ? 'Unlocked' : 'In progress') + '</span></div><div class="cell"><span>' + progress.toLocaleString() + ' / ' + target.toLocaleString() + '</span><strong>' + percent + '%</strong></div><div style="height:5px;border-radius:99px;background:var(--line);overflow:hidden"><div style="height:100%;width:' + percent + '%;background:var(--accent);border-radius:99px"></div></div></div>';
+    }).join("");
+  } catch (e) {
+    showError("achievementList", "Could not load achievements", e.message);
+  }
+}
+async function loadNotifications(){
+  const box = el("notificationList");
+  if (!box || !tg || !tg.initData) return;
+  try {
+    const d = await api("/api/notifications");
+    const items = Array.isArray(d.items) ? d.items : [];
+    const unread = Number(d.unread || 0);
+    setText("notificationUnread", unread + " new");
+    const mark = el("markNotificationsRead");
+    if (mark) mark.disabled = unread === 0;
+    if (!items.length) {
+      box.innerHTML = '<div class="empty">You are all caught up. New rewards and account updates will appear here.</div>';
+      return;
+    }
+    box.innerHTML = items.map(item => {
+      const fresh = !item.is_read;
+      const when = item.created_at ? new Date(item.created_at).toLocaleString() : "";
+      const symbol = item.kind === "reward" ? "✦" : (item.kind === "withdrawal" ? "↗" : (item.kind === "deposit" ? "＋" : (item.kind === "campaign" ? "◎" : "•")));
+      return '<div class="cell" style="align-items:flex-start;gap:12px;padding-left:0;padding-right:0"><span class="tile ' + (fresh ? 'gold' : '') + '">' + symbol + '</span><div style="flex:1;min-width:0"><div class="row" style="justify-content:space-between;gap:8px"><strong>' + esc(item.title) + '</strong>' + (fresh ? '<span class="badge green">New</span>' : '') + '</div><p style="margin:5px 0 3px">' + esc(item.message) + '</p><small class="muted">' + esc(when) + '</small></div></div>';
+    }).join("");
+  } catch (e) {
+    showError("notificationList", "Could not load notifications", e.message);
+  }
+}
+async function markNotificationsRead(){
+  const button = el("markNotificationsRead");
+  if (button) button.disabled = true;
+  try {
+    await api("/api/notifications/read", {method:"POST", body:JSON.stringify({})});
+    await loadNotifications();
+    toast("All notifications marked as read.");
+  } catch (e) {
+    toast(e.message || "Could not update notifications.", true);
+    if (button) button.disabled = false;
+  }
+}
+
+let vipMembershipData=null, vipSelectedPlan=null;
+function closeVipPurchase(){
+  const box=el("vipPurchasePanel");if(box)box.classList.add("hidden");
+  vipSelectedPlan=null;
+}
+function selectVipStars(code){
+  const plan=(vipMembershipData?.plans||[]).find(p=>p.code===code);
+  if(!plan||!plan.allow_stars||Number(plan.price_stars)<1)return toast("Telegram Stars purchase is not configured for this tier.",true);
+  vipSelectedPlan=plan;
+  setText("vipPurchaseTitle","Buy "+plan.name+" Membership");
+  setText("vipPurchaseHint","Pay "+Number(plan.price_stars).toLocaleString()+" Telegram Stars for "+Number(plan.duration_days)+" days. Membership activates only after Telegram confirms payment.");
+  el("vipPurchasePanel")?.classList.remove("hidden");
+  el("vipPurchasePanel")?.scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function submitVipStars(){
+  if(!vipSelectedPlan)return;
+  const p=vipSelectedPlan;
+  try{
+    const d=await api("/api/membership/purchase",{method:"POST",body:JSON.stringify({plan_code:p.code})});
+    if(!d.invoice_url)throw new Error("Telegram did not return a payment invoice.");
+    closeVipPurchase();
+    if(tg&&typeof tg.openInvoice==="function"){
+      tg.openInvoice(d.invoice_url,async status=>{
+        if(status==="paid"){
+          toast("⭐ Payment confirmed. Your VIP Membership is activating.");
+          await loadMe();await loadVipMembership();
+        }else if(status==="failed"){
+          toast("Telegram could not complete the payment. You have not been charged.",true);
+        }else if(status==="pending"){
+          toast("Payment is processing. Your membership will activate after confirmation.");
+          await loadVipMembership();
+        }else{
+          toast("Payment was cancelled. No Stars were charged.");
+        }
+      });
+    }else if(tg&&typeof tg.openLink==="function"){
+      tg.openLink(d.invoice_url);
+    }else{
+      window.location.href=d.invoice_url;
+    }
+  }catch(e){toast(e.message,true);}
+}
+async function loadAdminVipStarsOrders(){
+  if(!isAdmin)return;
+  try{
+    const d=await api("/api/admin/vip-stars-orders"),box=el("adminVipStarsOrderList");
+    if(!box)return;
+    box.innerHTML=(d.orders||[]).length?d.orders.map(o=>'<div class="cell" style="align-items:flex-start"><div style="flex:1;min-width:0"><strong>#'+Number(o.id)+' · '+esc(o.name)+'</strong><div class="sub">User '+Number(o.user_id)+' · '+Number(o.amount_stars).toLocaleString()+' ⭐ · '+esc(o.status)+'</div><div class="sub">Created '+esc(when(o.created_at))+'</div></div>'+(o.status==="paid"?'<button class="btn danger smallbtn" type="button" onclick="refundVipStars('+Number(o.id)+')">Refund</button>':'')+'</div>').join(""):'<div class="empty">No VIP Stars purchases yet.</div>';
+  }catch(e){showError("adminVipStarsOrderList","Could not load VIP Stars purchases",e.message);}
+}
+async function refundVipStars(id){
+  if(!confirm("Refund VIP Stars order #"+id+" through Telegram and revoke the membership granted by this order?"))return;
+  try{
+    const d=await api("/api/admin/vip-stars-refund",{method:"POST",body:JSON.stringify({id})});
+    toast(d.message||"VIP Stars payment refunded.");
+    await loadAdminVipStarsOrders();await loadAdminVipOverview();
+  }catch(e){toast(e.message,true);}
+}
+
+async function loadVipMembership(){
+  if(!tg||!tg.initData){showError("vipPlanList","Membership preview","Open EarnWave from Telegram to view membership plans.");return;}
+  try{
+    const d=await api("/api/membership"), c=d.current;
+    vipMembershipData=d;
+    setText("vipStatusBadge",c&&c.vip_badge_enabled?c.badge_label:"STANDARD MEMBER");
+    setText("vipCardBadge",c&&c.vip_badge_enabled?c.badge_label:"MEMBER");
+    setText("vipCardName",c?c.name:"Standard Member");
+    setText("vipCardCode",c?c.code.toUpperCase():"STANDARD");
+    setText("vipCardExpiry",c?(Number(c.days_remaining)<=3?"Expires soon · ":"Active until ")+when(c.expires_at)+" · "+Number(c.days_remaining)+" day"+(Number(c.days_remaining)===1?"":"s")+" remaining":"No active VIP plan. Explore the available tiers.");
+    const heroBadge=el("vipHeroBadge");
+    if(heroBadge){heroBadge.hidden=!(c&&c.vip_badge_enabled);heroBadge.textContent=c?c.badge_label:"VIP MEMBER";}
+    const priorityBox=el("vipPrioritySupport");
+    if(priorityBox)priorityBox.classList.toggle("hidden",!(c&&c.priority_support_enabled));
+    const entitlementBox=el("vipEntitlementPanel");
+    if(entitlementBox){
+      entitlementBox.classList.toggle("hidden",!c);
+      entitlementBox.innerHTML=c?'<div class="cell"><span>VIP Badge</span><strong>'+(c.vip_badge_enabled?'Enabled':'Not included')+'</strong></div><div class="cell"><span>Priority Support</span><strong>'+(c.priority_support_enabled?'Enabled':'Not included')+'</strong></div><div class="cell"><span>Early Access</span><strong>'+(c.early_access_enabled?'Enabled':'Not included')+'</strong></div>':'';
+    }
+    const benefits=el("vipCurrentBenefits");
+    if(benefits) benefits.innerHTML=c&&c.benefits.length?c.benefits.map(x=>'<div class="cell"><span>✦</span><strong>'+esc(x)+'</strong></div>').join(""):'<div class="cell"><span>Status</span><strong>'+(c?"Active":"Standard member")+'</strong></div>';
+    const plans=el("vipPlanList");
+    if(plans) plans.innerHTML=(d.plans||[]).length?d.plans.map(p=>{
+      const list=p.benefits.length?'<ul>'+p.benefits.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>':'<p class="note">Benefits will be announced by EarnWave.</p>';
+      const featureFlags='<div class="vip-feature-flags"><span>Badge '+(p.vip_badge_enabled?'✓':'—')+'</span><span>Priority support '+(p.priority_support_enabled?'✓':'—')+'</span><span>Early access '+(p.early_access_enabled?'✓':'—')+'</span></div>';
+      const price=Number(p.price_stars)>0?Number(p.price_stars).toLocaleString()+" ⭐":"Price not configured";
+      const actions=(p.allow_stars&&Number(p.price_stars)>0?'<button class="btn" type="button" onclick="selectVipStars(\''+esc(p.code)+'\')">Buy with Telegram Stars ⭐</button>':'');
+      return '<div class="vip-plan-card" data-accent="'+esc(p.accent)+'"><div class="row"><h3>'+esc(p.name)+'</h3><span class="badge">'+esc(p.badge_label)+'</span></div><div class="vip-plan-meta"><span>'+Number(p.duration_days)+' days</span><strong>'+(price||"Price coming soon")+'</strong></div>'+list+featureFlags+(actions?'<div class="vip-buy-actions">'+actions+'</div>':'<p class="note">Purchase is not currently enabled for this tier.</p>')+'</div>';
+    }).join(""):'<div class="empty">No membership plans are currently available.</div>';
+    const history=el("vipHistoryList");
+    if(history) history.innerHTML=(d.history||[]).length?d.history.map(x=>'<div class="vip-history-item"><div class="row"><strong>'+esc(x.name)+'</strong><span class="badge">'+esc(chipLabel(x.status))+'</span></div><p class="note">Started '+esc(when(x.started_at))+' · Expires '+esc(when(x.expires_at))+' · Record #'+Number(x.id)+'</p></div>').join(""):'<div class="empty">Your membership history will appear here.</div>';
+    const payments=el("vipPaymentHistory");
+    if(payments)payments.innerHTML=(d.payment_history||[]).length?d.payment_history.map(x=>'<div class="vip-history-item"><div class="row"><strong>Order #'+Number(x.id)+' · '+esc(x.plan_code)+'</strong><span class="badge">'+esc(chipLabel(x.status))+'</span></div><p class="note">'+(x.method==="stars"?Number(x.amount).toLocaleString()+" ⭐ Telegram Stars":x.method==="legacy_usdt"?money(x.amount,8)+" USDT (legacy)":Number(x.amount).toLocaleString()+" points (legacy)")+' · '+esc(when(x.created_at))+'</p></div>').join(""):'<div class="empty">No membership purchases yet.</div>';
+    const supportHistory=el("vipSupportHistory");
+    if(supportHistory)supportHistory.innerHTML=(d.support_tickets||[]).length?d.support_tickets.map(t=>'<div class="vip-history-item"><div class="row"><strong>#'+Number(t.id)+' · '+esc(t.subject)+'</strong><span class="badge">'+esc(chipLabel(t.status))+'</span></div><p class="note">'+esc(t.message)+'</p>'+(t.admin_note?'<p class="note">Admin: '+esc(t.admin_note)+'</p>':'')+'</div>').join(""):'<div class="empty">No priority support requests yet.</div>';
+  }catch(e){showError("vipPlanList","Could not load memberships",e.message);}
+}
+async function submitVipSupport(){
+  const subject=(el("vipSupportSubject").value||"").trim();
+  const message=(el("vipSupportMessage").value||"").trim();
+  if(subject.length<4||message.length<10)return toast("Add a subject and a message with at least 10 characters.",true);
+  try{
+    const d=await api("/api/vip-support",{method:"POST",body:JSON.stringify({subject,message})});
+    el("vipSupportSubject").value="";el("vipSupportMessage").value="";
+    toast(d.message||"Priority request sent.");await loadVipMembership();
+  }catch(e){toast(e.message,true);}
+}
+async function loadAdminVipOverview(){
+  if(!isAdmin)return;
+  try{
+    const d=await api("/api/admin/vip-overview"),box=el("adminVipOverview");
+    if(!box)return;
+    const r=d.revenue_30d||{};
+    box.innerHTML='<div class="vip-stat"><span>Active members</span><strong>'+Number(d.active_members||0).toLocaleString()+'</strong></div><div class="vip-stat"><span>Expiring in 7 days</span><strong>'+Number(d.expiring_7d||0).toLocaleString()+'</strong></div><div class="vip-stat"><span>Expired records</span><strong>'+Number(d.expired_records||0).toLocaleString()+'</strong></div><div class="vip-stat"><span>Pending Stars orders</span><strong>'+Number(r.pending_stars||0).toLocaleString()+'</strong></div><div class="vip-stat"><span>Stars revenue · 30 days</span><strong>'+Number(r.stars||0).toLocaleString()+' ⭐</strong></div><div class="vip-tier-counts">'+(d.tiers||[]).map(t=>'<span>'+esc(t.name)+': <strong>'+Number(t.active_count||0)+'</strong></span>').join("")+'</div>';
+  }catch(e){showError("adminVipOverview","Could not load VIP overview",e.message);}
+}
+async function loadAdminVipSupport(){
+  if(!isAdmin)return;
+  try{
+    const d=await api("/api/admin/vip-support"),box=el("adminVipSupportList");
+    if(!box)return;
+    box.innerHTML=(d.tickets||[]).length?d.tickets.map(t=>'<div class="cell" style="align-items:flex-start"><div style="flex:1;min-width:0"><strong>#'+Number(t.id)+' · '+esc(t.subject)+'</strong><div class="sub">User '+Number(t.user_id)+' · '+esc(t.plan_name)+' · '+esc(t.status)+'</div><p class="note">'+esc(t.message)+'</p>'+(t.admin_note?'<p class="note">Previous note: '+esc(t.admin_note)+'</p>':'')+'</div>'+(t.status==="open"||t.status==="in_progress"?'<div class="vip-buy-actions"><button class="btn smallbtn" type="button" onclick="updateVipSupport('+Number(t.id)+',\'in_progress\')">In progress</button><button class="btn secondary smallbtn" type="button" onclick="updateVipSupport('+Number(t.id)+',\'resolved\')">Resolve</button></div>':'<span class="badge">'+esc(t.status)+'</span>')+'</div>').join(""):'<div class="empty">No VIP support tickets yet.</div>';
+  }catch(e){showError("adminVipSupportList","Could not load VIP support",e.message);}
+}
+async function updateVipSupport(id,status){
+  const admin_note=prompt("Optional note for the member:")||"";
+  try{
+    const d=await api("/api/admin/vip-support-action",{method:"POST",body:JSON.stringify({id,status,admin_note})});
+    toast(d.message||"Support ticket updated.");await loadAdminVipSupport();
+  }catch(e){toast(e.message,true);}
+}
+
+async function loadAdminVipPlans(){
+  if(!isAdmin)return;
+  try{
+    const d=await api("/api/admin/vip-plans"), list=el("adminVipPlanList"), select=el("vipGrantPlan");
+    window.vipAdminPlansData=d.plans||[];
+    if(select)select.innerHTML=(d.plans||[]).filter(p=>p.is_active).map(p=>'<option value="'+esc(p.code)+'">'+esc(p.name)+'</option>').join("")||'<option value="">No active plans</option>';
+    if(list)list.innerHTML=(d.plans||[]).map(p=>'<div class="cell"><div style="flex:1"><strong>'+esc(p.name)+'</strong><div class="sub">'+esc(p.code)+' · '+Number(p.duration_days)+' days · '+(Number(p.price_stars)>0?Number(p.price_stars).toLocaleString()+' ⭐':'No Stars price')+' · '+(p.allow_stars?'Stars on':'Stars off')+' · Badge '+(p.vip_badge_enabled?'on':'off')+' · Priority '+(p.priority_support_enabled?'on':'off')+' · Early access '+(p.early_access_enabled?'on':'off')+'</div></div><div class="vip-buy-actions"><span class="badge">'+(p.is_active?'Active':'Hidden')+'</span><button class="btn quiet smallbtn" type="button" onclick="editVipPlan(\''+esc(p.code)+'\')">Edit</button></div></div>').join("");
+  }catch(e){showError("adminVipPlanList","Could not load VIP plans",e.message);}
+}
+function newVipPlan(){
+  ["vipPlanCode","vipPlanName","vipPlanBadge","vipPlanStars","vipPlanBenefits"].forEach(id=>{el(id).value="";});
+  el("vipPlanCode").readOnly=false;el("vipPlanBadge").value="VIP";el("vipPlanAccent").value="gold";
+  el("vipPlanDays").value=30;el("vipPlanOrder").value=10;el("vipPlanActive").checked=true;
+  el("vipAllowStars").checked=true;el("vipBadgeEnabled").checked=true;
+  el("vipPrioritySupportEnabled").checked=false;el("vipEarlyAccessEnabled").checked=false;
+}
+function editVipPlan(code){
+  const p=(window.vipAdminPlansData||[]).find(x=>x.code===code);
+  if(!p)return toast("VIP plan not found.",true);
+  el("vipPlanCode").value=p.code;el("vipPlanName").value=p.name;el("vipPlanBadge").value=p.badge_label;
+  el("vipPlanAccent").value=p.accent;el("vipPlanDays").value=p.duration_days;
+  el("vipPlanStars").value=p.price_stars;
+  el("vipPlanBenefits").value=(p.benefits||[]).join(String.fromCharCode(10));
+  el("vipPlanOrder").value=p.sort_order;el("vipPlanActive").checked=!!p.is_active;
+  el("vipAllowStars").checked=!!p.allow_stars;
+  el("vipBadgeEnabled").checked=!!p.vip_badge_enabled;
+  el("vipPrioritySupportEnabled").checked=!!p.priority_support_enabled;
+  el("vipEarlyAccessEnabled").checked=!!p.early_access_enabled;
+  el("vipPlanCode").readOnly=true;
+  toast("Editing "+p.name+". Save changes when ready.");
+  el("vipPlanCode").scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function saveVipPlan(){
+  const data={code:(el("vipPlanCode").value||"").trim().toLowerCase(),name:(el("vipPlanName").value||"").trim(),badge_label:el("vipPlanBadge").value||"VIP",accent:el("vipPlanAccent").value,duration_days:Number(el("vipPlanDays").value),price_stars:Number(el("vipPlanStars").value||0),benefits:(el("vipPlanBenefits").value||"").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean),sort_order:Number(el("vipPlanOrder").value||0),is_active:!!el("vipPlanActive").checked,allow_stars:!!el("vipAllowStars").checked,vip_badge_enabled:!!el("vipBadgeEnabled").checked,priority_support_enabled:!!el("vipPrioritySupportEnabled").checked,early_access_enabled:!!el("vipEarlyAccessEnabled").checked};
+  try{await api("/api/admin/vip-plans",{method:"POST",body:JSON.stringify(data)});toast("VIP plan saved.");await loadAdminVipPlans();await loadAdminVipStarsOrders();await loadVipMembership();}catch(e){toast(e.message,true);}
+}
+async function grantVipMembership(){
+  const user_id=Number(el("vipGrantUser").value),plan_code=el("vipGrantPlan").value;
+  if(!Number.isSafeInteger(user_id)||user_id<=0||!plan_code)return toast("Enter a valid user ID and plan.",true);
+  if(!confirm("Grant "+plan_code+" membership to user "+user_id+"?"))return;
+  try{const d=await api("/api/admin/vip-membership",{method:"POST",body:JSON.stringify({action:"grant",user_id,plan_code})});toast("Membership granted. Record #"+d.membership_id);await loadAdminVipPlans();}catch(e){toast(e.message,true);}
+}
+async function revokeVipMembership(){
+  const user_id=Number(el("vipGrantUser").value),membership_id=Number(el("vipRevokeId").value);
+  if(!Number.isSafeInteger(user_id)||user_id<=0||!Number.isSafeInteger(membership_id)||membership_id<=0)return toast("Enter user ID and membership record ID.",true);
+  if(!confirm("Revoke membership record #"+membership_id+"?"))return;
+  try{await api("/api/admin/vip-membership",{method:"POST",body:JSON.stringify({action:"revoke",user_id,membership_id})});toast("Membership revoked.");await loadVipMembership();}catch(e){toast(e.message,true);}
+}
 async function loadMe(){
   const d = await api("/api/me");
   me = d;
@@ -1418,6 +2006,190 @@ async function claimDailyCheckin(){
     await loadDailyCheckin();
   }
 }
+
+async function loadLeaderboard(period){
+  const selected = period === "all_time" ? "all_time" : "weekly";
+  const weeklyTab = el("leaderboardWeeklyTab"), allTab = el("leaderboardAllTab");
+  if (weeklyTab) { weeklyTab.classList.toggle("active", selected === "weekly"); weeklyTab.setAttribute("aria-selected", selected === "weekly" ? "true" : "false"); }
+  if (allTab) { allTab.classList.toggle("active", selected === "all_time"); allTab.setAttribute("aria-selected", selected === "all_time" ? "true" : "false"); }
+  const box = el("leaderboardList"), self = el("leaderboardSelf");
+  if (!box || !self) return;
+  if (!tg || !tg.initData) { showError("leaderboardList", "Leaderboard unavailable", "Open EarnWave from Telegram to view live rankings."); return; }
+  box.innerHTML = skeleton();
+  try {
+    const d = await api("/api/leaderboard?period=" + selected);
+    self.innerHTML = '<span>Your ' + (selected === "weekly" ? "weekly" : "all-time") + ' rank</span><strong>' +
+      (d.my_rank ? "#" + Number(d.my_rank).toLocaleString() + " · " + Number(d.my_points).toLocaleString() + " pts" : "Not ranked yet") + '</strong>';
+    if (!d.leaderboard || !d.leaderboard.length) {
+      return showError("leaderboardList", "No rankings yet", "Earn verified points to appear on the leaderboard.");
+    }
+    box.innerHTML = d.leaderboard.map(item => {
+      const rank = Number(item.rank);
+      const tone = rank === 1 ? "gold" : rank === 2 ? "silver" : rank === 3 ? "bronze" : "";
+      return '<div class="leaderboard-row ' + (item.is_me ? "me" : "") + '">' +
+        '<span class="leaderboard-rank ' + tone + '">' + rank + '</span>' +
+        '<div class="leaderboard-person">' + esc(item.label) + (item.is_me ? '<small>You</small>' : '') + '</div>' +
+        '<strong class="leaderboard-points">' + Number(item.points).toLocaleString("en-US") + ' pts</strong></div>';
+    }).join("");
+  } catch (e) {
+    showError("leaderboardList", "Could not load leaderboard", e.message);
+    self.innerHTML = '<span>Your rank</span><strong>Unavailable</strong>';
+  }
+}
+
+async function loadMyCommunityContributions(){
+  const box=el("myCommunityContributions");if(!box)return;
+  try{const d=await api("/api/community/contributions");
+    box.innerHTML=!d.items.length?'<p class="note">You have not submitted a contribution yet.</p>':d.items.map(x=>'<div class="cell"><span>'+esc(x.title)+'<small class="note">'+esc(x.category)+' · '+esc(x.created_at.slice(0,10))+'</small></span><span class="end"><span class="badge '+(x.status==="approved"?"green":x.status==="rejected"?"red":"yellow")+'">'+esc(chipLabel(x.status))+'</span><small class="note">'+Number(x.reward_points)+' pts</small></span></div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function submitCommunityContribution(){
+  const data={title:(el("contributionTitle")?.value||"").trim(),category:(el("contributionCategory")?.value||"General").trim(),content:(el("contributionContent")?.value||"").trim(),resource_url:(el("contributionUrl")?.value||"").trim()};
+  if(!data.title||!data.content)return toast("Add a title and contribution first.",true);
+  try{const d=await api("/api/community/contributions",{method:"POST",body:JSON.stringify(data)});toast(d.message||"Submitted.");["contributionTitle","contributionCategory","contributionContent","contributionUrl"].forEach(id=>{if(el(id))el(id).value="";});await loadMyCommunityContributions();}
+  catch(e){toast(e.message,true);}
+}
+async function loadCommunityContributionQueue(){
+  const box=el("communityContributionQueue");if(!box||!isAdmin)return;
+  try{const d=await api("/api/admin/community/contributions");
+    box.innerHTML=!d.items.length?'<p class="note">No contributions waiting.</p>':d.items.map(x=>'<div class="panel"><strong>'+esc(x.title)+'</strong><p class="note">User '+esc(x.user_id)+' · '+esc(x.category)+'</p><p>'+esc(x.content)+'</p>'+(x.resource_url?'<p><a href="'+esc(x.resource_url)+'" target="_blank" rel="noopener">Open resource</a></p>':'')+'<div class="actions"><button class="btn success smallbtn" onclick="reviewCommunityContribution('+x.id+',\'approve\')">Approve + reward</button><button class="btn danger smallbtn" onclick="reviewCommunityContribution('+x.id+',\'reject\')">Reject</button></div></div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function reviewCommunityContribution(id,action){
+  let reward=0;if(action==="approve"){const raw=prompt("Points to award (1–10,000):","20");if(raw===null)return;reward=Number(raw);if(!Number.isInteger(reward)||reward<1||reward>10000)return toast("Enter 1–10,000 whole points.",true);}
+  if(!confirm(action==="approve"?"Approve and award "+reward+" points?":"Reject this contribution?"))return;
+  try{const d=await api("/api/admin/community/contributions/review",{method:"POST",body:JSON.stringify({id,action,reward_points:reward})});toast(d.message||"Review saved.");await Promise.all([loadCommunityContributionQueue(),loadMyCommunityContributions(),loadAdminSummary()]);}
+  catch(e){toast(e.message,true);}
+}
+
+async function loadSponsorChallenges(){
+  const box=el("sponsorChallengeList");if(!box)return;
+  try{const d=await api("/api/community/sponsor-challenges");
+    box.innerHTML=!d.challenges.length?'<div class="empty">No sponsor challenges are open right now.</div>':d.challenges.map(c=>{
+      const options=c.options.map((o,i)=>'<label class="choice"><input type="radio" name="sponsorAnswer'+c.id+'" value="'+i+'"> '+esc(o)+'</label>').join("");
+      return '<div class="panel"><div class="row"><div style="flex:1"><h3>'+esc(c.title)+'</h3><p class="note">'+c.completed+'/'+c.max_participants+' participants</p></div><span class="badge">'+c.reward_points+' pts</span></div><p>'+esc(c.description)+'</p><strong>'+esc(c.question)+'</strong><div class="choice-list">'+options+'</div>'+
+      (c.attempted?'<p class="note">'+(c.is_correct?'Correct answer · reward credited':'Attempt completed · no reward')+'</p>':'<button class="btn" type="button" onclick="answerSponsorChallenge('+c.id+')">Submit answer</button>')+'</div>';
+    }).join("");
+  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+async function createSponsorChallenge(){
+  const options=(el("sponsorChallengeOptions")?.value||"").split("\n").map(x=>x.trim()).filter(Boolean);
+  const data={title:(el("sponsorChallengeTitle")?.value||"").trim(),description:(el("sponsorChallengeDescription")?.value||"").trim(),question:(el("sponsorChallengeQuestion")?.value||"").trim(),options,answer:Number(el("sponsorChallengeAnswer")?.value)-1,reward_points:Number(el("sponsorChallengeReward")?.value),max_participants:Number(el("sponsorChallengeSlots")?.value)};
+  if(!data.title||!data.description||!data.question)return toast("Complete the challenge details first.",true);
+  try{const d=await api("/api/community/sponsor-challenges",{method:"POST",body:JSON.stringify(data)});toast(d.message||"Submitted for review.");["sponsorChallengeTitle","sponsorChallengeDescription","sponsorChallengeQuestion","sponsorChallengeOptions"].forEach(id=>{if(el(id))el(id).value="";});await Promise.all([loadSponsorChallenges(),refreshWallet(),loadSponsorAdminQueue()]);}
+  catch(e){toast(e.message,true);}
+}
+async function answerSponsorChallenge(id){
+  const selected=document.querySelector('input[name="sponsorAnswer'+id+'"]:checked');if(!selected)return toast("Choose an answer first.",true);
+  try{const d=await api("/api/community/sponsor-challenges/"+id+"/answer",{method:"POST",body:JSON.stringify({answer:Number(selected.value)})});toast(d.message||"Answer submitted.");await Promise.all([loadSponsorChallenges(),loadMe(),loadHomeHistory()]);}
+  catch(e){toast(e.message,true);}
+}
+async function loadSponsorAdminQueue(){
+  const box=el("sponsorChallengeQueue");if(!box||!isAdmin)return;
+  try{const d=await api("/api/admin/community/sponsor-queue");
+    box.innerHTML=!d.items.length?'<p class="note">No sponsor challenges waiting.</p>':d.items.map(c=>'<div class="panel"><strong>'+esc(c.title)+'</strong><p class="note">Sponsor '+esc(c.sponsor_id)+' · '+c.reward_points+' pts × '+c.max_participants+' · '+esc(c.budget)+' USDT</p><p>'+esc(c.description)+'</p><p>'+esc(c.question)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewSponsorChallenge('+c.id+',\'approve\')">Approve</button><button class="btn danger smallbtn" onclick="reviewSponsorChallenge('+c.id+',\'reject\')">Reject + refund</button></div></div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function reviewSponsorChallenge(id,action){
+  if(!confirm(action==="approve"?"Publish this sponsor challenge?":"Reject and refund the sponsor budget?"))return;
+  try{const d=await api("/api/admin/community/sponsor-review",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Review saved.");await Promise.all([loadSponsorAdminQueue(),loadSponsorChallenges(),refreshWallet()]);}
+  catch(e){toast(e.message,true);}
+}
+
+async function loadJobsBoard(){
+  const box=el("communityJobsList");if(!box)return;
+  try{const d=await api("/api/community/jobs");
+    box.innerHTML=!d.jobs.length?'<div class="empty">No funded jobs are open right now.</div>':d.jobs.map(j=>{
+      const st=j.status||"",done=!!st;
+      return '<div class="panel"><div class="row"><div style="flex:1"><h3>'+esc(j.title)+'</h3><p class="note">'+esc(j.category)+' · '+j.completed+'/'+j.slots+' workers</p></div><span class="badge">'+Number(j.reward_points).toLocaleString()+' pts</span></div><p>'+esc(j.description)+'</p><p class="note">'+esc(j.reward_usdt)+' USDT per approved submission</p>'+
+      (j.is_mine?'<span class="badge">Your job</span>':done?'<span class="badge">'+esc(chipLabel(st))+'</span>':'<label for="jobProof'+j.id+'">Your work / proof</label><textarea id="jobProof'+j.id+'" rows="3" maxlength="4000" placeholder="Describe your completed work or add a link"></textarea><button class="btn" type="button" onclick="submitCommunityJob('+j.id+')">Submit work</button>')+'</div>';
+    }).join("");
+    const mine=el("myCommunityJobs");if(mine)mine.innerHTML=!d.my_jobs.length?'<p class="note">You have not posted any jobs yet.</p>':d.my_jobs.map(j=>'<div class="cell"><span>'+esc(j.title)+'<small class="note">'+j.completed+'/'+j.slots+' approved · '+esc(j.status)+'</small></span><strong>'+esc(j.reward_usdt)+' USDT</strong></div>').join("");
+  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+async function createCommunityJob(){
+  const data={title:(el("communityJobTitle")?.value||"").trim(),category:(el("communityJobCategory")?.value||"General").trim(),reward_usdt:(el("communityJobReward")?.value||"").trim(),slots:Number(el("communityJobSlots")?.value),description:(el("communityJobDescription")?.value||"").trim()};
+  if(!data.title||!data.description)return toast("Enter the job title and instructions.",true);
+  try{const d=await api("/api/community/jobs",{method:"POST",body:JSON.stringify(data)});toast(d.message||"Job published.");["communityJobTitle","communityJobCategory","communityJobDescription"].forEach(id=>{if(el(id))el(id).value="";});await Promise.all([loadJobsBoard(),refreshWallet()]);}
+  catch(e){toast(e.message,true);}
+}
+async function submitCommunityJob(id){
+  const proof=(el("jobProof"+id)?.value||"").trim();if(!proof)return toast("Add your work or proof first.",true);
+  try{const d=await api("/api/community/jobs/"+id+"/submit",{method:"POST",body:JSON.stringify({proof})});toast(d.message||"Submitted.");await loadJobsBoard();}
+  catch(e){toast(e.message,true);}
+}
+async function loadCommunityJobQueue(){
+  const box=el("communityJobReviewQueue");if(!box||!isAdmin)return;
+  try{const d=await api("/api/admin/community/jobs-queue");
+    box.innerHTML=!d.items.length?'<p class="note">No job submissions waiting.</p>':d.items.map(s=>'<div class="panel"><strong>'+esc(s.title)+'</strong><p class="note">User '+esc(s.user_id)+' · '+Number(s.reward_points)+' points</p><p>'+esc(s.proof)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewCommunityJob('+s.id+',\'approve\')">Approve</button><button class="btn danger smallbtn" onclick="reviewCommunityJob('+s.id+',\'reject\')">Reject</button></div></div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function reviewCommunityJob(id,action){
+  if(!confirm((action==="approve"?"Approve and pay points":"Reject")+" this job submission?"))return;
+  try{const d=await api("/api/admin/community/jobs-review",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Review saved.");await loadCommunityJobQueue();await loadJobsBoard();await loadAdminSummary();}
+  catch(e){toast(e.message,true);}
+}
+
+async function loadCommunityEarning(){
+  if (!tg || !tg.initData) return;
+  await Promise.all([loadDailyKnowledge(),loadSkillChallenges(),loadJobsBoard(),loadSponsorChallenges(),loadMyCommunityContributions()]);
+  if (isAdmin) { const p=el("communityAdminPanel"); if(p)p.classList.remove("hidden"); await Promise.all([loadCommunityAdminQueue(),loadCommunityJobQueue(),loadSponsorAdminQueue(),loadCommunityContributionQueue()]); }
+}
+async function loadDailyKnowledge(){
+  const box=el("dailyKnowledgeBody"); if(!box)return;
+  try{
+    const d=await api("/api/community/daily");
+    if(!d.quiz){box.innerHTML='<p class="note">No quiz published for today yet. Check back soon.</p>';return;}
+    const q=d.quiz; setText("dailyKnowledgeReward",Number(q.reward_per_correct)+" pts / correct");
+    if(d.attempt){box.innerHTML='<strong>Completed</strong><p class="note">Score: '+Number(d.attempt.score)+'/'+Number(d.attempt.total)+' · Earned '+Number(d.attempt.points_awarded)+' points.</p>';return;}
+    box.innerHTML='<h3>'+esc(q.title)+'</h3><p class="note">'+esc(q.date)+' · '+q.questions.length+' questions</p>'+
+      q.questions.map((x,i)=>'<div class="panel"><strong>'+(i+1)+'. '+esc(x.question)+'</strong><div class="choice-list">'+
+      x.options.map((o,j)=>'<label class="choice"><input type="radio" name="dailyAnswer'+i+'" value="'+j+'"> '+esc(o)+'</label>').join("")+'</div></div>').join("")+
+      '<button class="btn" type="button" onclick="submitDailyKnowledge('+q.questions.length+')">Submit answers</button>';
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function submitDailyKnowledge(total){
+  const answers=[]; for(let i=0;i<total;i++){const n=document.querySelector('input[name="dailyAnswer'+i+'"]:checked');if(!n)return toast("Answer every question first.",true);answers.push(Number(n.value));}
+  try{const d=await api("/api/community/daily/submit",{method:"POST",body:JSON.stringify({answers})});toast(d.message||"Quiz complete.");await Promise.all([loadDailyKnowledge(),loadMe(),loadHomeHistory()]);}
+  catch(e){toast(e.message,true);}
+}
+async function loadSkillChallenges(){
+  const box=el("skillChallengeList");if(!box)return;
+  try{const d=await api("/api/community/skills");if(!d.challenges.length){box.innerHTML='<div class="empty">No skill challenges are open right now.</div>';return;}
+    box.innerHTML=d.challenges.map(c=>{const st=c.status||"",done=!!st;const badge=st?'<span class="badge '+(st==="approved"?"green":st==="rejected"?"red":"yellow")+'">'+esc(chipLabel(st))+'</span>':"";
+      return '<div class="panel"><div class="row"><span class="tile">✧</span><div style="flex:1"><h3>'+esc(c.title)+'</h3><p class="note">'+esc(c.category)+'</p></div><span class="badge">'+Number(c.reward_points).toLocaleString()+' pts</span></div><p>'+esc(c.description)+'</p>'+badge+
+      (done?"":'<label for="skillProof'+c.id+'">Your work / proof</label><textarea id="skillProof'+c.id+'" rows="3" maxlength="4000" placeholder="Write your answer or add a link"></textarea><button class="btn" type="button" onclick="submitSkillChallenge('+c.id+')">Submit for review</button>')+'</div>';}).join("");
+  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+async function submitSkillChallenge(id){
+  const proof=(el("skillProof"+id)?.value||"").trim();if(!proof)return toast("Add your work or proof first.",true);
+  try{const d=await api("/api/community/skills/submit",{method:"POST",body:JSON.stringify({challenge_id:id,proof})});toast(d.message||"Submitted.");await loadSkillChallenges();}
+  catch(e){toast(e.message,true);}
+}
+async function createCommunityQuiz(){
+  const title=(el("communityQuizTitle")?.value||"").trim(),reward=Number(el("communityQuizReward")?.value);let questions;
+  try{questions=JSON.parse(el("communityQuizQuestions")?.value||"");}catch(e){return toast("Questions JSON is not valid.",true);}
+  try{await api("/api/admin/community/daily",{method:"POST",body:JSON.stringify({title,reward_per_correct:reward,questions})});toast("Today's quiz published.");await loadDailyKnowledge();await loadCommunityAdminQueue();}
+  catch(e){toast(e.message,true);}
+}
+async function createCommunitySkill(){
+  const data={title:(el("communitySkillTitle")?.value||"").trim(),category:(el("communitySkillCategory")?.value||"General").trim(),reward_points:Number(el("communitySkillReward")?.value),description:(el("communitySkillDescription")?.value||"").trim()};
+  try{await api("/api/admin/community/skills",{method:"POST",body:JSON.stringify(data)});toast("Skill challenge published.");["communitySkillTitle","communitySkillCategory","communitySkillDescription"].forEach(id=>{if(el(id))el(id).value="";});await loadSkillChallenges();}
+  catch(e){toast(e.message,true);}
+}
+async function loadCommunityAdminQueue(){
+  const box=el("communityReviewQueue");if(!box||!isAdmin)return;
+  try{const d=await api("/api/admin/community/queue");
+    box.innerHTML=!d.submissions.length?'<p class="note">No submissions waiting.</p>':d.submissions.map(s=>'<div class="panel"><strong>'+esc(s.title)+'</strong><p class="note">User '+esc(s.user_id)+' · '+Number(s.reward_points)+' points</p><p>'+esc(s.proof)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewCommunitySkill('+s.id+',\'approve\')">Approve</button><button class="btn danger smallbtn" onclick="reviewCommunitySkill('+s.id+',\'reject\')">Reject</button></div></div>').join("");
+    const hist=el("communityQuizHistory");if(hist)hist.innerHTML=!d.quizzes.length?'<p class="note">No quizzes published.</p>':d.quizzes.map(q=>'<div class="cell"><span>'+esc(q.title)+'<small class="note">'+esc(q.date)+' · '+q.question_count+' questions</small></span><strong>'+q.reward_per_correct+' pts</strong></div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function reviewCommunitySkill(id,action){
+  if(!confirm((action==="approve"?"Approve and award points":"Reject")+" this submission?"))return;
+  try{const d=await api("/api/admin/community/review",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Review saved.");await loadCommunityAdminQueue();await loadSkillChallenges();await loadAdminSummary();}
+  catch(e){toast(e.message,true);}
+}
+
 async function loadTasks(){
   const box = el("taskList");
   if (!box) return;
@@ -1531,8 +2303,71 @@ async function runCampaignPrimaryAction(){
     toast(d.message || "Join the channel, then come back to verify.");
   } catch (e) { toast(e.message, true); }
 }
+
+function openStarsAffiliate(){
+  if(tg&&typeof tg.openTelegramLink==="function")tg.openTelegramLink("https://t.me/EarnWaveOfficialBot");
+  else toast("Open @EarnWaveOfficialBot in Telegram to view its Affiliate Program.",true);
+}
+
+async function loadProfileThemes(){
+  try{
+    const d=await api("/api/profile-themes");
+    ownedProfileThemes=FREE_PROFILE_THEMES.concat(d.owned||[]);
+    let saved=null;try{saved=localStorage.getItem("earnwave_profile_theme_preview");}catch(e){}
+    const chosen=saved&&THEMES[saved]&&(FREE_PROFILE_THEMES.includes(saved)||ownedProfileThemes.includes(saved))?saved:"obsidian";
+    selectProfileTheme(chosen);
+    document.querySelectorAll(".premium-theme-choice").forEach(btn=>{
+      const code=btn.dataset.themeChoice,owned=ownedProfileThemes.includes(code);
+      btn.classList.toggle("locked",!owned);
+      const small=btn.querySelector("small");if(small)small.textContent=owned?"Owned · Premium":"Locked · Premium";
+    });
+    const store=el("profileThemeStore");
+    if(store){
+      const products=(d.products||[]).filter(p=>p.active);
+      store.innerHTML=!products.length?'<p class="note">Premium themes will appear here when the store is enabled.</p>':products.map(p=>{
+        const owned=ownedProfileThemes.includes(p.code);
+        return '<div class="cell"><span><strong>'+esc(p.title)+'</strong><small class="note">'+esc(p.description)+'</small></span><span class="end">'+(owned?'<span class="badge green">Owned</span>':'<button class="btn smallbtn" type="button" onclick="buyProfileTheme(&quot;'+esc(p.code)+'&quot;)">⭐ '+Number(p.price_stars)+' Stars</button>')+'</span></div>';
+      }).join("");
+    }
+    if(isAdmin){
+      const admin=el("profileThemeAdmin");if(admin)admin.classList.remove("hidden");
+      const list=el("profileThemeAdminList");
+      if(list)list.innerHTML=(d.products||[]).map(p=>'<div class="panel"><div class="row"><strong>'+esc(p.title)+'</strong><span class="badge">'+esc(p.code)+'</span></div><label for="themePrice'+esc(p.code)+'">Price (Stars)</label><input id="themePrice'+esc(p.code)+'" type="number" min="1" max="100000" value="'+Number(p.price_stars)+'"><label class="choice"><input id="themeActive'+esc(p.code)+'" type="checkbox" '+(p.active?'checked':'')+'> Store listing active</label><button class="btn secondary smallbtn" type="button" onclick="saveProfileThemeProduct(&quot;'+esc(p.code)+'&quot;)">Save product</button></div>').join("");
+      await loadStarsOrders();
+    }
+  }catch(e){const store=el("profileThemeStore");if(store)store.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function buyProfileTheme(code){
+  if(!tg||typeof tg.openInvoice!=="function")return toast("Open EarnWave inside Telegram to buy with Stars.",true);
+  try{
+    const d=await api("/api/profile-themes/purchase",{method:"POST",body:JSON.stringify({product_code:code})});
+    tg.openInvoice(d.invoice_url,status=>{
+      if(status==="paid"){toast("Payment complete. Unlocking your theme…");setTimeout(async()=>{await loadProfileThemes();await loadMe();selectProfileTheme(code);},900);}
+      else if(status==="failed")toast("Stars payment failed. Please try again.",true);
+      else if(status==="cancelled")toast("Payment cancelled.");
+    });
+  }catch(e){toast(e.message,true);}
+}
+async function saveProfileThemeProduct(code){
+  const price=Number(el("themePrice"+code)?.value),active=!!el("themeActive"+code)?.checked;
+  try{await api("/api/admin/profile-themes/product",{method:"POST",body:JSON.stringify({code,price_stars:price,active})});toast("Theme product saved.");await loadProfileThemes();}
+  catch(e){toast(e.message,true);}
+}
+async function loadStarsOrders(){
+  const box=el("profileStarsOrders");if(!box||!isAdmin)return;
+  try{const d=await api("/api/admin/stars-orders");
+    box.innerHTML=!d.items.length?'<p class="note">No Stars orders yet.</p>':d.items.map(o=>'<div class="cell"><span>#'+o.id+' · '+esc(o.title)+'<small class="note">User '+esc(o.user_id)+' · '+o.stars+' Stars</small></span><span class="end"><span class="badge">'+esc(chipLabel(o.status))+'</span>'+(o.status==="paid"?'<button class="btn danger smallbtn" onclick="refundStarsOrder('+o.id+')">Refund</button>':'')+'</span></div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function refundStarsOrder(id){
+  if(!confirm("Refund this Telegram Stars purchase and revoke its theme?"))return;
+  try{const d=await api("/api/admin/stars-refund",{method:"POST",body:JSON.stringify({order_id:id})});toast(d.message||"Refund complete.");await loadStarsOrders();}
+  catch(e){toast(e.message,true);}
+}
+
 function selectProfileTheme(theme, button){
   if (!THEMES[theme]) return;
+  if (!FREE_PROFILE_THEMES.includes(theme) && !ownedProfileThemes.includes(theme)) { toast("Unlock this theme in the VIP Store first.", true); return; }
   const profile = el("profile");
   if (profile) profile.dataset.theme = theme;
   document.querySelectorAll(".profile-theme-choice").forEach(choice => {
@@ -1826,10 +2661,29 @@ async function creditLateDeposit(id){
     loadAdminSummary();
   } catch (e) { toast(e.message, true); }
 }
+async function loadAdminAdsSettings(){
+  if(!isAdmin)return;
+  try{
+    const d=await api("/api/admin/ads-settings");
+    if(el("adsDailyCap"))el("adsDailyCap").value=d.daily_cap;
+    if(el("adsMonetagReward"))el("adsMonetagReward").value=d.monetag.reward_points;
+    if(el("adsAdsunReward"))el("adsAdsunReward").value=d.adsun.reward_points;
+    if(el("adsMonetagEnabled"))el("adsMonetagEnabled").checked=!!d.monetag.enabled;
+    if(el("adsAdsunEnabled"))el("adsAdsunEnabled").checked=!!d.adsun.enabled;
+    setText("adsMonetagConfig",(d.monetag.configured?"Callback secret configured":"Callback secret missing")+" · "+d.monetag.rewarded_today+" rewarded today");
+    setText("adsAdsunConfig",(d.adsun.configured?"Callback secret configured":"Callback secret missing")+" · "+d.adsun.rewarded_today+" rewarded today");
+  }catch(e){toast(e.message,true);}
+}
+async function saveAdminAdsSettings(){
+  const data={daily_cap:Number(el("adsDailyCap")?.value),monetag_reward_points:Number(el("adsMonetagReward")?.value),adsun_reward_points:Number(el("adsAdsunReward")?.value),monetag_enabled:!!el("adsMonetagEnabled")?.checked,adsun_enabled:!!el("adsAdsunEnabled")?.checked};
+  try{const d=await api("/api/admin/ads-settings",{method:"POST",body:JSON.stringify(data)});toast(d.message||"Ad settings saved.");await Promise.all([loadAdminAdsSettings(),loadAdStatus()]);}
+  catch(e){toast(e.message,true);}
+}
 async function loadAdminSummary(){
   if (!isAdmin) return;
   await loadAdminFinance();
   await loadDepositReview();
+  await loadAdminAdsSettings();
   try {
     const d = await api("/api/admin/summary");
     setText("adminUsers", Number(d.users || 0).toLocaleString());
@@ -1978,14 +2832,11 @@ function paintPreview(){
 }
 async function startApp(){
   bootTelegram();
-  try {
-    const saved = localStorage.getItem("earnwave_profile_theme_preview");
-    if (saved && THEMES[saved]) selectProfileTheme(saved);
-  } catch (e) {}
   if (!tg || !tg.initData) { paintPreview(); return; }
   try {
     await loadMe();
-    await Promise.all([loadTasks(), loadCampaigns(), refreshWallet(), loadHomeHistory(), loadAdStatus()]);
+    await loadProfileThemes();
+    await Promise.all([loadTasks(), loadCampaigns(), refreshWallet(), loadHomeHistory(), loadAdStatus(), loadLeaderboard("weekly"), loadVipMembership(), loadCommunityEarning()]);
   } catch (e) {
     setConnection("Offline", "bad");
     toast(e.message, true);
@@ -2004,6 +2855,141 @@ document.addEventListener("keydown", event => {
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
 });
 startApp();
+
+let discoveryCategory="";
+let discoveryImageUrl="";
+function setCampaignCategory(category){
+  discoveryCategory=category||"";
+  document.querySelectorAll("#campaignCategories [data-category]").forEach(b=>b.classList.toggle("active",b.dataset.category===discoveryCategory));
+  loadCampaigns();
+}
+function syncCampaignTaskTypes(){
+  const cat=el("campaignCategory")?.value||"other",sel=el("campaignTaskType");if(!sel)return;
+  const defaults={telegram:"telegram_channel",youtube:"youtube_subscribe",facebook:"facebook_follow",instagram:"instagram_follow",website:"website_visit",apps:"app_action",other:"custom"};
+  sel.value=defaults[cat]||"custom";
+}
+function updateCampaignEstimate(){
+  const target=Number(el("campaignTargetCount")?.value||0),reward=Number(el("campaignRewardUsdt")?.value||0);
+  setText("campaignEstimate","Estimated budget: "+money(target*reward,4)+" USDT");
+}
+["campaignTargetCount","campaignRewardUsdt"].forEach(id=>el(id)?.addEventListener("input",updateCampaignEstimate));
+el("campaignImage")?.addEventListener("change",()=>{
+  const file=el("campaignImage").files?.[0],box=el("campaignImagePreview");if(!box)return;
+  if(!file){box.classList.add("hidden");box.innerHTML="";return;}
+  if(file.size>2*1024*1024){el("campaignImage").value="";return toast("Image must be 2 MB or smaller.",true);}
+  const allowed=["image/jpeg","image/png","image/webp"];if(!allowed.includes(file.type)){el("campaignImage").value="";return toast("Choose JPG, PNG or WebP.",true);}
+  const url=URL.createObjectURL(file);box.innerHTML='<img src="'+url+'" alt="Campaign cover preview">';box.classList.remove("hidden");
+});
+async function uploadDiscoveryImage(){
+  const file=el("campaignImage")?.files?.[0];if(!file)return "";
+  const form=new FormData();form.append("image",file);
+  const response=await fetch("/api/discovery/image",{method:"POST",headers:{"X-Telegram-Init-Data":tg.initData},body:form});
+  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||data.error||"Image upload failed.");
+  return data.image_url||"";
+}
+async function createDiscoveryCampaign(){
+  const title=(el("campaignTitle")?.value||"").trim(),description=(el("campaignDescription")?.value||"").trim();
+  const task_type=el("campaignTaskType")?.value||"custom",category=el("campaignCategory")?.value||"other";
+  const target_url=(el("campaignTargetUrl")?.value||"").trim(),target_count=Number(el("campaignTargetCount")?.value);
+  const reward_usdt=(el("campaignRewardUsdt")?.value||"").trim();
+  if(!title||!description||!/^https:\/\//i.test(target_url))return toast("Enter a title, instructions and HTTPS destination link.",true);
+  if(!Number.isInteger(target_count)||target_count<1||target_count>100000||!reward_usdt||!Number.isFinite(Number(reward_usdt))||Number(reward_usdt)<=0)return toast("Enter a valid target and reward.",true);
+  if(target_count*Number(reward_usdt)<1)return toast("Minimum campaign budget is 1 USDT.",true);
+  if(!confirm("Reserve "+money(target_count*Number(reward_usdt),4)+" USDT from your advertiser wallet?"))return;
+  const button=document.querySelector('button[onclick="createDiscoveryCampaign()"]');if(button){button.disabled=true;button.textContent="Uploading and submitting…";}
+  try{
+    const image_url=await uploadDiscoveryImage();
+    const d=await api("/api/discovery/campaigns",{method:"POST",body:JSON.stringify({title,description,task_type,category,platform:category.toUpperCase(),target_url,target_count,reward_usdt,image_url})});
+    toast(d.message||"Campaign submitted.");
+    ["campaignTitle","campaignDescription","campaignTargetUrl","campaignImage"].forEach(id=>{if(el(id))el(id).value="";});
+    if(el("campaignImagePreview")){el("campaignImagePreview").innerHTML="";el("campaignImagePreview").classList.add("hidden");}
+    await Promise.all([loadCampaigns(),loadMyCampaigns(),refreshWallet()]);
+  }catch(e){toast(e.message,true);}
+  finally{if(button){button.disabled=false;button.textContent="Submit campaign for review";}}
+}
+async function loadCampaigns(){
+  const box=el("campaignList");if(!box)return;
+  if(!tg||!tg.initData){box.innerHTML='<div class="empty">Open EarnWave from Telegram to discover campaigns.</div>';return;}
+  box.innerHTML='<div class="empty">Loading opportunities…</div>';
+  try{
+    const q=(el("campaignSearch")?.value||"").trim();
+    const [d,legacyData]=await Promise.all([
+      api("/api/discovery/campaigns?category="+encodeURIComponent(discoveryCategory)+"&q="+encodeURIComponent(q)),
+      (discoveryCategory===""||discoveryCategory==="telegram"?api("/api/campaigns").catch(()=>({campaigns:[]})):Promise.resolve({campaigns:[]}))
+    ]);
+    const modern=d.campaigns||[];
+    const legacy=(discoveryCategory&&discoveryCategory!=="telegram"?[]:(legacyData.campaigns||[]))
+      .filter(c=>!q||String(c.title||"").toLowerCase().includes(q.toLowerCase()))
+      .map(c=>({id:c.id,title:c.title,description:"Join this public Telegram channel and verify membership to earn your reward.",platform:"Telegram",category:"telegram",task_type:"legacy_channel",task_label:"Telegram Channel Join",url:c.link,image_url:"",target:c.target,completed:c.joined,reward_usdt:c.reward,reward_points:Math.floor(Number(c.reward)*1000),status:c.status||"",legacy:true}));
+    const campaigns=modern.concat(legacy);
+    box.innerHTML=!campaigns.length?'<div class="empty">No campaigns in this category yet. Check back soon.</div>':campaigns.map(c=>{
+      const done=!!c.status,auto=(c.task_type==="telegram_channel"||c.task_type==="telegram_group"),img=c.image_url?'<img class="discovery-cover" src="'+esc(c.image_url)+'" alt="">':'<div class="discovery-cover"></div>';
+      const status=done?'<span class="badge">'+esc(c.status==="approved"?"Completed":c.status==="pending"?"Under review":"Rejected")+'</span>':'<span class="badge green">Open</span>';
+      const action=done?'':c.legacy?(c.status==="pending"?'<button class="btn" type="button" onclick="verifyLegacyCampaign('+c.id+')">Verify membership</button>':'<button class="btn" type="button" onclick="openLegacyCampaign('+c.id+')">Join channel</button>'):auto?'<button class="btn" type="button" onclick="openDiscoveryTelegram('+c.id+')">Open & verify</button>':'<button class="btn" type="button" onclick="openDiscoveryProof('+c.id+')">Complete task</button>';
+      return '<article class="panel discovery-card">'+img+'<div class="discovery-card-body"><div class="discovery-meta"><span>'+esc(c.platform)+' · '+esc(c.task_label)+'</span>'+status+'</div><h3>'+esc(c.title)+'</h3><p>'+esc(c.description)+'</p><div class="row"><div><div class="discovery-reward">+'+Number(c.reward_points).toLocaleString()+' Points</div><small class="note">≈ '+money(c.reward_usdt,3)+' USDT</small></div><small class="note">'+Number(c.completed)+' / '+Number(c.target)+' completed</small></div><div class="discovery-actions">'+action+'<button class="btn secondary" type="button" onclick="openDiscoveryDestination('+c.id+')">View link</button></div><div id="discoveryProof'+c.id+'" class="hidden"><textarea id="discoveryProofText'+c.id+'" rows="2" maxlength="2000" placeholder="Paste your proof or completion link"></textarea><button class="btn" type="button" onclick="submitDiscoveryCampaign('+c.id+',false)">Submit proof</button></div></div></article>';
+    }).join("");
+    window.discoveryCampaignCache=campaigns;
+    await loadMyCampaigns();
+    if(isAdmin)await loadDiscoveryAdmin();
+  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+function filterCampaigns(){loadCampaigns();}
+function openDiscoveryDestination(id){
+  const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));if(!c)return;
+  if(tg?.openLink)tg.openLink(c.url);else window.open(c.url,"_blank");
+}
+function openDiscoveryTelegram(id){
+  openDiscoveryDestination(id);
+  const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));
+  const card=document.querySelector('#campaignList .discovery-card button[onclick="openDiscoveryTelegram('+Number(id)+')"]');
+  if(card){card.textContent="Verify membership";card.setAttribute("onclick","submitDiscoveryCampaign("+Number(id)+",true)");}
+  setTimeout(()=>toast("Join the channel, return here and tap Verify membership."),250);
+}
+function openDiscoveryProof(id){const box=el("discoveryProof"+id);if(box)box.classList.toggle("hidden");openDiscoveryDestination(id);}
+async function submitDiscoveryCampaign(id,auto){
+  const proof=auto?"":(el("discoveryProofText"+id)?.value||"").trim();
+  if(!auto&&!proof)return toast("Add proof before submitting.",true);
+  try{const d=await api("/api/discovery/campaigns/"+id+"/submit",{method:"POST",body:JSON.stringify({proof})});toast(d.message||"Submitted.");await Promise.all([loadCampaigns(),loadMe(),loadHomeHistory()]);}
+  catch(e){toast(e.message,true);}
+}
+async function loadMyCampaigns(){
+  const box=el("myCampaignList");if(!box||!tg?.initData)return;
+  try{
+    const [d,legacy]=await Promise.all([api("/api/discovery/my-campaigns"),api("/api/my-campaigns").catch(()=>({campaigns:[]}))]);
+    const items=(d.campaigns||[]).map(c=>({...c,legacy:false}));
+    (legacy.campaigns||[]).forEach(c=>items.push({...c,platform:"Telegram",completed:c.joined,legacy:true}));
+    box.innerHTML=!items.length?'<p class="note">You have not created any campaigns yet.</p>':items.map(c=>'<div class="panel"><div class="row"><strong>'+esc(c.title)+'</strong><span class="badge">'+esc(c.status)+'</span></div><p class="note">'+esc(c.platform||"Telegram")+' · '+Number(c.completed||0)+'/'+Number(c.target||0)+' completions</p><div class="row"><span>Budget / spent</span><strong>'+money(c.budget,3)+' / '+money(c.spent,3)+' USDT</strong></div><div class="row"><span>Remaining</span><strong>'+money(c.remaining,3)+' USDT</strong></div></div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function loadDiscoveryAdmin(){
+  if(!isAdmin)return;
+  const panel=el("discoveryCampaignAdmin");if(panel)panel.classList.remove("hidden");
+  try{
+    const [campaigns,proofs]=await Promise.all([api("/api/admin/discovery/campaigns"),api("/api/admin/discovery/queue")]);
+    const cb=el("discoveryCampaignQueue"),pb=el("discoveryProofQueue");
+    if(cb)cb.innerHTML=!campaigns.items.length?'<p class="note">No campaigns awaiting approval.</p>':campaigns.items.map(c=>'<div class="discovery-admin-item"><strong>'+esc(c.title)+'</strong><p class="note">'+esc(c.platform)+' · '+esc(c.task_type)+' · '+c.target+' slots · '+money(c.budget,3)+' USDT</p><p>'+esc(c.description)+'</p>'+(c.image_url?'<img src="'+esc(c.image_url)+'" style="width:100%;max-height:140px;object-fit:cover;border-radius:12px">':'')+'<div class="actions"><button class="btn success smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'approve\')">Publish</button><button class="btn danger smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'reject\')">Reject + refund</button></div></div>').join("");
+    if(pb)pb.innerHTML=!proofs.items.length?'<p class="note">No proof submissions awaiting review.</p>':proofs.items.map(p=>'<div class="discovery-admin-item"><strong>'+esc(p.title)+'</strong><p class="note">User '+p.user_id+' · '+p.reward_points+' Points</p><p>'+esc(p.proof)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewDiscoveryProof('+p.id+',\'approve\')">Approve & pay</button><button class="btn danger smallbtn" onclick="reviewDiscoveryProof('+p.id+',\'reject\')">Reject</button></div></div>').join("");
+  }catch(e){const cb=el("discoveryCampaignQueue");if(cb)cb.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function reviewDiscoveryCampaign(id,action){
+  if(!confirm(action==="approve"?"Publish this campaign?":"Reject and refund its reserved budget?"))return;
+  try{await api("/api/admin/discovery/campaign-review",{method:"POST",body:JSON.stringify({id,action})});toast("Campaign review saved.");await loadDiscoveryAdmin();await loadCampaigns();await refreshWallet();}
+  catch(e){toast(e.message,true);}
+}
+async function reviewDiscoveryProof(id,action){
+  if(!confirm(action==="approve"?"Approve proof and credit Points?":"Reject this proof?"))return;
+  try{await api("/api/admin/discovery/review",{method:"POST",body:JSON.stringify({id,action})});toast("Proof review saved.");await loadDiscoveryAdmin();await loadAdminSummary();}
+  catch(e){toast(e.message,true);}
+}
+
+async function openLegacyCampaign(id){
+  try{const d=await joinCampaign(id);const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));if(c)c.status=d.status||"pending";if(d.link){if(tg?.openLink)tg.openLink(d.link);else window.open(d.link,"_blank");}toast("Join the channel, then return and verify.");await loadCampaigns();}
+  catch(e){toast(e.message,true);}
+}
+async function verifyLegacyCampaign(id){
+  try{await verifyCampaign(id);await loadCampaigns();}
+  catch(e){toast(e.message,true);}
+}
 </script>
 </body>
 </html>
