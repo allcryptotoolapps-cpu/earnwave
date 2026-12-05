@@ -710,6 +710,13 @@ details.fold summary{min-height:49px;font-size:14px}
       <h1>VIP Atelier</h1>
       <p class="lede">Make your profile unmistakably yours.</p>
     </div>
+    <div class="panel" style="margin-bottom:18px">
+      <div class="section-head" style="margin-top:0">
+        <div><span class="eyebrow">Your updates</span><h2>Notification Center <span class="badge" id="notificationUnread">0 new</span></h2></div>
+        <button class="quiet-link" type="button" id="markNotificationsRead" onclick="markNotificationsRead()">Mark all read</button>
+      </div>
+      <div id="notificationList"><div class="empty">Your important updates will appear here.</div></div>
+    </div>
     <div class="vip">
       <div class="edition">The Earnwave edition</div>
       <div class="edition edition-index">01 / Member</div>
@@ -1154,6 +1161,7 @@ function navigate(page){
   if (page === "wallet") refreshWallet();
   if (page === "tasks") { loadTasks(); loadAdStatus(); }
   if (page === "campaigns") loadCampaigns();
+  if (page === "profile") loadNotifications();
   if (page === "admin") { loadAdminSummary(); loadAdminList(); }
   if (page === "home") loadHomeHistory();
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
@@ -1283,6 +1291,42 @@ function showError(id, title, message){
 }
 function paintPoints(id, points){ animateValue(el(id), points); }
 
+async function loadNotifications(){
+  const box = el("notificationList");
+  if (!box || !tg || !tg.initData) return;
+  try {
+    const d = await api("/api/notifications");
+    const items = Array.isArray(d.items) ? d.items : [];
+    const unread = Number(d.unread || 0);
+    setText("notificationUnread", unread + " new");
+    const mark = el("markNotificationsRead");
+    if (mark) mark.disabled = unread === 0;
+    if (!items.length) {
+      box.innerHTML = '<div class="empty">You are all caught up. New rewards and account updates will appear here.</div>';
+      return;
+    }
+    box.innerHTML = items.map(item => {
+      const fresh = !item.is_read;
+      const when = item.created_at ? new Date(item.created_at).toLocaleString() : "";
+      const symbol = item.kind === "reward" ? "✦" : (item.kind === "withdrawal" ? "↗" : (item.kind === "deposit" ? "＋" : (item.kind === "campaign" ? "◎" : "•")));
+      return '<div class="cell" style="align-items:flex-start;gap:12px;padding-left:0;padding-right:0"><span class="tile ' + (fresh ? 'gold' : '') + '">' + symbol + '</span><div style="flex:1;min-width:0"><div class="row" style="justify-content:space-between;gap:8px"><strong>' + esc(item.title) + '</strong>' + (fresh ? '<span class="badge green">New</span>' : '') + '</div><p style="margin:5px 0 3px">' + esc(item.message) + '</p><small class="muted">' + esc(when) + '</small></div></div>';
+    }).join("");
+  } catch (e) {
+    showError("notificationList", "Could not load notifications", e.message);
+  }
+}
+async function markNotificationsRead(){
+  const button = el("markNotificationsRead");
+  if (button) button.disabled = true;
+  try {
+    await api("/api/notifications/read", {method:"POST", body:JSON.stringify({})});
+    await loadNotifications();
+    toast("All notifications marked as read.");
+  } catch (e) {
+    toast(e.message || "Could not update notifications.", true);
+    if (button) button.disabled = false;
+  }
+}
 async function loadMe(){
   const d = await api("/api/me");
   me = d;
