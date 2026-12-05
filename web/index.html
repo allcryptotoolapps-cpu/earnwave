@@ -2436,6 +2436,7 @@ async function loadCampaigns(){
     }).join("");
     window.discoveryCampaignCache=campaigns;
     await loadMyCampaigns();
+    if(isAdmin)await loadDiscoveryAdmin();
   }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
 }
 function filterCampaigns(){loadCampaigns();}
@@ -2443,7 +2444,13 @@ function openDiscoveryDestination(id){
   const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));if(!c)return;
   if(tg?.openLink)tg.openLink(c.url);else window.open(c.url,"_blank");
 }
-function openDiscoveryTelegram(id){openDiscoveryDestination(id);setTimeout(()=>toast("After joining, return and tap Verify in the campaign."),250);}
+function openDiscoveryTelegram(id){
+  openDiscoveryDestination(id);
+  const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));
+  const card=document.querySelector('#campaignList .discovery-card button[onclick="openDiscoveryTelegram('+Number(id)+')"]');
+  if(card){card.textContent="Verify membership";card.setAttribute("onclick","submitDiscoveryCampaign("+Number(id)+",true)");}
+  setTimeout(()=>toast("Join the channel, return here and tap Verify membership."),250);
+}
 function openDiscoveryProof(id){const box=el("discoveryProof"+id);if(box)box.classList.toggle("hidden");openDiscoveryDestination(id);}
 async function submitDiscoveryCampaign(id,auto){
   const proof=auto?"":(el("discoveryProofText"+id)?.value||"").trim();
