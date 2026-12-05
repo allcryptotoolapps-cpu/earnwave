@@ -958,7 +958,15 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
         <div><span class="eyebrow">Your updates</span><h2>Notification Center <span class="badge" id="notificationUnread">0 new</span></h2></div>
         <button class="quiet-link" type="button" id="markNotificationsRead" onclick="markNotificationsRead()">Mark all read</button>
       </div>
-      <div id="notificationList"><div class="empty">Your important updates will appear here.</div></div>
+      <div id="announcementList"><div class="empty">Loading announcements…</div></div>
+    </div>
+  <div class="panel" style="margin-bottom:18px"><h2>Contact Support</h2><p class="note">Send a request and see replies from EarnWave support.</p>
+    <label for="supportSubject">Subject</label><input id="supportSubject" maxlength="120" placeholder="What do you need help with?">
+    <label for="supportMessage">Message</label><textarea id="supportMessage" rows="3" maxlength="3000" placeholder="Explain the issue…"></textarea>
+    <button class="btn" type="button" onclick="submitSupportTicket()">Send request</button>
+    <div id="supportTicketList" style="margin-top:12px"><div class="empty">Your support requests will appear here.</div></div>
+  </div>
+  <div id="notificationList"><div class="empty">Your important updates will appear here.</div></div>
     </div>
 </section>
 <section id="activity" class="section" aria-label="Activity and history">
@@ -1217,6 +1225,9 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <h3>Referral bonuses awaiting review</h3>
       <p class="note">Automatic rewards are limited to 10 per UTC day and 50 per UTC week per referrer. Excess referrals are held here for manual review.</p>
       <div id="referralReviewQueue"><p class="note">Loading…</p></div>
+    <div class="panel"><h3>Publish announcement</h3><label for="announcementTitle">Title</label><input id="announcementTitle" maxlength="120"><label for="announcementMessage">Message</label><textarea id="announcementMessage" rows="3" maxlength="3000"></textarea><button class="btn" type="button" onclick="publishAnnouncement()">Publish &amp; notify users</button></div>
+    <div class="panel"><h3>General Support Tickets</h3><div id="adminSupportQueue"><p class="note">Loading…</p></div></div>
+    <div class="panel"><h3>Admin Activity Log</h3><div id="adminActivityLog"><p class="note">Loading…</p></div></div>
     </div>
     <div class="panel" id="adminAdsSettings">
       <h3>Rewarded Ads Management</h3>
@@ -1769,6 +1780,18 @@ async function loadNotificationCount(){
   if (!tg || !tg.initData) return;
   try { const d=await api("/api/notifications"); setText("homeUnread", Number(d.unread||0)+" new"); }
   catch(e) { setText("homeUnread",""); }
+}
+async function loadAnnouncements(){
+  const box=el("announcementList");if(!box||!tg||!tg.initData)return;
+  try{const d=await api("/api/announcements");box.innerHTML=!(d.items||[]).length?'<p class="note">No announcements yet.</p>':d.items.map(a=>'<div class="cell"><div style="flex:1"><strong>'+esc(a.title)+'</strong><p>'+esc(a.message)+'</p><small class="muted">'+esc(new Date(a.created_at).toLocaleString())+'</small></div></div>').join("");}catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function loadSupportTickets(){
+  const box=el("supportTicketList");if(!box||!tg||!tg.initData)return;
+  try{const d=await api("/api/support/tickets");box.innerHTML=!(d.items||[]).length?'<p class="note">No support tickets yet.</p>':d.items.map(t=>'<div class="panel"><div class="row"><strong>#'+t.id+' · '+esc(t.subject)+'</strong><span class="badge">'+esc(t.status)+'</span></div><p>'+esc(t.message)+'</p>'+(t.reply?'<div class="note"><strong>Support reply</strong><p>'+esc(t.reply)+'</p></div>':'<small class="muted">Awaiting reply</small>')+'</div>').join("");}catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function submitSupportTicket(){
+  const subject=(el("supportSubject")?.value||"").trim(),message=(el("supportMessage")?.value||"").trim();
+  try{await api("/api/support/tickets",{method:"POST",body:JSON.stringify({subject,message})});el("supportSubject").value="";el("supportMessage").value="";toast("Support request submitted.");await loadSupportTickets();}catch(e){toast(e.message,true);}
 }
 async function loadNotifications(){
   const box = el("notificationList");
@@ -3052,8 +3075,27 @@ async function reviewReferralBonus(id,action){
   }catch(e){toast(e.message,true);}
 }
 
+async function publishAnnouncement(){
+ const title=(el("announcementTitle")?.value||"").trim(),message=(el("announcementMessage")?.value||"").trim();
+ if(!confirm("Publish this announcement and notify users?"))return;
+ try{await api("/api/admin/announcements",{method:"POST",body:JSON.stringify({title,message})});el("announcementTitle").value="";el("announcementMessage").value="";toast("Announcement published.");await loadAdminActivityLog();}catch(e){toast(e.message,true);}
+}
+async function loadAdminSupportQueue(){
+ const box=el("adminSupportQueue");if(!box||!isAdmin)return;
+ try{const d=await api("/api/admin/support/tickets");box.innerHTML=!(d.items||[]).length?'<p class="note">No open tickets.</p>':d.items.map(t=>'<div class="panel"><strong>Ticket #'+t.id+' · User '+t.user_id+'</strong><p><b>'+esc(t.subject)+'</b></p><p>'+esc(t.message)+'</p><textarea id="supportReply'+t.id+'" rows="2" placeholder="Write reply…">'+esc(t.reply||"")+'</textarea><div class="actions"><button class="btn success smallbtn" onclick="replySupportTicket('+t.id+',false)">Reply</button><button class="btn secondary smallbtn" onclick="replySupportTicket('+t.id+',true)">Reply &amp; close</button></div></div>').join("");}catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function replySupportTicket(id,close){
+ const reply=(el("supportReply"+id)?.value||"").trim();if(!reply)return toast("Write a reply first.",true);
+ try{await api("/api/admin/support/reply",{method:"POST",body:JSON.stringify({id,reply,status:close?"closed":"answered"})});toast("Reply sent.");await loadAdminSupportQueue();}catch(e){toast(e.message,true);}
+}
+async function loadAdminActivityLog(){
+ const box=el("adminActivityLog");if(!box||!isAdmin)return;
+ try{const d=await api("/api/admin/activity-log");box.innerHTML=!(d.items||[]).length?'<p class="note">No admin actions logged yet.</p>':d.items.map(a=>'<div class="cell"><div style="flex:1"><strong>'+esc(a.action.replaceAll("_"," "))+' · '+esc(a.target_type)+' #'+esc(a.target_id)+'</strong><small class="muted">Admin '+a.admin_id+' · '+esc(JSON.stringify(a.detail||{}))+' · '+esc(new Date(a.created_at).toLocaleString())+'</small></div></div>').join("");}catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
 async function loadAdminSummary(){
   if (!isAdmin) return;
+  await loadAdminSupportQueue();
+  await loadAdminActivityLog();
   await loadAdminFinance();
   await loadDepositReview();
   await loadAdminAdsSettings();
@@ -3087,14 +3129,14 @@ function adminItemHTML(kind, item){
   const title = {submissions:"Submission", withdrawals:"Withdrawal", deposits:"Deposit", advwithdrawals:"Advertiser withdrawal", campaigns:"Campaign", users:"User"}[kind] + " #" + id;
   let details = "";
   if (kind === "submissions") details = "User " + esc(item.user_id) + "<br>Task " + esc(item.task_id) + "<br>" + esc(item.proof);
-  if (kind === "withdrawals") details = "User " + esc(item.user_id) + "<br>" + esc(item.amount) + " points<br>" + esc(item.wallet) + "<br>" + esc(chipLabel(item.status));
+  if (kind === "withdrawals") details = "User " + esc(item.user_id) + "<br>" + esc(item.amount) + " points<br>" + esc(item.wallet) + "<br>" + esc(chipLabel(item.status)) + (item.rejection_reason ? "<br><strong>Rejection reason:</strong> " + esc(item.rejection_reason) : "");
   if (kind === "deposits") details = "User " + esc(item.user_id) + "<br>" + esc(item.amount) + " USDT<br>" + esc(item.network) + "<br>" + esc(item.reference);
   if (kind === "advwithdrawals") details = "User " + esc(item.user_id) + "<br>" + esc(item.amount) + " USDT<br>" + esc(item.network) + "<br>" + esc(item.wallet);
   if (kind === "campaigns") details = esc(item.title) + "<br>Advertiser " + esc(item.advertiser_id) + "<br>" + esc(item.total_budget) + " USDT<br>" + esc(chipLabel(item.status)) + "<br>" + esc(item.channel_link);
   if (kind === "users") details = esc(item.points) + " points<br>Banned: " + esc(item.is_banned);
   let actions = "";
   if (kind === "submissions") actions = '<button class="btn success smallbtn" type="button" onclick="adminAction(\'approve-submission\',' + id + ')">Approve</button><button class="btn danger smallbtn" type="button" onclick="adminAction(\'reject-submission\',' + id + ')">Reject</button>';
-  if (kind === "withdrawals" && item.status === "pending") actions = '<button class="btn success smallbtn" type="button" onclick="adminAction(\'approve-withdrawal\',' + id + ')">Approve</button><button class="btn danger smallbtn" type="button" onclick="adminAction(\'reject-withdrawal\',' + id + ')">Reject</button>';
+  if (kind === "withdrawals" && item.status === "pending") actions = '<button class="btn success smallbtn" type="button" onclick="adminAction(\'approve-withdrawal\',' + id + ')">Approve</button><button class="btn danger smallbtn" type="button" onclick="adminRejectWithdrawal(' + id + ')">Reject</button>';
   if (kind === "withdrawals" && item.status === "approved") actions = '<button class="btn success smallbtn" type="button" onclick="adminMarkPaid(' + id + ',false)">Mark paid</button>';
   if (kind === "deposits") actions = '<button class="btn success smallbtn" type="button" onclick="adminDeposit(' + id + ',\'approve\')">Verify</button><button class="btn danger smallbtn" type="button" onclick="adminDeposit(' + id + ',\'reject\')">Reject</button>';
   if (kind === "advwithdrawals" && item.status === "pending") actions = '<button class="btn success smallbtn" type="button" onclick="adminAdvWithdraw(' + id + ',\'approve\')">Approve</button><button class="btn danger smallbtn" type="button" onclick="adminAdvWithdraw(' + id + ',\'reject\')">Reject</button>';
@@ -3103,6 +3145,7 @@ function adminItemHTML(kind, item){
   if (kind === "users") actions = '<button class="btn ' + (item.is_banned ? "success" : "danger") + ' smallbtn" type="button" onclick="adminAction(\'' + (item.is_banned ? "unban-user" : "ban-user") + "'," + id + ')">' + (item.is_banned ? "Unban" : "Ban") + '</button><button class="btn secondary smallbtn" type="button" onclick="adminAdjustPoints(' + id + "," + (Number(item.points) || 0) + ')">Adjust points</button>';
   return '<div class="panel"><h3>' + title + "</h3><p>" + details + "</p>" + (actions ? '<div class="actions">' + actions + "</div>" : "") + "</div>";
 }
+async function adminRejectWithdrawal(id){const reason=prompt("Enter the rejection reason shown to the user:");if(reason===null)return;if(reason.trim().length<5)return toast("Enter a clear reason (at least 5 characters).",true);return adminAction("reject-withdrawal",id,{reason:reason.trim()});}
 async function adminAction(action, id, extra){
   if (!confirm("Do this admin action?")) return;
   try {
@@ -3214,7 +3257,7 @@ async function startApp(){
     // when the user opens the VIP/Profile screen.
     await loadVipVisualSettings();
     await loadProfileThemes();
-    await loadNotificationCount();
+    await Promise.all([loadNotificationCount(),loadAnnouncements(),loadSupportTickets()]);
   } catch (e) {
     setConnection("Offline", "bad");
     toast(e.message, true);
