@@ -1092,6 +1092,10 @@ async def create_web_app():
     app.router.add_get("/api/admin/vip-plans", admin_vip_plans)
     app.router.add_post("/api/admin/vip-plans", admin_vip_plan_save)
     app.router.add_post("/api/admin/vip-membership", admin_vip_membership_action)
+    app.router.add_get("/api/membership", api_membership)
+    app.router.add_get("/api/admin/vip-plans", admin_vip_plans)
+    app.router.add_post("/api/admin/vip-plans", admin_vip_plan_save)
+    app.router.add_post("/api/admin/vip-membership", admin_vip_membership_action)
     app.router.add_get("/api/tasks", api_tasks)
     app.router.add_post("/api/tasks/submit", api_submit_task)
     app.router.add_get("/api/campaigns", api_campaigns)
@@ -1127,6 +1131,41 @@ async def main():
     await core.setup_database()
 
     async with core.db_pool.acquire() as c:
+
+        await c.execute("""CREATE TABLE IF NOT EXISTS vip_plans(
+            plan_id BIGSERIAL PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            badge_label TEXT NOT NULL DEFAULT 'VIP',
+            accent TEXT NOT NULL DEFAULT 'gold',
+            duration_days INTEGER NOT NULL DEFAULT 30 CHECK(duration_days BETWEEN 1 AND 3650),
+            price_usdt NUMERIC(20,8) NOT NULL DEFAULT 0 CHECK(price_usdt>=0),
+            price_points BIGINT NOT NULL DEFAULT 0 CHECK(price_points>=0),
+            benefits TEXT[] NOT NULL DEFAULT '{}',
+            is_active BOOLEAN NOT NULL DEFAULT TRUE,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )""")
+        await c.execute("""CREATE TABLE IF NOT EXISTS vip_memberships(
+            membership_id BIGSERIAL PRIMARY KEY,
+            user_id BIGINT NOT NULL REFERENCES users(user_id),
+            plan_code TEXT NOT NULL REFERENCES vip_plans(code),
+            status TEXT NOT NULL CHECK(status IN ('active','expired','revoked','superseded')),
+            started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            expires_at TIMESTAMPTZ NOT NULL,
+            granted_by BIGINT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )""")
+        await c.execute("""CREATE INDEX IF NOT EXISTS vip_memberships_user_status_idx
+            ON vip_memberships(user_id,status,expires_at DESC)""")
+        await c.execute("""INSERT INTO vip_plans(code,name,badge_label,accent,sort_order)
+            VALUES('bronze','Bronze','VIP BRONZE','bronze',10),
+                  ('silver','Silver','VIP SILVER','silver',20),
+                  ('gold','Gold','VIP GOLD','gold',30),
+                  ('diamond','Diamond','VIP DIAMOND','diamond',40),
+                  ('elite','Elite','VIP ELITE','violet',50)
+            ON CONFLICT(code) DO NOTHING""")
 
         await c.execute("""CREATE TABLE IF NOT EXISTS vip_plans(
             plan_id BIGSERIAL PRIMARY KEY,
