@@ -305,6 +305,148 @@ async def api_me(request):
     })
 
 
+
+
+async def api_membership(request):
+    uid = request["tg_user"]["id"]
+    async with core.db_pool.acquire() as c:
+        await c.execute(
+            """UPDATE vip_memberships SET status='expired'
+               WHERE user_id=$1 AND status='active' AND expires_at <= NOW()""", uid
+        )
+        current = await c.fetchrow(
+            """SELECT m.membership_id,m.status,m.started_at,m.expires_at,
+                      p.code,p.name,p.badge_label,p.accent,p.benefits
+               FROM vip_memberships m JOIN vip_plans p ON p.code=m.plan_code
+               WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
+               ORDER BY m.expires_at DESC LIMIT 1""", uid
+        )
+        plans = await c.fetch(
+            """SELECT code,name,badge_label,accent,duration_days,price_usdt,
+                      price_points,benefits,sort_order
+               FROM vip_plans WHERE is_active=TRUE ORDER BY sort_order, plan_id"""
+        )
+        history = await c.fetch(
+            """SELECT m.membership_id,m.plan_code,p.name,m.status,m.started_at,m.expires_at
+               FROM vip_memberships m LEFT JOIN vip_plans p ON p.code=m.plan_code
+               WHERE m.user_id=$1 ORDER BY m.membership_id DESC LIMIT 10""", uid
+        )
+    def plan_json(p):
+        return {"code":p["code"],"name":p["name"],"badge_label":p["badge_label"],
+                "accent":p["accent"],"duration_days":int(p["duration_days"]),
+                "price_usdt":str(p["price_usdt"]),"price_points":int(p["price_points"]),
+                "benefits":list(p["benefits"] or [])}
+    return json_response({
+        "current": ({"id":int(current["membership_id"]),"status":current["status"],
+                     "started_at":current["started_at"],"expires_at":current["expires_at"],
+                     "code":current["code"],"name":current["name"],
+                     "badge_label":current["badge_label"],"accent":current["accent"],
+                     "benefits":list(current["benefits"] or [])} if current else None),
+        "plans":[plan_json(p) for p in plans],
+        "history":[{"id":int(x["membership_id"]),"plan_code":x["plan_code"],
+                    "name":x["name"] or x["plan_code"],"status":x["status"],
+                    "started_at":x["started_at"],"expires_at":x["expires_at"]} for x in history]
+    })
+
+
+async def admin_vip_plans(request):
+    await require_admin(request)
+    async with core.db_pool.acquire() as c:
+        rows = await c.fetch(
+            """SELECT plan_id,code,name,badge_label,accent,duration_days,
+                      price_usdt,price_points,benefits,is_active,sort_order
+               FROM vip_plans ORDER BY sort_order,plan_id"""
+        )
+    return json_response({"plans":[{"id":int(x["plan_id"]),"code":x["code"],"name":x["name"],
+        "badge_label":x["badge_label"],"accent":x["accent"],"duration_days":int(x["duration_days"]),
+        "price_usdt":str(x["price_usdt"]),"price_points":int(x["price_points"]),
+        "benefits":list(x["benefits"] or []),"is_active":x["is_active"],
+        "sort_order":int(x["sort_order"])} for x in rows]})
+
+
+async def admin_vip_plan_save(request):
+    await require_admin(request)
+    data = await body_json(request)
+    code = str(data.get("code","")).strip().lower()
+    name = " ".join(str(data.get("name","")).split())
+    badge = " ".join(str(data.get("badge_label","VIP")).split())[:40] or "VIP"
+    accent = str(data.get("accent","gold")).strip().lower()
+    if not re.fullmatch(r"[a-z0-9_]{2,24}", code):
+        raise web.HTTPBadRequest(text="Plan code must be 2-24 lowercase letters, numbers or underscores.")
+    if not name or len(name)>50:
+        raise web.HTTPBadRequest(text="Enter a plan name (max 50 characters).")
+    if accent not in ("bronze","silver","gold","diamond","violet","jade"):
+        raise web.HTTPBadRequest(text="Choose a supported accent.")
+    try:
+        days=int(data.get("duration_days",30))
+        points=int(data.get("price_points",0))
+        sort_order=int(data.get("sort_order",0))
+        price=parse_amount(data.get("price_usdt",0)) if Decimal(str(data.get("price_usdt",0)))>0 else Decimal("0")
+    except (ValueError,TypeError,InvalidOperation):
+        raise web.HTTPBadRequest(text="Invalid duration or price.")
+    if days<1 or days>3650 or points<0 or points>9223372036854775807 or sort_order<0:
+        raise web.HTTPBadRequest(text="Duration, points price or order is out of range.")
+    benefits=data.get("benefits",[])
+    if not isinstance(benefits,list) or len(benefits)>10:
+        raise web.HTTPBadRequest(text="Benefits must be a list of up to 10 items.")
+    benefits=[" ".join(str(x).split())[:100] for x in benefits if str(x).strip()]
+    active=bool(data.get("is_active",True))
+    async with core.db_pool.acquire() as c:
+        row=await c.fetchrow(
+            """INSERT INTO vip_plans(code,name,badge_label,accent,duration_days,price_usdt,
+                       price_points,benefits,is_active,sort_order,updated_at)
+               VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NOW())
+               ON CONFLICT(code) DO UPDATE SET name=EXCLUDED.name,badge_label=EXCLUDED.badge_label,
+                 accent=EXCLUDED.accent,duration_days=EXCLUDED.duration_days,
+                 price_usdt=EXCLUDED.price_usdt,price_points=EXCLUDED.price_points,
+                 benefits=EXCLUDED.benefits,is_active=EXCLUDED.is_active,
+                 sort_order=EXCLUDED.sort_order,updated_at=NOW()
+               RETURNING plan_id""",
+            code,name,badge,accent,days,price,points,benefits,active,sort_order
+        )
+    return json_response({"ok":True,"id":int(row["plan_id"])})
+
+
+async def admin_vip_membership_action(request):
+    await require_admin(request)
+    data=await body_json(request)
+    action=str(data.get("action","")).strip().lower()
+    try: uid=int(data.get("user_id"))
+    except (TypeError,ValueError): raise web.HTTPBadRequest(text="Enter a valid Telegram user ID.")
+    if uid<=0 or uid in core.ADMIN_IDS:
+        raise web.HTTPBadRequest(text="This user cannot receive a VIP membership.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            if action=="grant":
+                code=str(data.get("plan_code","")).strip().lower()
+                plan=await c.fetchrow("SELECT code,duration_days FROM vip_plans WHERE code=$1 AND is_active=TRUE",code)
+                if not plan: raise web.HTTPNotFound(text="Active VIP plan not found.")
+                exists=await c.fetchval("SELECT 1 FROM users WHERE user_id=$1",uid)
+                if not exists: raise web.HTTPNotFound(text="EarnWave user not found.")
+                await c.execute(
+                    """UPDATE vip_memberships SET status='superseded'
+                       WHERE user_id=$1 AND status='active'""",uid)
+                sub=await c.fetchrow(
+                    """INSERT INTO vip_memberships(user_id,plan_code,status,started_at,expires_at,granted_by)
+                       VALUES($1,$2,'active',NOW(),NOW()+($3::int * INTERVAL '1 day'),$4)
+                       RETURNING membership_id,expires_at""",
+                    uid,code,int(plan["duration_days"]),request["tg_user"]["id"]
+                )
+                result={"ok":True,"membership_id":int(sub["membership_id"]),"expires_at":sub["expires_at"]}
+            elif action=="revoke":
+                try: mid=int(data.get("membership_id"))
+                except (TypeError,ValueError): raise web.HTTPBadRequest(text="Enter a valid membership ID.")
+                row=await c.fetchrow(
+                    """UPDATE vip_memberships SET status='revoked'
+                       WHERE membership_id=$1 AND user_id=$2 AND status='active'
+                       RETURNING membership_id""",mid,uid)
+                if not row: raise web.HTTPNotFound(text="Active membership not found.")
+                result={"ok":True,"membership_id":int(row["membership_id"])}
+            else:
+                raise web.HTTPBadRequest(text="Unknown membership action.")
+    return json_response(result)
+
+
 async def api_tasks(request):
     uid = request["tg_user"]["id"]
     async with core.db_pool.acquire() as c:
@@ -946,6 +1088,10 @@ async def create_web_app():
     app.router.add_static("/assets/", WEB_DIR, show_index=False)
     app.router.add_get("/health", lambda r: web.Response(text="EarnWave Mini App is running"))
     app.router.add_get("/api/me", api_me)
+    app.router.add_get("/api/membership", api_membership)
+    app.router.add_get("/api/admin/vip-plans", admin_vip_plans)
+    app.router.add_post("/api/admin/vip-plans", admin_vip_plan_save)
+    app.router.add_post("/api/admin/vip-membership", admin_vip_membership_action)
     app.router.add_get("/api/tasks", api_tasks)
     app.router.add_post("/api/tasks/submit", api_submit_task)
     app.router.add_get("/api/campaigns", api_campaigns)
@@ -981,6 +1127,42 @@ async def main():
     await core.setup_database()
 
     async with core.db_pool.acquire() as c:
+
+        await c.execute("""CREATE TABLE IF NOT EXISTS vip_plans(
+            plan_id BIGSERIAL PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            badge_label TEXT NOT NULL DEFAULT 'VIP',
+            accent TEXT NOT NULL DEFAULT 'gold',
+            duration_days INTEGER NOT NULL DEFAULT 30 CHECK(duration_days BETWEEN 1 AND 3650),
+            price_usdt NUMERIC(20,8) NOT NULL DEFAULT 0 CHECK(price_usdt>=0),
+            price_points BIGINT NOT NULL DEFAULT 0 CHECK(price_points>=0),
+            benefits TEXT[] NOT NULL DEFAULT '{}',
+            is_active BOOLEAN NOT NULL DEFAULT TRUE,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )""")
+        await c.execute("""CREATE TABLE IF NOT EXISTS vip_memberships(
+            membership_id BIGSERIAL PRIMARY KEY,
+            user_id BIGINT NOT NULL REFERENCES users(user_id),
+            plan_code TEXT NOT NULL REFERENCES vip_plans(code),
+            status TEXT NOT NULL CHECK(status IN ('active','expired','revoked','superseded')),
+            started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            expires_at TIMESTAMPTZ NOT NULL,
+            granted_by BIGINT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )""")
+        await c.execute("""CREATE INDEX IF NOT EXISTS vip_memberships_user_status_idx
+            ON vip_memberships(user_id,status,expires_at DESC)""")
+        await c.execute("""INSERT INTO vip_plans(code,name,badge_label,accent,sort_order)
+            VALUES('bronze','Bronze','VIP BRONZE','bronze',10),
+                  ('silver','Silver','VIP SILVER','silver',20),
+                  ('gold','Gold','VIP GOLD','gold',30),
+                  ('diamond','Diamond','VIP DIAMOND','diamond',40),
+                  ('elite','Elite','VIP ELITE','violet',50)
+            ON CONFLICT(code) DO NOTHING""")
+
         await c.execute("""CREATE TABLE IF NOT EXISTS monetag_ad_sessions(
             ymid TEXT PRIMARY KEY,
             user_id BIGINT NOT NULL,
