@@ -1308,31 +1308,33 @@ function sdkReady(which){
 }
 function refreshAdUi(){
   ["monetag","adsun"].forEach(key => {
-    const configured = !!(adStatus[key] && adStatus[key].configured);
+    const provider = adStatus[key] || {};
+    const configured = !!provider.configured;
+    const enabled = !!provider.enabled;
     const ready = sdkReady(key);
-    const playable = configured && ready && !!tg && !!tg.initData && !adCap.cap_reached;
+    const playable = !!provider.playable && configured && enabled && ready && !!tg && !!tg.initData && !adCap.cap_reached;
     const badge = el(key + "Badge");
     const detail = el(key + "Detail");
     if (badge) {
-      badge.textContent = adCap.cap_reached && configured ? "Limit reached" : (playable ? "Ready" : (ready && !configured ? "Not available" : "Not ready"));
+      badge.textContent = adCap.cap_reached && configured && enabled ? "Limit reached" : (playable ? "Ready" : (!configured ? "Not configured" : (!enabled ? "Paused" : (!ready ? "Loading" : "Unavailable"))));
       badge.className = "badge " + (playable ? "green" : "yellow");
     }
     if (detail) {
-      detail.textContent = adCap.cap_reached && configured
-        ? "That's all 20 ads for today. You can earn from ads again tomorrow."
+      detail.textContent = adCap.cap_reached && configured && enabled
+        ? "Daily limit reached (" + adCap.daily_cap + " ads). You can earn again after the UTC reset."
         : (playable
-          ? "Watch it all the way through. Points are added only after we confirm the view."
-          : (ready ? "Not available right now." : "The player is still loading. Try again in a moment."));
+          ? "Earn " + Number(provider.reward_points || 0) + " points after the provider confirms a completed view."
+          : (!configured ? "Provider callback secret is not configured." : (!enabled ? "Paused by EarnWave admin." : (!ready ? "The player is still loading." : (provider.detail || "Not available right now.")))));
     }
     document.querySelectorAll('[data-ad="' + key + '"]').forEach(button => { button.disabled = !playable || adBusy; });
   });
   const note = el("adsSheetNote");
   if (note) {
-    const monetagOn = sdkReady("monetag") && adStatus.monetag && adStatus.monetag.configured;
-    const adsunOn = sdkReady("adsun") && adStatus.adsun && adStatus.adsun.configured;
+    const monetagOn = sdkReady("monetag") && adStatus.monetag && adStatus.monetag.playable;
+    const adsunOn = sdkReady("adsun") && adStatus.adsun && adStatus.adsun.playable;
     note.textContent = adCap.cap_reached
-      ? "That's all 20 ads for today. You can earn from ads again tomorrow."
-      : (monetagOn || adsunOn ? "Choose an ad below." : "No ad is ready to watch right now.");
+      ? "Daily limit reached (" + adCap.daily_cap + "). You can earn again after the UTC reset."
+      : (monetagOn || adsunOn ? "Choose an ad below. Rewards are confirmed by the provider server." : "No ad is ready to watch right now.");
   }
 }
 function setAdBusy(which, busy, label){
@@ -1343,12 +1345,12 @@ function setAdBusy(which, busy, label){
   });
   if (!busy) refreshAdUi();
 }
-async function waitForReward(beforePoints){
+async function waitForReward(beforePoints,rewardPoints){
   for (let i = 0; i < 10; i++) {
     await new Promise(resolve => setTimeout(resolve, 2000));
     try {
       await loadMe();
-      if (me && Number(me.points) >= beforePoints + 10) return true;
+      if (me && Number(me.points) >= beforePoints + rewardPoints) return true;
     } catch (e) {}
   }
   return false;
@@ -1358,8 +1360,9 @@ async function watchRewardedAd(){
   if (adBusy) return;
   if (!tg || !tg.initData) return toast("Open EarnWave from Telegram to watch ads.", true);
   if (!sdkReady("monetag")) return toast("The ad player is still loading. Try again in a moment.", true);
-  if (!adStatus.monetag || !adStatus.monetag.configured) return toast("Not available right now.", true);
+  if (!adStatus.monetag || !adStatus.monetag.playable) return toast("Not available right now.", true);
   const beforePoints = Number(me && me.points || 0);
+  const rewardPoints = Number(adStatus.monetag.reward_points || 10);
   setAdBusy("monetag", true, "Loading ad...");
   try {
     const session = await api("/api/monetag/session", {method:"POST", body:JSON.stringify({})});
@@ -1369,10 +1372,10 @@ async function watchRewardedAd(){
     if (result && result.reward_event_type === "valued") {
       toast("Ad finished. Checking your reward...");
       setAdBusy("monetag", true, "Checking reward...");
-      const credited = await waitForReward(beforePoints);
+      const credited = await waitForReward(beforePoints,rewardPoints);
       await loadAdStatus();
-      if (credited) toast("10 points added.");
-      else if (adCap.cap_reached) toast("That's all 20 ads for today. No points were added.", true);
+      if (credited) toast(rewardPoints + " points added.");
+      else if (adCap.cap_reached) toast("Daily limit reached (" + adCap.daily_cap + "). No points were added.", true);
       else toast("Ad finished. The reward is still being confirmed.");
     } else {
       toast("The ad was not completed. No points were added.", true);
@@ -1388,8 +1391,9 @@ async function watchAdsunRewardedAd(){
   if (adBusy) return;
   if (!tg || !tg.initData) return toast("Open EarnWave from Telegram to watch ads.", true);
   if (!sdkReady("adsun")) return toast("The ad player is still loading. Try again in a moment.", true);
-  if (!adStatus.adsun || !adStatus.adsun.configured) return toast("Not available right now.", true);
+  if (!adStatus.adsun || !adStatus.adsun.playable) return toast("Not available right now.", true);
   const beforePoints = Number(me && me.points || 0);
+  const rewardPoints = Number(adStatus.adsun.reward_points || 10);
   setAdBusy("adsun", true, "Loading ad...");
   try {
     const controller = window.Adsun.init({blockId:"50410", debug:false});
@@ -1400,8 +1404,8 @@ async function watchAdsunRewardedAd(){
     setAdBusy("adsun", true, "Checking reward...");
     const credited = await waitForReward(beforePoints);
     await loadAdStatus();
-    if (credited) toast("10 points added.");
-    else if (adCap.cap_reached) toast("That's all 20 ads for today. No points were added.", true);
+    if (credited) toast(rewardPoints + " points added.");
+    else if (adCap.cap_reached) toast("Daily limit reached (" + adCap.daily_cap + "). No points were added.", true);
     else toast("Ad finished. The reward is still being confirmed.");
   } catch (e) {
     toast((e && (e.description || e.message)) || "The ad could not be completed.", true);
