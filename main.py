@@ -100,14 +100,15 @@ def campaign_budget_breakdown(reward, target, commission_percent):
     return gross, reward_pool, commission
 
 
-async def record_campaign_finance(conn, campaign_id, advertiser_id, event_type, account, amount, reference, user_id=None):
+async def record_campaign_finance(conn, campaign_id, advertiser_id, event_type, account, amount,
+                                  reference, user_id=None, campaign_type="channel"):
     value = Decimal(amount).quantize(Decimal("0.00000001"))
-    key = f"{event_type}:{campaign_id}:{reference}:{account}"
+    key = f"{campaign_type}:{event_type}:{campaign_id}:{reference}:{account}"
     await conn.execute(
         """INSERT INTO campaign_finance_ledger(
-             campaign_id,advertiser_id,user_id,event_type,account,amount,reference,idempotency_key
-           ) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(idempotency_key) DO NOTHING""",
-        int(campaign_id), int(advertiser_id), int(user_id) if user_id else None,
+             campaign_id,campaign_type,advertiser_id,user_id,event_type,account,amount,reference,idempotency_key
+           ) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(idempotency_key) DO NOTHING""",
+        int(campaign_id), str(campaign_type), int(advertiser_id), int(user_id) if user_id else None,
         str(event_type), str(account), value, str(reference), key,
     )
 
@@ -199,7 +200,8 @@ async def setup_database():
         ALTER TABLE campaign_joins ADD COLUMN IF NOT EXISTS preexisting_member BOOLEAN NOT NULL DEFAULT FALSE;
         CREATE TABLE IF NOT EXISTS campaign_finance_ledger(
           ledger_id BIGSERIAL PRIMARY KEY,
-          campaign_id BIGINT NOT NULL REFERENCES campaigns(campaign_id),
+          campaign_id BIGINT NOT NULL,
+          campaign_type TEXT NOT NULL DEFAULT 'channel',
           advertiser_id BIGINT NOT NULL,
           user_id BIGINT,
           event_type TEXT NOT NULL,
@@ -209,7 +211,7 @@ async def setup_database():
           idempotency_key TEXT NOT NULL UNIQUE,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
-        CREATE INDEX IF NOT EXISTS campaign_finance_ledger_campaign ON campaign_finance_ledger(campaign_id,ledger_id);
+        CREATE INDEX IF NOT EXISTS campaign_finance_ledger_campaign ON campaign_finance_ledger(campaign_type,campaign_id,ledger_id);
         CREATE INDEX IF NOT EXISTS campaign_finance_ledger_account ON campaign_finance_ledger(account,event_type,created_at);
         CREATE TABLE IF NOT EXISTS advertiser_withdrawals(
           withdrawal_id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL,
