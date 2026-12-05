@@ -579,6 +579,12 @@ details.fold summary{min-height:49px;font-size:14px}
 #profile #vipPurchasePanel.hidden{display:none}
 #profile #vipPaymentAddress{font-size:11px;line-height:1.5}
 #profile .vip-plan-card .vip-buy-actions button{flex:1;min-width:110px}
+
+.vip-tier-chip{display:inline-flex;align-items:center;margin-top:5px;padding:4px 9px;border:1px solid rgba(214,189,131,.5);border-radius:999px;background:rgba(214,189,131,.1);color:#e7d5a7;font-size:10px;font-weight:800;letter-spacing:.12em}
+.vip-entitlements{display:grid;gap:8px;margin-top:12px}
+.vip-feature-flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.vip-feature-flags span{padding:5px 8px;border:1px solid rgba(255,255,255,.1);border-radius:999px;color:var(--muted);font-size:10px}
+#vipPrioritySupport textarea{width:100%;min-height:100px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:14px;background:#0d0d10}
 </style>
 </head>
 <body>
@@ -940,7 +946,7 @@ details.fold summary{min-height:49px;font-size:14px}
       <label for="vipPlanBenefits">Benefits (one per line)</label><textarea id="vipPlanBenefits" rows="4" placeholder="Exclusive profile badge&#10;Priority support"></textarea>
       <label for="vipPlanOrder">Display order</label><input id="vipPlanOrder" type="number" min="0" value="10">
       <label><input id="vipPlanActive" type="checkbox" checked> Active plan</label>
-      <button class="btn" type="button" onclick="saveVipPlan()">Save membership plan</button><div id="adminVipPlanList"></div>
+      <button class="btn" type="button" onclick="saveVipPlan()">Save membership plan</button><button class="btn quiet" type="button" onclick="newVipPlan()">New plan</button><div id="adminVipPlanList"></div>
     </div>
     <div class="panel"><h3>VIP USDT payment reviews</h3><p class="note">Approve only after blockchain verification succeeds.</p><div id="adminVipPaymentList"></div></div>
     <div class="panel"><h3>VIP Priority Support</h3><p class="note">Review and update requests submitted by eligible active members.</p><div id="adminVipSupportList"></div></div>
@@ -1505,6 +1511,13 @@ async function loadAdminVipPlans(){
     if(select)select.innerHTML=(d.plans||[]).filter(p=>p.is_active).map(p=>'<option value="'+esc(p.code)+'">'+esc(p.name)+'</option>').join("")||'<option value="">No active plans</option>';
     if(list)list.innerHTML=(d.plans||[]).map(p=>'<div class="cell"><div style="flex:1"><strong>'+esc(p.name)+'</strong><div class="sub">'+esc(p.code)+' · '+Number(p.duration_days)+' days · '+(Number(p.price_usdt)>0?money(p.price_usdt,2)+' USDT':'No USDT price')+' · '+(Number(p.price_points)>0?Number(p.price_points).toLocaleString()+' pts':'No points price')+' · '+(p.allow_usdt?'USDT on':'USDT off')+' / '+(p.allow_points?'Points on':'Points off')+' · Badge '+(p.vip_badge_enabled?'on':'off')+' · Priority '+(p.priority_support_enabled?'on':'off')+' · Early access '+(p.early_access_enabled?'on':'off')+'</div></div><div class="vip-buy-actions"><span class="badge">'+(p.is_active?'Active':'Hidden')+'</span><button class="btn quiet smallbtn" type="button" onclick="editVipPlan(\''+esc(p.code)+'\')">Edit</button></div></div>').join("");
   }catch(e){showError("adminVipPlanList","Could not load VIP plans",e.message);}
+}
+function newVipPlan(){
+  ["vipPlanCode","vipPlanName","vipPlanBadge","vipPlanUsdt","vipPlanPoints","vipPlanBenefits"].forEach(id=>{el(id).value="";});
+  el("vipPlanCode").readOnly=false;el("vipPlanBadge").value="VIP";el("vipPlanAccent").value="gold";
+  el("vipPlanDays").value=30;el("vipPlanOrder").value=10;el("vipPlanActive").checked=true;
+  el("vipAllowUsdt").checked=true;el("vipAllowPoints").checked=true;el("vipBadgeEnabled").checked=true;
+  el("vipPrioritySupportEnabled").checked=false;el("vipEarlyAccessEnabled").checked=false;
 }
 function editVipPlan(code){
   const p=(window.vipAdminPlansData||[]).find(x=>x.code===code);
