@@ -44,6 +44,7 @@ async def submit_contribution(request):
         raise web.HTTPBadRequest(text="Resource link must start with http:// or https://.")
     async with core.db_pool.acquire() as c:
       async with c.transaction():
+        await c.execute("SELECT pg_advisory_xact_lock(hashtext($1))",str(uid))
         count=await c.fetchval("""SELECT COUNT(*) FROM community_contributions
           WHERE user_id=$1 AND created_at >= date_trunc('day',NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'""",uid)
         if int(count)>=3: raise web.HTTPTooManyRequests(text="Daily contribution limit reached (3 per UTC day).")
