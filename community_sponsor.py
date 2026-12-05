@@ -36,7 +36,7 @@ async def setup_database(core):
 async def list_challenges(request):
     core=request.app["sponsor_core"]; uid=request["tg_user"]["id"]
     async with core.db_pool.acquire() as c:
-        rows=await c.fetch("""SELECT ch.challenge_id,ch.title,ch.description,ch.question,ch.options,
+        rows=await c.fetch("""SELECT ch.challenge_id,ch.sponsor_id,ch.title,ch.description,ch.question,ch.options,
           ch.reward_points,ch.max_participants,ch.completed_count,e.is_correct
           FROM community_sponsor_challenges ch LEFT JOIN community_sponsor_entries e
           ON e.challenge_id=ch.challenge_id AND e.user_id=$1
@@ -93,6 +93,8 @@ async def submit_answer(request):
           WHERE challenge_id=$1 FOR UPDATE""",cid)
         if not ch or ch["status"]!="active" or ch["completed_count"]>=ch["max_participants"]:
           raise web.HTTPNotFound(text="This sponsor challenge is no longer available.")
+        if int(ch["sponsor_id"])==uid:
+          raise web.HTTPForbidden(text="You cannot earn from your own sponsored challenge.")
         options=await c.fetchval("SELECT options FROM community_sponsor_challenges WHERE challenge_id=$1",cid)
         options=json.loads(options) if isinstance(options,str) else options
         if answer<0 or answer>=len(options): raise web.HTTPBadRequest(text="Invalid answer option.")
