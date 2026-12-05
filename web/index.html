@@ -1458,7 +1458,7 @@ async function loadVipMembership(){
     setText("vipCardBadge",c&&c.vip_badge_enabled?c.badge_label:"MEMBER");
     setText("vipCardName",c?c.name:"Standard Member");
     setText("vipCardCode",c?c.code.toUpperCase():"STANDARD");
-    setText("vipCardExpiry",c?"Active until "+when(c.expires_at):"No active VIP plan. Explore the available tiers.");
+    setText("vipCardExpiry",c?(Number(c.days_remaining)<=3?"Expires soon · ":"Active until ")+when(c.expires_at)+" · "+Number(c.days_remaining)+" day"+(Number(c.days_remaining)===1?"":"s")+" remaining":"No active VIP plan. Explore the available tiers.");
     const heroBadge=el("vipHeroBadge");
     if(heroBadge){heroBadge.hidden=!(c&&c.vip_badge_enabled);heroBadge.textContent=c?c.badge_label:"VIP MEMBER";}
     const priorityBox=el("vipPrioritySupport");
