@@ -138,7 +138,8 @@ async def api_monetag_session(request):
     if not os.getenv("MONETAG_POSTBACK_SECRET", "").strip():
         raise web.HTTPServiceUnavailable(text="Monetag is not configured.")
     async with core.db_pool.acquire() as c:
-        enabled = bool(await advanced_ads.get_int_setting(c, "ads_monetag_enabled", 0))
+        enabled = (bool(await advanced_ads.get_int_setting(c, "ads_monetag_enabled", 0))
+                   and bool(await advanced_ads.get_int_setting(c, "ads_monetag_policy_confirmed", 0)))
         cap = await advanced_ads.get_int_setting(c, "ads_daily_cap", core.AD_DAILY_CAP)
         used = await core.rewarded_ads_today(c, uid)
         if not enabled:
@@ -269,8 +270,10 @@ async def api_ads_status(request):
         cap = await advanced_ads.get_int_setting(c, "ads_daily_cap", core.AD_DAILY_CAP)
         monetag_reward = await advanced_ads.get_int_setting(c, "ads_monetag_reward_points", core.REWARD_POINTS)
         adsun_reward = await advanced_ads.get_int_setting(c, "ads_adsun_reward_points", core.REWARD_POINTS)
-        monetag_enabled = bool(await advanced_ads.get_int_setting(c, "ads_monetag_enabled", 0))
-        adsun_enabled = bool(await advanced_ads.get_int_setting(c, "ads_adsun_enabled", 0))
+        monetag_enabled = (bool(await advanced_ads.get_int_setting(c, "ads_monetag_enabled", 0))
+                           and bool(await advanced_ads.get_int_setting(c, "ads_monetag_policy_confirmed", 0)))
+        adsun_enabled = (bool(await advanced_ads.get_int_setting(c, "ads_adsun_enabled", 0))
+                         and bool(await advanced_ads.get_int_setting(c, "ads_adsun_policy_confirmed", 0)))
     def provider(secret_name, enabled, reward, name):
         configured = bool(os.getenv(secret_name, "").strip())
         playable = configured and enabled
