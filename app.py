@@ -2220,9 +2220,6 @@ async def main():
         # plan identity is migrated to the single VIP Experience membership.
         await c.execute("""UPDATE vip_memberships SET plan_code='vip_experience'
             WHERE status='active' AND expires_at>NOW() AND plan_code<>'vip_experience'""")
-        await c.execute("""UPDATE vip_purchase_orders SET status='cancelled'
-            WHERE status='pending'""")
-
         await c.execute("""CREATE TABLE IF NOT EXISTS vip_support_tickets(
             ticket_id BIGSERIAL PRIMARY KEY,
             user_id BIGINT NOT NULL REFERENCES users(user_id),
@@ -2259,6 +2256,8 @@ async def main():
             ON vip_purchase_orders(network,LOWER(txid)) WHERE txid IS NOT NULL""")
         await c.execute("""CREATE INDEX IF NOT EXISTS vip_purchase_user_created_idx
             ON vip_purchase_orders(user_id,created_at DESC)""")
+        await c.execute("""UPDATE vip_purchase_orders SET status='rejected'
+            WHERE status='pending'""")
 
         await c.execute("""CREATE TABLE IF NOT EXISTS vip_stars_orders(
             order_id BIGSERIAL PRIMARY KEY,
