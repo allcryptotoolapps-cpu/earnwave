@@ -154,6 +154,14 @@ async def create_campaign(request, core):
         raise web.HTTPBadRequest(text="Enter a title and campaign instructions.")
     if task_type not in TASK_TYPES or category not in CATEGORIES:
         raise web.HTTPBadRequest(text="Choose a supported campaign category and task type.")
+    expected_categories = {
+        "telegram_channel": {"telegram"}, "telegram_group": {"telegram"},
+        "youtube_subscribe": {"youtube"}, "facebook_follow": {"facebook"},
+        "instagram_follow": {"instagram"}, "website_visit": {"website"},
+        "app_action": {"apps", "website"}, "custom": {"other"},
+    }
+    if category not in expected_categories[task_type]:
+        raise web.HTTPBadRequest(text="The selected task type does not match its category.")
     if not re.match(r"^https://", target_url, re.I) or len(target_url) > 500:
         raise web.HTTPBadRequest(text="Enter a valid HTTPS destination link.")
     if task_type in AUTO_TELEGRAM:
@@ -174,6 +182,11 @@ async def create_campaign(request, core):
     if target < 1 or target > 100000 or not reward.is_finite() or reward < Decimal("0.001") or reward.as_tuple().exponent < -8:
         raise web.HTTPBadRequest(text="Reward must be at least 0.001 USDT and target must be within the allowed range.")
     reward = reward.quantize(Decimal("0.00000001"))
+    reward_points = reward * core.POINTS_PER_USDT
+    if reward_points != reward_points.to_integral_value():
+        raise web.HTTPBadRequest(text="Reward must convert to a whole number of Points. Use 0.001 USDT increments.")
+    if reward_points < 1:
+        raise web.HTTPBadRequest(text="Reward must be at least 1 Point.")
     budget = (reward * target).quantize(Decimal("0.00000001"))
     if budget < Decimal("1") or budget > Decimal("999999999999.99999999"):
         raise web.HTTPBadRequest(text="Minimum campaign budget is 1 USDT; maximum budget exceeded.")
