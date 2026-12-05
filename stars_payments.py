@@ -53,10 +53,17 @@ async def profile_themes(request):
         owned=await c.fetch("SELECT theme_code FROM profile_theme_ownership WHERE user_id=$1",uid)
         products=await c.fetch("""SELECT code,title,description,price_stars,active FROM profile_theme_products
           WHERE active=TRUE OR $1=TRUE ORDER BY code""",admin)
+        vip_access=bool(await c.fetchval("""SELECT 1 FROM vip_memberships m
+          JOIN vip_plans p ON p.code=m.plan_code
+          WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
+            AND p.code='vip_experience' LIMIT 1""",uid))
         orders=await c.fetch("""SELECT o.order_id,o.product_code,p.title,o.amount_stars,o.status,o.created_at,o.paid_at
           FROM star_purchase_orders o JOIN profile_theme_products p ON p.code=o.product_code
           WHERE o.user_id=$1 ORDER BY o.order_id DESC LIMIT 10""",uid)
-    return out({"free":["obsidian","imperial","jade"],"owned":[r["theme_code"] for r in owned],
+    owned_codes=[r["theme_code"] for r in owned]
+    if vip_access:
+        owned_codes.extend(r["code"] for r in products if r["active"] and r["code"] not in owned_codes)
+    return out({"free":["obsidian","imperial","jade"],"owned":owned_codes,"vip_access":vip_access,
       "products":[{"code":r["code"],"title":r["title"],"description":r["description"],
         "price_stars":int(r["price_stars"]),"active":bool(r["active"])} for r in products],
       "orders":[{"id":r["order_id"],"code":r["product_code"],"title":r["title"],
