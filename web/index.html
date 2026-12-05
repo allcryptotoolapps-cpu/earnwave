@@ -852,7 +852,7 @@ details.fold summary{min-height:49px;font-size:14px}
         </div>
         <p class="note" id="campaignEstimate">Estimated budget: 1.00 USDT</p>
         <button class="btn" type="button" onclick="createDiscoveryCampaign()">Submit campaign for review</button>
-        <p class="note">Minimum total budget: 1 USDT. Rewards are displayed as Points. Telegram channel membership can be auto-verified; other task types use proof review until a reliable platform API is available.</p>
+        <p class="note">Minimum total budget: 1 USDT. Rewards are displayed as Points. Telegram channel/group membership can be auto-verified when the EarnWave bot is an admin; other social platforms use proof review until a reliable official API is available.</p>
       </details>
     </div>
 
@@ -2428,7 +2428,7 @@ async function loadCampaigns(){
     const q=(el("campaignSearch")?.value||"").trim();
     const [d,legacyData]=await Promise.all([
       api("/api/discovery/campaigns?category="+encodeURIComponent(discoveryCategory)+"&q="+encodeURIComponent(q)),
-      api("/api/campaigns").catch(()=>({campaigns:[]}))
+      (discoveryCategory===""||discoveryCategory==="telegram"?api("/api/campaigns").catch(()=>({campaigns:[]})):Promise.resolve({campaigns:[]}))
     ]);
     const modern=d.campaigns||[];
     const legacy=(discoveryCategory&&discoveryCategory!=="telegram"?[]:(legacyData.campaigns||[]))
