@@ -2158,7 +2158,7 @@ async function loadMe(){
   setText("profileId", (d.user && d.user.id) || "—");
   setText("profileLanguage", d.language || "en");
   setText("profileRole", isAdmin ? "Administrator" : "User");
-  const adminButton = el("profileAdminButton");
+  const adminButton = el("topbarAdminButton");
   if (adminButton) adminButton.classList.toggle("hidden", !isAdmin);
   setConnection("Connected", "ok");
 }
