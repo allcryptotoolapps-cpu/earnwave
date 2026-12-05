@@ -675,6 +675,8 @@ async def api_membership_purchase(request):
     uid=request["tg_user"]["id"]
     data=await body_json(request)
     code=str(data.get("plan_code","")).strip().lower()
+    if code != "vip_experience":
+        raise web.HTTPBadRequest(text="EarnWave has one VIP Experience plan.")
     async with core.db_pool.acquire() as c:
         async with c.transaction():
             await c.execute("SELECT pg_advisory_xact_lock(hashtext($1))",f"vip:{uid}:{code}")
@@ -747,7 +749,7 @@ async def vip_stars_pre_checkout(query):
         async with core.db_pool.acquire() as c:
             async with c.transaction():
                 row=await c.fetchrow(
-                    """SELECT o.user_id,o.plan_code,o.amount_stars,o.invoice_payload,o.status,p.is_active,p.allow_stars
+                    """SELECT o.user_id,o.plan_code,o.amount_stars,o.duration_days,o.invoice_payload,o.status,p.is_active,p.allow_stars
                        FROM vip_stars_orders o JOIN vip_plans p ON p.code=o.plan_code
                        WHERE o.order_id=$1 FOR UPDATE OF o""",
                     order_id
@@ -755,7 +757,9 @@ async def vip_stars_pre_checkout(query):
                 banned=await c.fetchval("SELECT is_banned FROM users WHERE user_id=$1",uid)
                 valid=bool(row and row["status"]=="pending" and row["is_active"] and row["allow_stars"] and not banned
                     and int(row["user_id"])==uid and row["invoice_payload"]==query.invoice_payload
-                    and int(row["amount_stars"])==int(query.total_amount))
+                    and row["plan_code"]=="vip_experience"
+                    and int(row["amount_stars"])==59 and int(row["duration_days"])==365
+                    and int(query.total_amount)==59)
         if not valid:
             raise ValueError("VIP order expired or is already processed")
         await query.answer(ok=True)
@@ -794,7 +798,9 @@ async def vip_stars_successful_payment(message):
                     return
                 if (order and int(order["user_id"])==uid and order["status"]=="pending"
                     and order["invoice_payload"]==payment.invoice_payload
-                    and payment.currency=="XTR" and int(payment.total_amount)==int(order["amount_stars"])):
+                    and order["plan_code"]=="vip_experience"
+                    and int(order["duration_days"])==365 and int(order["amount_stars"])==59
+                    and payment.currency=="XTR" and int(payment.total_amount)==59):
                     charge_used=await c.fetchval(
                         "SELECT 1 FROM vip_stars_orders WHERE telegram_payment_charge_id=$1",
                         payment.telegram_payment_charge_id
@@ -2199,13 +2205,32 @@ async def main():
         await c.execute("""ALTER TABLE vip_plans ADD COLUMN IF NOT EXISTS early_access_enabled BOOLEAN NOT NULL DEFAULT FALSE""")
         await c.execute("""CREATE INDEX IF NOT EXISTS vip_memberships_user_status_idx
             ON vip_memberships(user_id,status,expires_at DESC)""")
-        await c.execute("""INSERT INTO vip_plans(code,name,badge_label,accent,sort_order)
-            VALUES('bronze','Bronze','VIP BRONZE','bronze',10),
-                  ('silver','Silver','VIP SILVER','silver',20),
-                  ('gold','Gold','VIP GOLD','gold',30),
-                  ('diamond','Diamond','VIP DIAMOND','diamond',40),
-                  ('elite','Elite','VIP ELITE','violet',50)
-            ON CONFLICT(code) DO NOTHING""")
+        await c.execute("""INSERT INTO vip_plans(
+            code,name,badge_label,accent,duration_days,price_stars,allow_stars,
+            vip_badge_enabled,priority_support_enabled,early_access_enabled,
+            benefits,is_active,sort_order,allow_usdt,allow_points,price_usdt,price_points)
+            VALUES(
+              'vip_experience','VIP Experience','VIP MEMBER','gold',365,59,TRUE,
+              TRUE,FALSE,FALSE,
+              ARRAY['App-wide live effects','Exclusive profile themes','VIP badge',
+                    'Animated profile frame','Advanced profile customization'],
+              TRUE,1,FALSE,FALSE,0,0)
+            ON CONFLICT(code) DO UPDATE SET
+              name=EXCLUDED.name,badge_label=EXCLUDED.badge_label,accent=EXCLUDED.accent,
+              duration_days=365,price_stars=59,allow_stars=TRUE,
+              vip_badge_enabled=TRUE,priority_support_enabled=FALSE,early_access_enabled=FALSE,
+              benefits=EXCLUDED.benefits,is_active=TRUE,sort_order=1,
+              allow_usdt=FALSE,allow_points=FALSE,price_usdt=0,price_points=0,updated_at=NOW()""")
+        await c.execute("""UPDATE vip_plans SET
+            is_active=(code='vip_experience'),
+            allow_usdt=FALSE,allow_points=FALSE,
+            priority_support_enabled=FALSE,early_access_enabled=FALSE""")
+        # Existing active members keep their paid expiry; only their cosmetic
+        # plan identity is migrated to the single VIP Experience membership.
+        await c.execute("""UPDATE vip_memberships SET plan_code='vip_experience'
+            WHERE status='active' AND expires_at>NOW() AND plan_code<>'vip_experience'""")
+        await c.execute("""UPDATE vip_purchase_orders SET status='cancelled'
+            WHERE status='pending'""")
 
         await c.execute("""CREATE TABLE IF NOT EXISTS vip_support_tickets(
             ticket_id BIGSERIAL PRIMARY KEY,
