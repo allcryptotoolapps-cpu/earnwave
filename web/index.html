@@ -1265,7 +1265,14 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <div class="divider"></div>
       <h3>Existing job submissions awaiting review</h3><div id="communityJobReviewQueue"><p class="note">Loading…</p></div>
     </div>
-  </section>
+      <div class="panel" id="leaderboardRewardAdmin">
+      <div class="row"><div><span class="eyebrow">Community rewards</span><h3>Weekly leaderboard reward</h3></div><span class="badge yellow" id="leaderboardRewardAdminState">Locked</span></div>
+      <p class="note">The weekly #1 verified earner receives 1,000 Points. Keep this locked until the community is ready.</p>
+      <button class="btn secondary" id="leaderboardRewardToggle" type="button" onclick="toggleLeaderboardRewards()">Unlock weekly rewards</button>
+      <button class="btn" id="leaderboardRewardDistribute" type="button" onclick="distributeLeaderboardReward()" disabled>Distribute this week's reward</button>
+      <p class="note" id="leaderboardRewardAdminNote">Rewards are currently locked.</p>
+    </div>
+</section>
 </div>
 
 <nav class="nav" aria-label="Main">
@@ -1538,8 +1545,8 @@ function navigate(page){
   if (page === "profile") { loadVipMembership(); loadProfileThemes(); }
   if (page === "notifications") loadNotifications();
   if (page === "activity") loadHistory();
-  if (page === "leaderboard") loadLeaderboard("weekly");
-  if (page === "admin") { loadAdminSummary(); loadAdminList(); loadAdminVipOverview(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); }
+  if (page === "leaderboard") { loadLeaderboard("weekly"); loadLeaderboardRewardStatus(); }
+  if (page === "admin") { loadAdminSummary(); loadAdminList(); loadAdminVipOverview(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); loadLeaderboardRewardAdmin(); }
   if (page === "home") { loadNotificationCount(); }
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
 }
@@ -2136,6 +2143,38 @@ async function claimDailyCheckin(){
   }
 }
 
+async function loadLeaderboardRewardStatus(){
+  try {
+    const d=await api("/api/leaderboard/reward-status");
+    const badge=document.querySelector("#leaderboard .badge.yellow");
+    const note=document.querySelector("#leaderboard .panel .note");
+    const locked=document.querySelector("#leaderboard .empty");
+    if(badge){badge.textContent=d.enabled?"Active":"Locked";badge.className="badge "+(d.enabled?"green":"yellow");}
+    if(note)note.textContent=d.enabled?"The weekly #1 verified earner receives 1,000 Points.":"The weekly reward is prepared but locked until the community is ready.";
+    if(locked)locked.innerHTML=d.enabled?"<strong>Weekly reward active</strong>The top verified earner will receive 1,000 Points after the weekly result is distributed.":"<strong>Rewards are not active yet</strong>Rankings can be viewed now. Bonus points will be distributed only after the Admin unlocks the program.";
+  } catch(e) {}
+}
+async function loadLeaderboardRewardAdmin(){
+  try {
+    const d=await api("/api/leaderboard/reward-status");
+    const badge=el("leaderboardRewardAdminState"), toggle=el("leaderboardRewardToggle"), pay=el("leaderboardRewardDistribute"), note=el("leaderboardRewardAdminNote");
+    if(badge){badge.textContent=d.enabled?"Unlocked":"Locked";badge.className="badge "+(d.enabled?"green":"yellow");}
+    if(toggle)toggle.textContent=d.enabled?"Lock weekly rewards":"Unlock weekly rewards";
+    if(pay)pay.disabled=!d.enabled;
+    if(note)note.textContent=d.enabled?"Reward: 1,000 Points for the weekly #1. Distribution can be triggered once per week.":"Rewards are locked. No bonus Points will be paid.";
+  } catch(e){const n=el("leaderboardRewardAdminNote");if(n)n.textContent=e.message||"Could not load reward settings.";}
+}
+async function toggleLeaderboardRewards(){
+  const badge=el("leaderboardRewardAdminState"),enabled=badge&&badge.textContent==="Unlocked";
+  try{await api("/api/admin/leaderboard/rewards",{method:"POST",body:JSON.stringify({enabled:!enabled})});await loadLeaderboardRewardAdmin();await loadLeaderboardRewardStatus();toast(!enabled?"Weekly leaderboard rewards unlocked.":"Weekly leaderboard rewards locked.");}
+  catch(e){toast(e.message||"Could not update rewards.",true);}
+}
+async function distributeLeaderboardReward(){
+  if(!confirm("Distribute 1,000 Points to this week's #1 verified earner? This can happen only once per week."))return;
+  const b=el("leaderboardRewardDistribute");if(b)b.disabled=true;
+  try{const d=await api("/api/admin/leaderboard/rewards/distribute",{method:"POST",body:JSON.stringify({})});toast(d.message||(d.already_distributed?"This week's reward was already distributed.":"1,000 Points awarded to the weekly winner."));await loadLeaderboardRewardAdmin();}
+  catch(e){toast(e.message||"Could not distribute reward.",true);await loadLeaderboardRewardAdmin();}
+}
 async function loadLeaderboard(period){
   const selected = period === "all_time" ? "all_time" : "weekly";
   const weeklyTab = el("leaderboardWeeklyTab"), allTab = el("leaderboardAllTab");
