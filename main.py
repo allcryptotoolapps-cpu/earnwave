@@ -321,7 +321,7 @@ async def setup_database():
           ON CONFLICT(txid) DO NOTHING
         """)
         await c.execute("""
-          INSERT INTO payout_txid_registry(txid,kind,record_id,network)
+          INSERT INTO deposit_txid_registry(txid,kind,record_id)
           SELECT LOWER(REGEXP_REPLACE(txid,'^0x','')), 'advertiser_payout', withdrawal_id
           FROM advertiser_withdrawals WHERE status='paid' AND txid IS NOT NULL AND txid<>''
           ON CONFLICT(txid) DO NOTHING
