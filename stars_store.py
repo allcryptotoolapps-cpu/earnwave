@@ -48,6 +48,8 @@ async def init_db(core):
           stars_amount INTEGER NOT NULL CHECK(stars_amount > 0),
           currency TEXT NOT NULL DEFAULT 'XTR',
           invoice_payload TEXT NOT NULL UNIQUE,
+          invoice_link TEXT,
+          expires_at TIMESTAMPTZ,
           status TEXT NOT NULL DEFAULT 'pending'
             CHECK(status IN ('pending','paid','refunded','failed')),
           telegram_payment_charge_id TEXT UNIQUE,
@@ -56,6 +58,10 @@ async def init_db(core):
           paid_at TIMESTAMPTZ,
           refunded_at TIMESTAMPTZ
         );
+        ALTER TABLE stars_orders ADD COLUMN IF NOT EXISTS invoice_link TEXT;
+        ALTER TABLE stars_orders ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
+        CREATE UNIQUE INDEX IF NOT EXISTS stars_one_pending_invoice
+          ON stars_orders(user_id,product_id) WHERE status='pending';
         CREATE INDEX IF NOT EXISTS stars_orders_user_created
           ON stars_orders(user_id,created_at DESC);
         CREATE TABLE IF NOT EXISTS user_owned_themes(
@@ -84,13 +90,15 @@ def register_handlers(dp, core):
     async def pre_checkout(query):
         async with core.db_pool.acquire() as c:
             order = await c.fetchrow(
-                "SELECT user_id,stars_amount,currency,status FROM stars_orders WHERE invoice_payload=$1",
+                "SELECT user_id,stars_amount,currency,status,expires_at FROM stars_orders WHERE invoice_payload=$1",
                 query.invoice_payload,
             )
         valid = bool(order and int(order["user_id"]) == int(query.from_user.id)
                      and int(order["stars_amount"]) == int(query.total_amount)
                      and order["currency"] == query.currency == "XTR"
-                     and order["status"] == "pending")
+                     and order["status"] == "pending"
+                     and order["expires_at"] is not None
+                     and order["expires_at"] > __import__("datetime").datetime.now(__import__("datetime").timezone.utc))
         await query.answer(
             ok=valid,
             error_message=None if valid else "This invoice is invalid or expired. Create a new one.",
@@ -114,8 +122,29 @@ def register_handlers(dp, core):
                     print("Mismatched Stars payment for order", order["order_id"])
                     return
                 if order["status"] == "paid":
+                    if payment.telegram_payment_charge_id != order["telegram_payment_charge_id"]:
+                        try:
+                            await core.bot.refund_star_payment(
+                                user_id=int(order["user_id"]),
+                                telegram_payment_charge_id=payment.telegram_payment_charge_id,
+                            )
+                            await message.answer("A duplicate Stars payment was automatically refunded.")
+                        except Exception as exc:
+                            print("Automatic duplicate Stars refund failed:", repr(exc), "order", order["order_id"])
+                            for admin_id in core.ADMIN_IDS:
+                                try:
+                                    await core.bot.send_message(admin_id, "URGENT: duplicate Stars payment refund failed for order #" + str(order["order_id"]))
+                                except Exception:
+                                    pass
                     return
                 if order["status"] != "pending":
+                    try:
+                        await core.bot.refund_star_payment(
+                            user_id=int(order["user_id"]),
+                            telegram_payment_charge_id=payment.telegram_payment_charge_id,
+                        )
+                    except Exception as exc:
+                        print("Automatic refund for closed Stars invoice failed:", repr(exc))
                     return
                 await c.execute(
                     """UPDATE stars_orders SET status='paid',
@@ -222,6 +251,14 @@ async def invoice(request, core):
             uid, product["theme_key"])
         if owned:
             raise web.HTTPConflict(text="You already own this theme.")
+        pending = await c.fetchrow(
+            """SELECT order_id,invoice_payload,invoice_link,expires_at
+               FROM stars_orders WHERE user_id=$1 AND product_id=$2 AND status='pending'
+               FOR UPDATE""", uid, product_id)
+        if pending and pending["expires_at"] and pending["expires_at"] > __import__("datetime").datetime.now(__import__("datetime").timezone.utc) and pending["invoice_link"]:
+            return web.json_response({"ok":True,"order_id":int(pending["order_id"]),"invoice_link":pending["invoice_link"]})
+        if pending:
+            await c.execute("UPDATE stars_orders SET status='failed' WHERE order_id=$1",pending["order_id"])
         payload = "ewstars_" + secrets.token_hex(20)
         order_id = await c.fetchval(
             """INSERT INTO stars_orders(user_id,product_id,product_title,theme_key,stars_amount,invoice_payload)
@@ -238,6 +275,10 @@ async def invoice(request, core):
             await c.execute("UPDATE stars_orders SET status='failed' WHERE order_id=$1 AND status='pending'",order_id)
         print("Stars invoice creation failed:",repr(exc))
         raise web.HTTPBadGateway(text="Telegram could not create the Stars invoice. Try again.")
+    async with core.db_pool.acquire() as c:
+        await c.execute(
+            """UPDATE stars_orders SET invoice_link=$2,expires_at=NOW()+INTERVAL '15 minutes'
+               WHERE order_id=$1 AND status='pending'""", order_id, link)
     return web.json_response({"ok":True,"order_id":int(order_id),"invoice_link":link})
 
 
@@ -383,4 +424,6 @@ def register_routes(app,core):
         ("POST","/api/admin/stars/refund",refund_order),
     ]
     for method,path,handler in routes:
-        app.router.add_route(method,path,lambda request,h=handler:h(request,core))
+        async def bound(request, current=handler):
+            return await current(request,core)
+        app.router.add_route(method,path,bound)
