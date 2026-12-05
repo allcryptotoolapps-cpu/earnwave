@@ -2,7 +2,6 @@
 import base64
 import hashlib
 import json
-import re
 
 from aiohttp import web
 
@@ -92,6 +91,7 @@ async def submit_report(request):
             user = await c.fetchrow("SELECT user_id FROM users WHERE user_id=$1 FOR UPDATE", uid)
             if not user:
                 raise web.HTTPUnauthorized(text="User account not found.")
+            await c.execute("SELECT pg_advisory_xact_lock(hashtext($1)::bigint)", digest)
             daily_count = await c.fetchval(
                 "SELECT COUNT(*) FROM ad_safety_reports WHERE user_id=$1 AND created_at >= NOW()-INTERVAL '24 hours'",
                 uid,
@@ -154,7 +154,7 @@ async def admin_queue(request):
             """SELECT report_id,user_id,provider,category,description,image_mime,image_bytes,
                       duplicate_of,risk_flags,status,created_at
                FROM ad_safety_reports
-               WHERE status='pending' ORDER BY created_at ASC LIMIT 15""")
+               WHERE status='pending' ORDER BY created_at ASC LIMIT 10""")
     items = []
     for r in rows:
         raw_flags = r["risk_flags"] or []
@@ -205,6 +205,8 @@ async def admin_review(request):
                     report_id, note or "Not verified.", admin_id)
                 return _json({"ok": True, "status": "rejected", "reward_points": 0})
 
+            await c.execute(
+                "SELECT pg_advisory_xact_lock(hashtext($1)::bigint)", row["image_sha256"])
             prior_reward = await c.fetchrow(
                 """SELECT report_id FROM ad_safety_reports
                    WHERE image_sha256=$1 AND status='approved' AND report_id<>$2 LIMIT 1""",
