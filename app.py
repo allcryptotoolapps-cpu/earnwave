@@ -318,6 +318,7 @@ async def get_active_vip_membership(conn, user_id):
     """Return the user's current active VIP tier and server-side entitlements."""
     return await conn.fetchrow(
         """SELECT m.membership_id,m.plan_code,m.started_at,m.expires_at,
+                  GREATEST(0,CEIL(EXTRACT(EPOCH FROM (m.expires_at-NOW()))/86400))::int AS days_remaining,
                   p.name,p.badge_label,p.accent,p.vip_badge_enabled,
                   p.priority_support_enabled,p.early_access_enabled,p.benefits
            FROM vip_memberships m JOIN vip_plans p ON p.code=m.plan_code
@@ -402,7 +403,7 @@ async def api_membership(request):
                 "benefits":list(p["benefits"] or [])}
     return json_response({
         "current": ({"id":int(current["membership_id"]),"status":current["status"],
-                     "started_at":current["started_at"],"expires_at":current["expires_at"],
+                     "started_at":current["started_at"],"expires_at":current["expires_at"],"days_remaining":int(current["days_remaining"]),
                      "code":current["code"],"name":current["name"],
                      "badge_label":current["badge_label"],"accent":current["accent"],
                      "vip_badge_enabled":bool(current["vip_badge_enabled"]),
@@ -666,6 +667,16 @@ async def admin_vip_membership_action(request):
                 result={"ok":True,"membership_id":int(row["membership_id"])}
             else:
                 raise web.HTTPBadRequest(text="Unknown membership action.")
+    if action=="grant":
+        try:
+            await core.bot.send_message(uid,f"EarnWave VIP membership activated: {code.upper()} until {result['expires_at']}.")
+        except Exception:
+            pass
+    elif action=="revoke":
+        try:
+            await core.bot.send_message(uid,"Your EarnWave VIP membership has been revoked by an administrator.")
+        except Exception:
+            pass
     return json_response(result)
 
 
