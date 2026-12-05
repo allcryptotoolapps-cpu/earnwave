@@ -555,16 +555,21 @@ async def admin_vip_plan_save(request):
     async with core.db_pool.acquire() as c:
         row=await c.fetchrow(
             """INSERT INTO vip_plans(code,name,badge_label,accent,duration_days,price_usdt,
-                       price_points,allow_usdt,allow_points,benefits,is_active,sort_order,updated_at)
-               VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,NOW())
+                       price_points,allow_usdt,allow_points,vip_badge_enabled,priority_support_enabled,
+                       early_access_enabled,benefits,is_active,sort_order,updated_at)
+               VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,NOW())
                ON CONFLICT(code) DO UPDATE SET name=EXCLUDED.name,badge_label=EXCLUDED.badge_label,
                  accent=EXCLUDED.accent,duration_days=EXCLUDED.duration_days,
                  price_usdt=EXCLUDED.price_usdt,price_points=EXCLUDED.price_points,allow_usdt=EXCLUDED.allow_usdt,
-                 allow_points=EXCLUDED.allow_points,benefits=EXCLUDED.benefits,is_active=EXCLUDED.is_active,
-                 sort_order=EXCLUDED.sort_order,updated_at=NOW()
+                 allow_points=EXCLUDED.allow_points,vip_badge_enabled=EXCLUDED.vip_badge_enabled,
+                 priority_support_enabled=EXCLUDED.priority_support_enabled,
+                 early_access_enabled=EXCLUDED.early_access_enabled,benefits=EXCLUDED.benefits,
+                 is_active=EXCLUDED.is_active,sort_order=EXCLUDED.sort_order,updated_at=NOW()
                RETURNING plan_id""",
             code,name,badge,accent,days,price,points,bool(data.get("allow_usdt",True)),
-            bool(data.get("allow_points",True)),benefits,active,sort_order
+            bool(data.get("allow_points",True)),bool(data.get("vip_badge_enabled",True)),
+            bool(data.get("priority_support_enabled",False)),bool(data.get("early_access_enabled",False)),
+            benefits,active,sort_order
         )
     return json_response({"ok":True,"id":int(row["plan_id"])})
 
