@@ -1007,10 +1007,9 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
         </div>
       </div>
       <div class="panel">
-        <span class="eyebrow">VIP store</span>
-        <h3>Premium profile themes</h3>
-        <p>All premium profile themes are included while VIP is active. Selected themes may also be permanently unlocked with Telegram Stars.</p>
-        <div id="profileThemeStore"><p class="note">Loading the theme store…</p></div>
+        <span class="eyebrow">Included with membership</span>
+        <h3>All premium profile themes</h3>
+        <p>Every premium theme is included with the 365-day VIP Experience. Choose and switch themes anytime in My style while your VIP membership is active. No separate theme purchase is required.</p>
       </div>
       <div class="panel" id="starsAffiliateInfo">
         <span class="eyebrow">Telegram-native rewards</span>
@@ -1019,10 +1018,6 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
         <p class="note">This is separate from EarnWave's regular Points/USDT referral rewards. Ads, points activity, and USDT payments do not generate Stars affiliate commission.</p>
         <button class="btn secondary" type="button" onclick="openStarsAffiliate()">Open EarnWave on Telegram</button>
         <p class="note">Bot owner setup: open the bot profile in Telegram, choose Edit, then Affiliate Program to manage commission rate and duration. Telegram controls link creation and commission accounting.</p>
-      </div>
-      <div class="panel hidden" id="profileThemeAdmin">
-        <h3>Admin · Profile theme products</h3><div id="profileThemeAdminList"><p class="note">Loading…</p></div>
-        <div class="divider"></div><h3>Recent Telegram Stars orders</h3><div id="profileStarsOrders"><p class="note">Loading…</p></div>
       </div>
     </div>
     <div id="profilePaneMembership" class="profile-pane active">
@@ -2511,56 +2506,20 @@ function openStarsAffiliate(){
 async function loadProfileThemes(){
   try{
     const d=await api("/api/profile-themes");
-    ownedProfileThemes=FREE_PROFILE_THEMES.concat(d.owned||[]);
     const vipThemeAccess=!!d.vip_access;
+    const allPremiumThemes=["aurora","crimson","celestial","glacier"];
+    ownedProfileThemes=FREE_PROFILE_THEMES.concat(d.owned||[],vipThemeAccess?allPremiumThemes:[]);
     if(vipVisualSettings)applyProfileTheme(vipVisualSettings.profile_theme||"obsidian");
     document.querySelectorAll(".premium-theme-choice").forEach(btn=>{
-      const code=btn.dataset.themeChoice,owned=ownedProfileThemes.includes(code);
-      btn.classList.toggle("locked",!owned);
-      const small=btn.querySelector("small");if(small)small.textContent=owned?(vipThemeAccess?"Included with VIP":"Owned · Premium"):"Locked · Premium";
+      const code=btn.dataset.themeChoice,unlocked=ownedProfileThemes.includes(code);
+      btn.classList.toggle("locked",!unlocked);
+      const small=btn.querySelector("small");
+      if(small)small.textContent=unlocked?(vipThemeAccess&&allPremiumThemes.includes(code)?"Included with VIP":"Owned · Premium"):"Locked · VIP";
+      btn.disabled=!unlocked;
     });
-    const store=el("profileThemeStore");
-    if(store){
-      const products=(d.products||[]).filter(p=>p.active||(vipThemeAccess&&p.vip_included));
-      store.innerHTML=!products.length?'<p class="note">Premium themes will appear here when the store is enabled.</p>':products.map(p=>{
-        const owned=ownedProfileThemes.includes(p.code);
-        return '<div class="cell"><span><strong>'+esc(p.title)+'</strong><small class="note">'+esc(p.description)+'</small></span><span class="end">'+(owned?'<span class="badge green">'+(vipThemeAccess&&p.vip_included?'Included with VIP':'Owned')+'</span>':'<button class="btn smallbtn" type="button" onclick="buyProfileTheme(&quot;'+esc(p.code)+'&quot;)">⭐ '+Number(p.price_stars)+' Stars</button>')+'</span></div>';
-      }).join("");
-    }
-    if(isAdmin){
-      const admin=el("profileThemeAdmin");if(admin)admin.classList.remove("hidden");
-      const list=el("profileThemeAdminList");
-      if(list)list.innerHTML=(d.products||[]).map(p=>'<div class="panel"><div class="row"><strong>'+esc(p.title)+'</strong><span class="badge">'+esc(p.code)+'</span></div><label for="themePrice'+esc(p.code)+'">Price (Stars)</label><input id="themePrice'+esc(p.code)+'" type="number" min="1" max="100000" value="'+Number(p.price_stars)+'"><label class="choice"><input id="themeActive'+esc(p.code)+'" type="checkbox" '+(p.active?'checked':'')+'> Store listing active</label><button class="btn secondary smallbtn" type="button" onclick="saveProfileThemeProduct(&quot;'+esc(p.code)+'&quot;)">Save product</button></div>').join("");
-      await loadStarsOrders();
-    }
-  }catch(e){const store=el("profileThemeStore");if(store)store.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
-}
-async function buyProfileTheme(code){
-  if(!tg||typeof tg.openInvoice!=="function")return toast("Open EarnWave inside Telegram to buy with Stars.",true);
-  try{
-    const d=await api("/api/profile-themes/purchase",{method:"POST",body:JSON.stringify({product_code:code})});
-    tg.openInvoice(d.invoice_url,status=>{
-      if(status==="paid"){toast("Payment complete. Unlocking your theme…");setTimeout(async()=>{await loadProfileThemes();await loadMe();selectProfileTheme(code);},900);}
-      else if(status==="failed")toast("Stars payment failed. Please try again.",true);
-      else if(status==="cancelled")toast("Payment cancelled.");
-    });
-  }catch(e){toast(e.message,true);}
-}
-async function saveProfileThemeProduct(code){
-  const price=Number(el("themePrice"+code)?.value),active=!!el("themeActive"+code)?.checked;
-  try{await api("/api/admin/profile-themes/product",{method:"POST",body:JSON.stringify({code,price_stars:price,active})});toast("Theme product saved.");await loadProfileThemes();}
-  catch(e){toast(e.message,true);}
-}
-async function loadStarsOrders(){
-  const box=el("profileStarsOrders");if(!box||!isAdmin)return;
-  try{const d=await api("/api/admin/stars-orders");
-    box.innerHTML=!d.items.length?'<p class="note">No Stars orders yet.</p>':d.items.map(o=>'<div class="cell"><span>#'+o.id+' · '+esc(o.title)+'<small class="note">User '+esc(o.user_id)+' · '+o.stars+' Stars</small></span><span class="end"><span class="badge">'+esc(chipLabel(o.status))+'</span>'+(o.status==="paid"?'<button class="btn danger smallbtn" onclick="refundStarsOrder('+o.id+')">Refund</button>':'')+'</span></div>').join("");
-  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
-}
-async function refundStarsOrder(id){
-  if(!confirm("Refund this Telegram Stars purchase and revoke its theme?"))return;
-  try{const d=await api("/api/admin/stars-refund",{method:"POST",body:JSON.stringify({order_id:id})});toast(d.message||"Refund complete.");await loadStarsOrders();}
-  catch(e){toast(e.message,true);}
+  }catch(e){
+    toast("Could not load profile themes: "+e.message,true);
+  }
 }
 
 function selectProfileTheme(theme, button){
