@@ -156,19 +156,27 @@ async def create_campaign(request, core):
         raise web.HTTPBadRequest(text="Choose a supported campaign category and task type.")
     if not re.match(r"^https://", target_url, re.I) or len(target_url) > 500:
         raise web.HTTPBadRequest(text="Enter a valid HTTPS destination link.")
+    if task_type in AUTO_TELEGRAM:
+        from urllib.parse import urlparse
+        parsed_target = urlparse(target_url)
+        if parsed_target.netloc.lower() not in {"t.me", "www.t.me"}:
+            raise web.HTTPBadRequest(text="Telegram tasks must use a public t.me link.")
     if image_url and not image_url.startswith("https://res.cloudinary.com/"):
         raise web.HTTPBadRequest(text="Campaign image must be uploaded through EarnWave.")
     try:
-        target = int(data.get("target_count"))
+        raw_target = data.get("target_count")
+        target = int(raw_target)
         reward = Decimal(str(data.get("reward_usdt")))
     except Exception:
         raise web.HTTPBadRequest(text="Enter a valid target and reward.")
-    if target < 1 or target > 100000 or reward <= 0 or reward.as_tuple().exponent < -8:
-        raise web.HTTPBadRequest(text="Target or reward is outside the allowed range.")
+    if isinstance(raw_target, bool) or str(raw_target).strip() not in (str(target), f"{target}.0"):
+        raise web.HTTPBadRequest(text="Target must be a whole number.")
+    if target < 1 or target > 100000 or not reward.is_finite() or reward < Decimal("0.001") or reward.as_tuple().exponent < -8:
+        raise web.HTTPBadRequest(text="Reward must be at least 0.001 USDT and target must be within the allowed range.")
     reward = reward.quantize(Decimal("0.00000001"))
     budget = (reward * target).quantize(Decimal("0.00000001"))
-    if budget < Decimal("1"):
-        raise web.HTTPBadRequest(text="Minimum campaign budget is 1 USDT.")
+    if budget < Decimal("1") or budget > Decimal("999999999999.99999999"):
+        raise web.HTTPBadRequest(text="Minimum campaign budget is 1 USDT; maximum budget exceeded.")
     await core.ensure_wallet(uid)
     async with core.db_pool.acquire() as c:
         async with c.transaction():
