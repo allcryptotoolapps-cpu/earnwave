@@ -2209,7 +2209,7 @@ async function reviewCommunityContribution(id,action){
 async function loadSponsorAdminQueue(){
   const box=el("sponsorChallengeQueue");if(!box||!isAdmin)return;
   try{const d=await api("/api/admin/community/sponsor-queue");
-    box.innerHTML=!d.items.length?'<p class="note">No legacy sponsor challenges remain.</p>':d.items.map(c=>'<div class="panel"><strong>'+esc(c.title)+'</strong><p class="note">Sponsor '+esc(c.sponsor_id)+' · '+c.reward_points+' pts × '+c.max_participants+' · '+esc(c.budget)+' USDT · '+esc(c.status)+'</p><p>'+esc(c.description)+'</p><div class="actions"><button class="btn danger smallbtn" onclick="reviewSponsorChallenge('+c.id+',\'cancel\')">Close & refund remaining budget</button></div></div>').join("");
+    box.innerHTML=!d.items.length?'<p class="note">No legacy sponsor challenges remain.</p>':d.items.map(c=>'<div class="panel"><strong>'+esc(c.title)+'</strong><p class="note">Sponsor '+esc(c.sponsor_id)+' · '+c.reward_points+' pts × '+c.max_participants+' · '+esc(c.budget)+' USDT · '+esc(c.status)+'</p><p>'+esc(c.description)+'</p><div class="actions"><button class="btn danger smallbtn" onclick="reviewSponsorChallenge('+c.id+',\''+(c.status==="active"?"cancel":"reject")+'\')">Close & refund remaining budget</button></div></div>').join("");
   }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
 }
 async function reviewSponsorChallenge(id,action){
@@ -2862,7 +2862,7 @@ async function loadReferralReviewQueue(){
   if(!box||!isAdmin)return;
   try{
     const d=await api("/api/admin/referrals/review-queue");
-    box.innerHTML=!(d.items||[]).length?'<p class="note">No referrals awaiting review.</p>':d.items.map(r=>'<div class="cell"><div style="flex:1"><strong>Referrer '+Number(r.referrer_id)+' · New user '+Number(r.referred_user_id)+'</strong><small class="note">'+esc(r.reason)+' · '+esc(r.created_at)+'</small></div><div class="actions"><button class="btn success smallbtn" onclick="reviewReferralBonus('+Number(r.id)+',\'approve\')">Approve +10</button><button class="btn danger smallbtn" onclick="reviewReferralBonus('+Number(r.id)+',\'reject\')">Reject</button></div></div>').join("");
+    box.innerHTML=!(d.items||[]).length?'<p class="note">No referrals awaiting review.</p>':d.items.map(r=>'<div class="cell"><div style="flex:1"><strong>Referrer '+Number(r.referrer_id)+' · New user '+Number(r.referred_user_id)+'</strong><small class="note">'+esc(r.reason)+' · '+esc(r.created_at)+'</small></div><div class="actions"><button class="btn success smallbtn" onclick="reviewReferralBonus('+Number(r.id)+',\'approve\')">Approve & award bonus</button><button class="btn danger smallbtn" onclick="reviewReferralBonus('+Number(r.id)+',\'reject\')">Reject</button></div></div>').join("");
   }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
 }
 async function reviewReferralBonus(id,action){
