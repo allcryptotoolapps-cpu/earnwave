@@ -1187,6 +1187,11 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <div class="stat"><small>SUBMISSIONS</small><strong id="adminSubmissions">0</strong></div>
       <div class="stat"><small>CAMPAIGNS</small><strong id="adminCampaigns">0</strong></div>
     </div>
+    <div class="panel" id="referralReviewPanel">
+      <h3>Referral bonuses awaiting review</h3>
+      <p class="note">Automatic rewards are limited to 10 per UTC day and 50 per UTC week per referrer. Excess referrals are held here for manual review.</p>
+      <div id="referralReviewQueue"><p class="note">Loading…</p></div>
+    </div>
     <div class="panel" id="adminAdsSettings">
       <h3>Rewarded Ads Management</h3>
       <p class="note">The daily cap is shared across Monetag and AdSun. Providers remain blocked until their category filters are verified. If you cannot confirm exclusions for adult, dating, gambling, betting and casino ads, leave that provider disabled.</p>
@@ -2852,12 +2857,30 @@ async function saveAdminAdRevenue(){
     await Promise.all([loadAdminAdRevenue(),loadAdminFinance()]);
   }catch(e){toast(e.message,true);}
 }
+async function loadReferralReviewQueue(){
+  const box=el("referralReviewQueue");
+  if(!box||!isAdmin)return;
+  try{
+    const d=await api("/api/admin/referrals/review-queue");
+    box.innerHTML=!(d.items||[]).length?'<p class="note">No referrals awaiting review.</p>':d.items.map(r=>'<div class="cell"><div style="flex:1"><strong>Referrer '+Number(r.referrer_id)+' · New user '+Number(r.referred_user_id)+'</strong><small class="note">'+esc(r.reason)+' · '+esc(r.created_at)+'</small></div><div class="actions"><button class="btn success smallbtn" onclick="reviewReferralBonus('+Number(r.id)+',\'approve\')">Approve +10</button><button class="btn danger smallbtn" onclick="reviewReferralBonus('+Number(r.id)+',\'reject\')">Reject</button></div></div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function reviewReferralBonus(id,action){
+  if(!confirm(action==="approve"?"Approve and award the referral bonus?":"Reject this referral bonus?"))return;
+  try{
+    const d=await api("/api/admin/referrals/review",{method:"POST",body:JSON.stringify({id,action})});
+    toast(d.message||"Referral review saved.");
+    await Promise.all([loadReferralReviewQueue(),loadAdminSummary()]);
+  }catch(e){toast(e.message,true);}
+}
+
 async function loadAdminSummary(){
   if (!isAdmin) return;
   await loadAdminFinance();
   await loadDepositReview();
   await loadAdminAdsSettings();
   await loadAdminAdRevenue();
+  await loadReferralReviewQueue();
   try {
     const d = await api("/api/admin/summary");
     setText("adminUsers", Number(d.users || 0).toLocaleString());
