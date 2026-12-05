@@ -255,11 +255,11 @@ async def api_ads_status(request):
     return json_response({
         "monetag": provider(
             "MONETAG_POSTBACK_SECRET",
-            "A Monetag server confirmation can be recorded, but this Mini App has no Monetag ad player. Opening this screen does not add points.",
+            "Coming soon. Ads are not available in the app yet.",
         ),
         "adsun": provider(
             "ADSUN_REWARD_SECRET",
-            "An AdSun server callback can be recorded, but this Mini App has no AdSun player. Opening this screen does not add points.",
+            "Coming soon. Ads are not available in the app yet.",
         ),
     })
 
