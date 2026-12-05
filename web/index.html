@@ -2573,6 +2573,88 @@ async function verifyLegacyCampaign(id){
 }
 </script>
 <div id="vipLiveEffect" aria-hidden="true"></div>
+<script>
+/* Final Campaigns handlers: advertiser cancellation and start-before-join eligibility. */
+async function loadCampaigns(){
+  const box=el("campaignList");
+  if(!box)return;
+  if(!tg||!tg.initData){box.innerHTML='<div class="empty">Open EarnWave from Telegram to discover campaigns.</div>';return;}
+  box.innerHTML='<div class="empty">Loading opportunities…</div>';
+  try{
+    const q=(el("campaignSearch")?.value||"").trim();
+    const [d,legacyData]=await Promise.all([
+      api("/api/discovery/campaigns?category="+encodeURIComponent(discoveryCategory)+"&q="+encodeURIComponent(q)),
+      (discoveryCategory===""||discoveryCategory==="telegram"?api("/api/campaigns").catch(()=>({campaigns:[]})):Promise.resolve({campaigns:[]}))
+    ]);
+    const modern=d.campaigns||[];
+    const legacy=(discoveryCategory&&discoveryCategory!=="telegram"?[]:(legacyData.campaigns||[]))
+      .filter(c=>!q||String(c.title||"").toLowerCase().includes(q.toLowerCase()))
+      .map(c=>({id:c.id,title:c.title,description:"Join this public Telegram channel and verify membership to earn your reward.",platform:"Telegram",category:"telegram",task_type:"legacy_channel",task_label:"Telegram Channel Join",url:c.link,image_url:"",target:c.target,completed:c.joined,reward_usdt:c.reward,reward_points:Math.floor(Number(c.reward)*1000),status:c.status||"",legacy:true}));
+    const campaigns=modern.concat(legacy);
+    box.innerHTML=!campaigns.length?'<div class="empty">No campaigns in this category yet. Check back soon.</div>':campaigns.map(c=>{
+      const auto=c.task_type==="telegram_channel"||c.task_type==="telegram_group";
+      const img=c.image_url?'<img class="discovery-cover" src="'+esc(c.image_url)+'" alt="">':'<div class="discovery-cover"></div>';
+      const done=["approved","pending","rejected"].includes(c.status);
+      const status=c.status==="started"?'<span class="badge yellow">Started · verify membership</span>':done?'<span class="badge">'+esc(c.status==="approved"?"Completed":c.status==="pending"?"Under review":"Rejected")+'</span>':'<span class="badge green">Open</span>';
+      const action=c.legacy?(c.status==="pending"?'<button class="btn" type="button" onclick="verifyLegacyCampaign('+c.id+')">Verify membership</button>':!c.status?'<button class="btn" type="button" onclick="openLegacyCampaign('+c.id+')">Join channel</button>':''):auto?(c.status==="started"?'<button class="btn" type="button" onclick="submitDiscoveryCampaign('+c.id+',true)">Verify membership</button>':!c.status?'<button class="btn" type="button" onclick="openDiscoveryTelegram('+c.id+')">Start & open link</button>':''):done?'':'<button class="btn" type="button" onclick="openDiscoveryProof('+c.id+')">Complete task</button>';
+      const viewLink=auto?(c.status==="started"?'<button class="btn secondary" type="button" onclick="openDiscoveryDestination('+c.id+')">Open link again</button>':''):'<button class="btn secondary" type="button" onclick="openDiscoveryDestination('+c.id+')">View link</button>';
+      return '<article class="panel discovery-card">'+img+'<div class="discovery-card-body"><div class="discovery-meta"><span>'+esc(c.platform)+' · '+esc(c.task_label)+'</span>'+status+'</div><h3>'+esc(c.title)+'</h3><p>'+esc(c.description)+'</p><div class="row"><div><div class="discovery-reward">+'+Number(c.reward_points).toLocaleString()+' Points</div><small class="note">≈ '+money(c.reward_usdt,3)+' USDT</small></div><small class="note">'+Number(c.completed)+' / '+Number(c.target)+' completed</small></div><div class="discovery-actions">'+action+viewLink+'</div><div id="discoveryProof'+c.id+'" class="hidden"><textarea id="discoveryProofText'+c.id+'" rows="2" maxlength="2000" placeholder="Paste your proof or completion link"></textarea><button class="btn" type="button" onclick="submitDiscoveryCampaign('+c.id+',false)">Submit proof</button></div></div></article>';
+    }).join("");
+    window.discoveryCampaignCache=campaigns;
+    await loadMyCampaigns();
+    if(isAdmin)await loadDiscoveryAdmin();
+  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+async function openDiscoveryTelegram(id){
+  const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));if(!c)return;
+  try{
+    const d=await api("/api/discovery/campaigns/"+Number(id)+"/start",{method:"POST",body:"{}"});
+    const url=d.url||c.url;
+    if(tg?.openLink)tg.openLink(url);else window.open(url,"_blank");
+    const card=document.querySelector('#campaignList .discovery-card button[onclick="openDiscoveryTelegram('+Number(id)+')"]');
+    if(card){card.textContent="Verify membership";card.setAttribute("onclick","submitDiscoveryCampaign("+Number(id)+",true)");}
+    toast(d.message||"Join the destination, return here and verify membership.");
+  }catch(e){toast(e.message,true);}
+}
+async function submitDiscoveryCampaign(id,auto){
+  const proof=auto?"":(el("discoveryProofText"+id)?.value||"").trim();
+  if(!auto&&!proof)return toast("Add proof before submitting.",true);
+  try{
+    const d=await api("/api/discovery/campaigns/"+Number(id)+"/submit",{method:"POST",body:JSON.stringify({proof})});
+    toast(d.message||"Submitted.");
+    await Promise.all([loadCampaigns(),loadMe(),loadHomeHistory()]);
+  }catch(e){toast(e.message,true);}
+}
+async function loadMyCampaigns(){
+  const box=el("myCampaignList");if(!box||!tg?.initData)return;
+  try{
+    const [d,legacy]=await Promise.all([api("/api/discovery/my-campaigns"),api("/api/my-campaigns").catch(()=>({campaigns:[]}))]);
+    const items=(d.campaigns||[]).map(c=>({...c,legacy:false}));
+    (legacy.campaigns||[]).forEach(c=>items.push({...c,platform:"Telegram",completed:c.joined,legacy:true}));
+    box.innerHTML=!items.length?'<p class="note">You have not created any campaigns yet.</p>':items.map(c=>{
+      const canCancel=c.legacy?["pending_payment","pending_review","active"].includes(c.status):["pending","active"].includes(c.status);
+      const cancelButton=canCancel?'<button class="btn danger" type="button" onclick="'+(c.legacy?"cancelCampaign":"cancelDiscoveryCampaign")+'('+Number(c.id)+')">Cancel & refund unused budget</button>':'';
+      return '<div class="panel"><div class="row"><strong>'+esc(c.title)+'</strong><span class="badge">'+esc(c.status)+'</span></div><p class="note">'+esc(c.platform||"Campaign")+' · '+Number(c.completed||0)+'/'+Number(c.target||0)+' completions</p><div class="row"><span>Budget / spent</span><strong>'+money(c.budget,3)+' / '+money(c.spent,3)+' USDT</strong></div><div class="row"><span>Remaining</span><strong>'+money(c.remaining,3)+' USDT</strong></div>'+cancelButton+'</div>';
+    }).join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function cancelCampaign(id){
+  if(!confirm("Cancel this campaign? Rewards already earned by users remain unchanged. Only unused reserved advertiser budget will be returned."))return;
+  try{
+    const d=await api("/api/campaigns/"+Number(id)+"/cancel",{method:"POST",body:"{}"});
+    toast(d.message||"Campaign cancelled.");
+    await Promise.all([refreshWallet(),loadCampaigns()]);
+  }catch(e){toast(e.message,true);}
+}
+async function cancelDiscoveryCampaign(id){
+  if(!confirm("Cancel this campaign? Rewards already earned by users remain unchanged. Only unused reserved advertiser budget will be returned."))return;
+  try{
+    const d=await api("/api/discovery/campaigns/"+Number(id)+"/cancel",{method:"POST",body:"{}"});
+    toast(d.message||"Campaign cancelled.");
+    await Promise.all([refreshWallet(),loadCampaigns()]);
+  }catch(e){toast(e.message,true);}
+}
+</script>
 </body>
 </html>
 +Number(p.cpm_usdt||0).toFixed(6)+'</strong></div>';
