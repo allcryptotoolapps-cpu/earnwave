@@ -291,6 +291,12 @@ async def setup_database():
           kind TEXT NOT NULL,
           record_id BIGINT,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+        CREATE TABLE IF NOT EXISTS payout_txid_registry(
+          txid TEXT PRIMARY KEY,
+          kind TEXT NOT NULL,
+          record_id BIGINT NOT NULL,
+          network TEXT NOT NULL CHECK(network IN ('TRC20','BEP20')),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
         CREATE TABLE IF NOT EXISTS unmatched_deposits(
           record_id BIGSERIAL PRIMARY KEY,
           kind TEXT NOT NULL,
@@ -314,6 +320,19 @@ async def setup_database():
         """)
         # Copy existing deposit hashes. Does not change amounts, statuses, or balances.
         await backfill_deposit_txid_registry(c)
+    await c.execute("""
+      INSERT INTO payout_txid_registry(txid,kind,record_id,network)
+      SELECT LOWER(REGEXP_REPLACE(txid,'^0x','')), 'user_withdrawal', withdrawal_id,
+             SPLIT_PART(wallet,'|',1)
+      FROM withdrawals WHERE status='paid' AND txid IS NOT NULL AND txid<>''
+      ON CONFLICT(txid) DO NOTHING
+    """)
+    await c.execute("""
+      INSERT INTO payout_txid_registry(txid,kind,record_id,network)
+      SELECT LOWER(REGEXP_REPLACE(txid,'^0x','')), 'advertiser_withdrawal', withdrawal_id, network
+      FROM advertiser_withdrawals WHERE status='paid' AND txid IS NOT NULL AND txid<>''
+      ON CONFLICT(txid) DO NOTHING
+    """)
     print("PostgreSQL connected")
 
 
@@ -791,6 +810,55 @@ async def verify_deposit_on_blockchain(network, txid, amount, deposit_address=No
     if not found.get("ok"):
         return False
     return int(found["value_raw"]) == raw_value_for_amount(network, amount)
+
+
+async def verify_payout_on_blockchain(network, txid, amount, destination):
+    """Verify one outbound official-USDT transfer before recording a payout as paid."""
+    if network not in ("TRC20","BEP20") or not valid_wallet(network,str(destination or "")):
+        return {"ok":False,"reason":"invalid payout network or destination"}
+    raw=normalize_txid(txid)
+    if not valid_txid(raw):
+        return {"ok":False,"reason":"invalid transaction hash"}
+    try:
+        amount=Decimal(str(amount))
+        if not amount.is_finite() or amount<=0:
+            return {"ok":False,"reason":"invalid payout amount"}
+        expected=raw_value_for_amount(network,amount)
+        decimals=6 if network=="TRC20" else 18
+        if Decimal(expected)/Decimal(10**decimals)!=amount:
+            return {"ok":False,"reason":"payout amount exceeds this network's USDT precision"}
+    except (InvalidOperation,ValueError,TypeError):
+        return {"ok":False,"reason":"invalid payout amount"}
+    found=await fetch_usdt_transfer(network,raw)
+    if not found.get("ok"):
+        return found
+    if not _recipient_matches(network,found.get("recipient"),destination):
+        return {"ok":False,"reason":"transaction recipient does not match the withdrawal wallet"}
+    if int(found.get("value_raw") or 0)!=expected:
+        return {"ok":False,"reason":"transaction amount does not exactly match the withdrawal amount"}
+    return {**found,"ok":True,"network":network,"txid":raw}
+
+
+async def register_payout_txid(conn,txid,kind,record_id,network):
+    """Reserve a verified payout hash once, across both payout types and deposits."""
+    raw=normalize_txid(txid)
+    if await conn.fetchval("SELECT 1 FROM deposit_txid_registry WHERE txid=$1",raw):
+        raise RuntimeError("This transaction hash has already been used for a deposit.")
+    vip_used=await conn.fetchval(
+        """SELECT 1 FROM vip_purchase_orders
+           WHERE LOWER(REPLACE(txid,'0x',''))=$1 AND status IN ('pending','approved') LIMIT 1""",
+        raw
+    )
+    if vip_used:
+        raise RuntimeError("This transaction hash is already reserved for a VIP payment.")
+    inserted=await conn.fetchval(
+        """INSERT INTO payout_txid_registry(txid,kind,record_id,network)
+           VALUES($1,$2,$3,$4) ON CONFLICT(txid) DO NOTHING RETURNING txid""",
+        raw,kind,int(record_id),network
+    )
+    if not inserted:
+        raise RuntimeError("This transaction hash has already been used for a payout.")
+    return raw
 
 
 async def backfill_deposit_txid_registry(conn):
