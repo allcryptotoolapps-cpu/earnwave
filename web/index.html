@@ -159,8 +159,8 @@ h2{margin:4px 0 0;font-size:22px;letter-spacing:-.035em;font-weight:680}
 .cell{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px}
 .cell+.cell{border-top:1px solid var(--line)}
 .cell .title{font-weight:640;font-size:16px}
-#historyList .cell,#homeHistory .cell,#financeBody .cell{min-height:64px}
-#historyList .end,#homeHistory .end,#financeBody .cell strong{white-space:nowrap;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+#historyList .cell,#financeBody .cell{min-height:64px}
+#historyList .end,#financeBody .cell strong{white-space:nowrap;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
 .cell .sub{margin-top:3px;color:var(--faint);font-size:13px}
 .cell .end{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
 .badge{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--muted);font-size:11px;font-weight:750;letter-spacing:.04em}
@@ -453,7 +453,7 @@ h2{
 .cell{gap:10px;padding:12px 14px}
 .cell .title{font-size:14px;line-height:1.35}
 .cell .sub{font-size:11.5px;line-height:1.4}
-#historyList .end,#homeHistory .end,#financeBody .cell strong{font-size:13.5px}
+#historyList .end,#financeBody .cell strong{font-size:13.5px}
 .badge{font-size:10px}
 label{margin:11px 0 5px;font-size:12px}
 input,textarea,select{border-radius:12px}
@@ -2242,7 +2242,7 @@ async function verifyOfficialTask(id){
   try{
     const d=await api("/api/official-tasks/"+Number(id)+"/verify",{method:"POST",body:"{}"});
     toast(d.message||"Official task verified.");
-    await Promise.all([loadOfficialTasks(),loadMe(),loadHomeHistory()]);
+    await Promise.all([loadOfficialTasks(),loadMe()]);
   }catch(e){toast(e.message,true);}
 }
 async function submitOfficialTask(id){
@@ -2650,15 +2650,6 @@ async function loadHistory(){
     box.innerHTML = historyHTML(d.items);
   } catch (e) { showError("historyList", "Could not load activity", e.message); }
 }
-async function loadHomeHistory(){
-  const box = el("homeHistory");
-  if (!box || !tg || !tg.initData) return;
-  try {
-    const d = await api("/api/history");
-    if (!d.items || !d.items.length) { showError("homeHistory", "No activity yet", "New rewards and withdrawals show here."); return; }
-    box.innerHTML = historyHTML(d.items.slice(0, 3));
-  } catch (e) { showError("homeHistory", "Could not load activity", e.message); }
-}
 async function copyText(id){
   const value = (el(id) && el(id).textContent) || "";
   if (!value || value === "Not configured" || value === "Not available") return toast("That address is not set up.", true);
@@ -2710,9 +2701,7 @@ async function loadAdminFinance(){
       ["ad_monetag","Ads, Monetag"],["ad_adsun","Ads, AdSun"],
       ["task","Tasks"],["campaign","Campaigns"],["referral","Friends"],
       ["admin","Adjustments"],["official_task","Official Tasks"],
-      ["daily_checkin","Daily check-in"],["daily_knowledge","Daily Knowledge"],
-      ["skill_challenge","Skill Challenges"],["community_job","Community Jobs"],
-      ["sponsor_challenge","Sponsor Challenges"],["community_contribution","Community Contributions"]
+      ["daily_checkin","Daily check-in"]
     ];
     const money=value=>Number(value||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
     const queue=row=>{
