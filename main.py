@@ -5,7 +5,7 @@ import math
 import re
 import secrets
 from datetime import datetime, timezone, timedelta
-from decimal import Decimal, InvalidOperation, ROUND_DOWN
+from decimal import Decimal, InvalidOperation, ROUND_DOWN, ROUND_UP
 
 import aiohttp
 import asyncpg
@@ -87,6 +87,31 @@ def parse_usdt(value):
     return amount.quantize(Decimal("0.00000001"))
 
 
+def campaign_budget_breakdown(reward, target, commission_percent):
+    rate = Decimal(str(commission_percent)) / Decimal("100")
+    if not rate.is_finite() or rate < 0 or rate >= 1:
+        raise ValueError("Invalid campaign commission rate.")
+    required_pool = (Decimal(reward) * Decimal(int(target))).quantize(Decimal("0.00000001"))
+    gross = (required_pool / (Decimal("1") - rate)).quantize(Decimal("0.00000001"), rounding=ROUND_UP)
+    commission = (gross * rate).quantize(Decimal("0.00000001"), rounding=ROUND_DOWN)
+    reward_pool = gross - commission
+    if reward_pool < required_pool:
+        raise ValueError("Campaign reward pool underfunded by rounding.")
+    return gross, reward_pool, commission
+
+
+async def record_campaign_finance(conn, campaign_id, advertiser_id, event_type, account, amount, reference, user_id=None):
+    value = Decimal(amount).quantize(Decimal("0.00000001"))
+    key = f"{event_type}:{campaign_id}:{reference}:{account}"
+    await conn.execute(
+        """INSERT INTO campaign_finance_ledger(
+             campaign_id,advertiser_id,user_id,event_type,account,amount,reference,idempotency_key
+           ) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(idempotency_key) DO NOTHING""",
+        int(campaign_id), int(advertiser_id), int(user_id) if user_id else None,
+        str(event_type), str(account), value, str(reference), key,
+    )
+
+
 def valid_txid(txid):
     value = txid.strip()
     if value.lower().startswith("0x"):
@@ -160,6 +185,10 @@ async def setup_database():
         ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS chat_id TEXT;
         ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS is_test BOOLEAN NOT NULL DEFAULT FALSE;
         ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS budget_reserved BOOLEAN NOT NULL DEFAULT TRUE;
+        ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS gross_budget NUMERIC(20,8) NOT NULL DEFAULT 0;
+        ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS commission_amount NUMERIC(20,8) NOT NULL DEFAULT 0;
+        ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS commission_rate NUMERIC(9,6) NOT NULL DEFAULT 0;
+        UPDATE campaigns SET gross_budget=total_budget WHERE gross_budget=0 AND total_budget>0;
 
         CREATE TABLE IF NOT EXISTS campaign_joins(
           join_id BIGSERIAL PRIMARY KEY,
@@ -168,6 +197,20 @@ async def setup_database():
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           UNIQUE(campaign_id,user_id));
         ALTER TABLE campaign_joins ADD COLUMN IF NOT EXISTS preexisting_member BOOLEAN NOT NULL DEFAULT FALSE;
+        CREATE TABLE IF NOT EXISTS campaign_finance_ledger(
+          ledger_id BIGSERIAL PRIMARY KEY,
+          campaign_id BIGINT NOT NULL REFERENCES campaigns(campaign_id),
+          advertiser_id BIGINT NOT NULL,
+          user_id BIGINT,
+          event_type TEXT NOT NULL,
+          account TEXT NOT NULL,
+          amount NUMERIC(20,8) NOT NULL,
+          reference TEXT NOT NULL,
+          idempotency_key TEXT NOT NULL UNIQUE,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE INDEX IF NOT EXISTS campaign_finance_ledger_campaign ON campaign_finance_ledger(campaign_id,ledger_id);
+        CREATE INDEX IF NOT EXISTS campaign_finance_ledger_account ON campaign_finance_ledger(account,event_type,created_at);
         CREATE TABLE IF NOT EXISTS advertiser_withdrawals(
           withdrawal_id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL,
           amount NUMERIC(20,8) NOT NULL, network TEXT NOT NULL,
@@ -225,7 +268,8 @@ async def setup_database():
         await c.execute("""
           INSERT INTO settings(key,value) VALUES
           ('min_withdraw','5000'),('points_per_usdt','1000'),
-          ('referral_bonus','10'),('adv_min_withdraw','10')
+          ('referral_bonus','10'),('adv_min_withdraw','10'),
+          ('campaign_commission_percent','20')
           ON CONFLICT(key) DO NOTHING
         """)
         # Keep the minimum at 5 USDT (1,000 points = 1 USDT).
@@ -1273,7 +1317,7 @@ async def helpadmin(message: Message):
       "/depositreview /creditdeposit RECORD_ID\n"
       "/campaigns /approvecampaign ID /rejectcampaign ID\n"
       "/advertiserwithdrawals /approveadvwithdraw ID /markadvpaid ID TXID /rejectadvwithdraw ID\n"
-      "/setdepositaddress NETWORK ADDRESS /setadvminwithdraw AMOUNT /setpointsrate RATE")
+      "/setdepositaddress NETWORK ADDRESS /setadvminwithdraw AMOUNT /setpointsrate RATE /setcampaigncommission PERCENT")
 
 
 @dp.message(Command("users"))
@@ -1815,6 +1859,18 @@ async def reject_advwithdraw(message: Message):
     except (ValueError,IndexError): await message.answer("Use: /rejectadvwithdraw ID")
 
 
+@dp.message(Command("setcampaigncommission"))
+async def set_campaign_commission(message: Message):
+    if not await is_admin(message.from_user.id): return
+    try:
+        value=Decimal(message.text.split()[1])
+        if not value.is_finite() or value<0 or value>50 or value.as_tuple().exponent < -4: raise ValueError
+        await set_setting("campaign_commission_percent",str(value))
+        await message.answer(f"Campaign commission set to {value}% for new campaigns. Existing campaigns keep their saved rate.")
+    except (ValueError,IndexError):
+        await message.answer("Use: /setcampaigncommission 20 (0–50%)")
+
+
 @dp.message(Command("setadvminwithdraw"))
 async def set_adv_min(message: Message):
     if not await is_admin(message.from_user.id): return
@@ -1854,23 +1910,34 @@ async def create_campaign(message: Message):
         title,link,target_s,reward_s=parts
         target=int(target_s); reward=parse_usdt(reward_s)
         if not title or target<1 or target>100000: raise ValueError
+        if reward < Decimal("0.01"):
+            await message.answer("Reward per join must be at least 0.01 USDT (10 points)."); return
         prohibited=content_policy.disallowed_reason(title,link)
         if prohibited:
             await message.answer("This campaign appears to involve prohibited "+prohibited+" content.")
             return
         chat=await get_public_chat(link)
-        budget=(reward*target).quantize(Decimal("0.00000001"))
-        if budget<1: await message.answer("Campaign budget must be at least 1 USDT."); return
+        commission_rate=Decimal(str(await get_setting("campaign_commission_percent","20")))
+        gross_budget,reward_pool,commission=campaign_budget_breakdown(reward,target,commission_rate)
+        if gross_budget<1: await message.answer("Minimum total campaign budget is 1 USDT."); return
         uid=message.from_user.id
         async with db_pool.acquire() as c:
             async with c.transaction():
                 w=await c.fetchrow("SELECT available FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",uid)
-                if not w or w["available"]<budget: await message.answer(f"Insufficient funds. Required: {budget} USDT."); return
-                await c.execute("UPDATE advertiser_wallets SET available=available-$1,reserved=reserved+$1,updated_at=NOW() WHERE user_id=$2",budget,uid)
-                cid=await c.fetchval("""INSERT INTO campaigns(advertiser_id,title,channel_link,target_members,reward_per_join,total_budget,chat_id,status,is_test,budget_reserved)
-                  VALUES($1,$2,$3,$4,$5,$6,$7,'pending_payment',FALSE,TRUE) RETURNING campaign_id""",
-                  uid,title,link,target,reward,str(budget),str(chat.id))
-        await message.answer(f"Campaign #{cid} created; {budget} USDT reserved. Awaiting admin approval.")
+                if not w or w["available"]<gross_budget: await message.answer(f"Insufficient funds. Required: {gross_budget} USDT."); return
+                await c.execute("UPDATE advertiser_wallets SET available=available-$1,reserved=reserved+$1,updated_at=NOW() WHERE user_id=$2",gross_budget,uid)
+                cid=await c.fetchval("""INSERT INTO campaigns(
+                    advertiser_id,title,channel_link,target_members,reward_per_join,total_budget,
+                    gross_budget,commission_amount,commission_rate,chat_id,status,is_test,budget_reserved
+                  ) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending_payment',FALSE,TRUE) RETURNING campaign_id""",
+                  uid,title,link,target,reward,reward_pool,gross_budget,commission,commission_rate,str(chat.id))
+                await record_campaign_finance(c,cid,uid,"campaign_fund","advertiser_available",-gross_budget,"created")
+                await record_campaign_finance(c,cid,uid,"campaign_fund","advertiser_reserved",gross_budget,"created")
+        await message.answer(
+            f"Campaign #{cid} created. Total charge: {gross_budget:.8f} USDT "
+            f"(commission {commission_rate}%: {commission:.8f}; user reward pool: {reward_pool:.8f}). "
+            "The full amount is reserved pending admin approval."
+        )
         for aid in ADMIN_IDS:
             try: await bot.send_message(aid,f"Campaign #{cid}: {title}\nAdvertiser {uid}\n{link}\nBudget {budget}\n/campaigns")
             except Exception: pass
@@ -1917,7 +1984,20 @@ async def approve_campaign(message: Message):
     try:
         cid=int(message.text.split()[1])
         async with db_pool.acquire() as c:
-            r=await c.fetchrow("UPDATE campaigns SET status='active',updated_at=NOW() WHERE campaign_id=$1 AND status='pending_payment' AND is_test=FALSE RETURNING advertiser_id,title",cid)
+            async with c.transaction():
+                r=await c.fetchrow(
+                    """SELECT campaign_id,advertiser_id,title,total_budget,commission_amount,budget_reserved
+                       FROM campaigns WHERE campaign_id=$1 AND status='pending_payment' AND is_test=FALSE FOR UPDATE""",cid)
+                if r:
+                    fee=Decimal(r["commission_amount"] or 0)
+                    if r["budget_reserved"] and fee>0:
+                        wallet=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",r["advertiser_id"])
+                        if not wallet or wallet["reserved"] < r["total_budget"] + fee:
+                            raise RuntimeError("Reserved balance does not cover commission and reward pool.")
+                        await c.execute("UPDATE advertiser_wallets SET reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",fee,r["advertiser_id"])
+                        await record_campaign_finance(c,cid,r["advertiser_id"],"commission_recognized","advertiser_reserved",-fee,"approved")
+                        await record_campaign_finance(c,cid,r["advertiser_id"],"commission_recognized","platform_commission_revenue",fee,"approved")
+                    await c.execute("UPDATE campaigns SET status='active',updated_at=NOW() WHERE campaign_id=$1",cid)
         await message.answer("Campaign approved and active." if r else "Pending campaign not found.")
         if r:
             try: await bot.send_message(r["advertiser_id"],f"Campaign #{cid} ({r['title']}) approved.")
@@ -1932,14 +2012,17 @@ async def reject_campaign(message: Message):
         cid=int(message.text.split()[1])
         async with db_pool.acquire() as c:
             async with c.transaction():
-                r=await c.fetchrow("SELECT advertiser_id,total_budget,budget_reserved FROM campaigns WHERE campaign_id=$1 AND status IN ('pending_payment','pending_review') FOR UPDATE",cid)
+                r=await c.fetchrow("SELECT advertiser_id,total_budget,gross_budget,budget_reserved FROM campaigns WHERE campaign_id=$1 AND status IN ('pending_payment','pending_review') FOR UPDATE",cid)
                 if r:
+                    refund=Decimal(r["gross_budget"] or r["total_budget"])
                     await c.execute("UPDATE campaigns SET status='rejected',budget_reserved=FALSE,updated_at=NOW() WHERE campaign_id=$1",cid)
                     if r["budget_reserved"]:
                         w=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",r["advertiser_id"])
-                        if not w or w["reserved"]<r["total_budget"]:
+                        if not w or w["reserved"]<refund:
                             raise RuntimeError("Reserved wallet balance mismatch; manual reconciliation required")
-                        await c.execute("UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",r["total_budget"],r["advertiser_id"])
+                        await c.execute("UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",refund,r["advertiser_id"])
+                        await record_campaign_finance(c,cid,r["advertiser_id"],"campaign_refund","advertiser_reserved",-refund,"rejected")
+                        await record_campaign_finance(c,cid,r["advertiser_id"],"campaign_refund","advertiser_available",refund,"rejected")
         await message.answer("Campaign rejected and budget refunded." if r else "Campaign not found.")
     except (ValueError,IndexError): await message.answer("Use: /rejectcampaign ID")
     except Exception as e: print("Reject campaign error:",repr(e)); await message.answer("Refund stopped due to a wallet accounting mismatch. Contact support.")
@@ -2024,6 +2107,8 @@ async def verify_campaign(message: Message):
                 await c.execute("UPDATE campaigns SET verified_joins=verified_joins+1,spent=spent+$1,updated_at=NOW() WHERE campaign_id=$2",reward,cid)
                 if not campaign["is_test"]:
                     await c.execute("UPDATE advertiser_wallets SET reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",reward,campaign["advertiser_id"])
+                    await record_campaign_finance(c,cid,campaign["advertiser_id"],"reward_paid","advertiser_reserved",-reward,str(j["join_id"]),uid)
+                    await record_campaign_finance(c,cid,campaign["advertiser_id"],"reward_paid","user_reward_liability",reward,str(j["join_id"]),uid)
                     if points:
                         await apply_points(c, uid, points, "campaign", "campaign_join", str(j["join_id"]), f"campaign_join:{j['join_id']}")
                 if campaign["verified_joins"]+1>=campaign["target_members"]:
@@ -2033,7 +2118,10 @@ async def verify_campaign(message: Message):
                         w=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",campaign["advertiser_id"])
                         if not w or w["reserved"]<remaining: raise RuntimeError("Reserved balance mismatch on campaign completion")
                         await c.execute("UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",remaining,campaign["advertiser_id"])
-        await message.answer(f"✅ Membership verified! +{points} points. Campaign #{cid}")
+                        await record_campaign_finance(c,cid,campaign["advertiser_id"],"campaign_refund","advertiser_reserved",-remaining,"completed")
+                        await record_campaign_finance(c,cid,campaign["advertiser_id"],"campaign_refund","advertiser_available",remaining,"completed")
+        reward_usdt=Decimal(campaign["reward_per_join"])
+        await message.answer(f"Membership verified! +{points} points (" + "$" + f"{reward_usdt:.2f} USDT). Campaign #{cid}")
     except (ValueError,IndexError): await message.answer("Use: /verifycampaign ID")
     except Exception as e: print("Campaign verify error:",repr(e)); await message.answer("Verification failed safely. Please contact admin.")
 
