@@ -1695,9 +1695,13 @@ async def admin_finance(request):
     provider_revenue = {"monetag": {"usdt": "0.00", "impressions": 0},
                         "adsun": {"usdt": "0.00", "impressions": 0}}
     for row in provider_rows:
+        revenue_value = Decimal(row["revenue"] or 0)
+        impression_value = int(row["impressions"] or 0)
+        cpm_value = (revenue_value * Decimal(1000) / Decimal(impression_value)) if impression_value else Decimal(0)
         provider_revenue[row["provider"]] = {
-            "usdt": f"{Decimal(row['revenue'] or 0):.8f}",
-            "impressions": int(row["impressions"] or 0),
+            "usdt": f"{revenue_value:.8f}",
+            "impressions": impression_value,
+            "cpm_usdt": f"{cpm_value:.6f}",
         }
     def usdt_points(value):
         return f"{(Decimal(int(value)) / Decimal(1000)):.2f}"
@@ -1733,6 +1737,7 @@ async def admin_ad_revenue_list(request):
     return json_response({"items":[
         {"id":int(r["revenue_id"]),"provider":r["provider"],"date":r["report_date"].isoformat(),
          "impressions":int(r["impressions"]),"revenue_usdt":str(r["revenue_usdt"]),
+         "cpm_usdt":f"{(Decimal(r['revenue_usdt'] or 0)*Decimal(1000)/Decimal(r['impressions'])):.6f}" if int(r["impressions"] or 0) else "0.000000",
          "note":r["note"],"updated_at":r["updated_at"]}
         for r in rows
     ]})
