@@ -1683,6 +1683,8 @@ async def api_advwithdraw(request):
     if network not in {"TRC20","BEP20"} or not core.valid_wallet(network,wallet): raise web.HTTPBadRequest(text="Invalid network or wallet address")
     minimum=Decimal(str(await core.get_setting("adv_min_withdraw","5")))
     if amount<minimum: raise web.HTTPBadRequest(text=f"Minimum advertiser withdrawal is {minimum} USDT")
+    if network=="TRC20" and amount!=amount.quantize(Decimal("0.000001")):
+        raise web.HTTPBadRequest(text="TRC20 USDT withdrawals support up to 6 decimal places.")
     async with core.db_pool.acquire() as c:
         async with c.transaction():
             w=await c.fetchrow("SELECT available FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",uid)
@@ -2030,6 +2032,44 @@ async def admin_action(request):
     await require_admin(request); data=await body_json(request); action=request.match_info["action"]
     try: item_id=int(data.get("id"))
     except Exception: raise web.HTTPBadRequest(text="Invalid ID")
+    if action=="mark-withdrawal-paid":
+        txid=str(data.get("txid","")).strip()
+        if not core.valid_txid(txid): raise web.HTTPBadRequest(text="Invalid 64-character TXID")
+        txid=txid.lower().removeprefix("0x")
+        async with core.db_pool.acquire() as c:
+            payout=await c.fetchrow(
+                "SELECT user_id,amount,wallet FROM withdrawals WHERE withdrawal_id=$1 AND status='approved'",
+                item_id
+            )
+        if not payout: raise web.HTTPConflict(text="Approved withdrawal not found or already processed.")
+        try:
+            network,destination=payout["wallet"].split("|",1)
+            verified=await core.verify_payout_on_blockchain(network,txid,Decimal(payout["amount"])/Decimal(1000),destination)
+        except Exception as exc:
+            print("Mini App payout TXID verification error:",repr(exc))
+            raise web.HTTPBadGateway(text="Blockchain verification unavailable. Withdrawal remains approved and unpaid.")
+        if not verified.get("ok"):
+            raise web.HTTPBadRequest(text="Payout not marked paid: "+str(verified.get("reason") or "TXID verification failed"))
+        async with core.db_pool.acquire() as c:
+            async with c.transaction():
+                current=await c.fetchrow(
+                    "SELECT user_id,amount,wallet FROM withdrawals WHERE withdrawal_id=$1 AND status='approved' FOR UPDATE",
+                    item_id
+                )
+                if not current: raise web.HTTPConflict(text="Withdrawal was already processed.")
+                try:
+                    await core.register_payout_txid(c,txid,"user_withdrawal",item_id,network)
+                except RuntimeError as exc:
+                    raise web.HTTPConflict(text=str(exc))
+                r=await c.fetchrow(
+                    "UPDATE withdrawals SET status='paid',txid=$1 WHERE withdrawal_id=$2 AND status='approved' RETURNING user_id,amount",
+                    txid,item_id
+                )
+                if not r: raise web.HTTPConflict(text="Withdrawal was already processed.")
+                await add_notification(c,r["user_id"],"withdrawal","Withdrawal paid",
+                    f"Your {int(r['amount']):,}-point withdrawal was verified on-chain and marked paid.",
+                    f"user-withdrawal:{item_id}:paid")
+        return json_response({"ok":True,"message":"Blockchain transfer verified. Withdrawal marked paid.","txid":txid})
     async with core.db_pool.acquire() as c:
         async with c.transaction():
             if action in ("ban-user", "unban-user"):
@@ -2194,6 +2234,44 @@ async def admin_advwithdraw_action(request):
     try: wid=int(data.get("id"))
     except Exception: raise web.HTTPBadRequest(text="Invalid ID")
     action=data.get("action")
+    if action=="paid":
+        txid=str(data.get("txid","")).strip()
+        if not core.valid_txid(txid): raise web.HTTPBadRequest(text="Invalid 64-character TXID")
+        txid=txid.lower().removeprefix("0x")
+        async with core.db_pool.acquire() as c:
+            payout=await c.fetchrow(
+                "SELECT user_id,amount,network,wallet FROM advertiser_withdrawals WHERE withdrawal_id=$1 AND status='approved'",
+                wid
+            )
+        if not payout: raise web.HTTPConflict(text="Approved advertiser withdrawal not found or already processed.")
+        try:
+            verified=await core.verify_payout_on_blockchain(payout["network"],txid,payout["amount"],payout["wallet"])
+        except Exception as exc:
+            print("Mini App advertiser payout TXID verification error:",repr(exc))
+            raise web.HTTPBadGateway(text="Blockchain verification unavailable. Withdrawal remains approved and unpaid.")
+        if not verified.get("ok"):
+            raise web.HTTPBadRequest(text="Payout not marked paid: "+str(verified.get("reason") or "TXID verification failed"))
+        async with core.db_pool.acquire() as c:
+            async with c.transaction():
+                current=await c.fetchrow(
+                    "SELECT user_id,amount,network,wallet FROM advertiser_withdrawals WHERE withdrawal_id=$1 AND status='approved' FOR UPDATE",
+                    wid
+                )
+                if not current: raise web.HTTPConflict(text="Advertiser withdrawal was already processed.")
+                try:
+                    await core.register_payout_txid(c,txid,"advertiser_withdrawal",wid,payout["network"])
+                except RuntimeError as exc:
+                    raise web.HTTPConflict(text=str(exc))
+                r=await c.fetchrow(
+                    "UPDATE advertiser_withdrawals SET status='paid',txid=$1 WHERE withdrawal_id=$2 AND status='approved' RETURNING user_id,amount",
+                    txid,wid
+                )
+                if not r: raise web.HTTPConflict(text="Advertiser withdrawal was already processed.")
+                await c.execute("UPDATE advertiser_transactions SET status='paid' WHERE note=$1",f"Withdrawal request #{wid}")
+                await add_notification(c,r["user_id"],"withdrawal","Advertiser withdrawal paid",
+                    f"Your {r['amount']:.8f} USDT advertiser withdrawal was verified on-chain and marked paid.",
+                    f"adv-withdrawal:{wid}:paid")
+        return json_response({"ok":True,"message":"Blockchain transfer verified. Advertiser withdrawal marked paid.","txid":txid})
     async with core.db_pool.acquire() as c:
         async with c.transaction():
             if action=="approve":
