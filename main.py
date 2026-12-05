@@ -21,6 +21,16 @@ REWARD_POINTS = 10
 MIN_WITHDRAWAL = 5000                 # 1,000 points = 1 USDT; minimum = 5 USDT
 REFERRAL_BONUS = 10
 POINTS_PER_USDT = Decimal("1000")
+# Monetag and AdSun together. The day starts at 00:00 UTC.
+AD_DAILY_CAP = 20
+# AdSun sends a timestamp, not a stable event id. Accept it only if it is
+# not more than 2 minutes in the future and not older than 15 minutes.
+# A repeat of an accepted timestamp is stored once and does not pay again.
+ADSUN_MAX_AGE_SECONDS = 15 * 60
+ADSUN_FUTURE_SKEW_SECONDS = 120
+AD_LEDGER_REASONS = (
+    "ad_monetag", "ad_adsun", "ad_monetag_capped", "ad_adsun_capped",
+)
 ADMIN_IDS = {8435970103}
 
 USDT_TRC20_ADDRESS = os.getenv("USDT_TRC20_ADDRESS", "")
@@ -153,6 +163,21 @@ async def setup_database():
 
         CREATE UNIQUE INDEX IF NOT EXISTS unique_open_task_submission
           ON submissions(user_id,task_id) WHERE status IN ('pending','approved');
+
+        CREATE TABLE IF NOT EXISTS points_ledger(
+          ledger_id BIGSERIAL PRIMARY KEY,
+          user_id BIGINT NOT NULL,
+          delta BIGINT NOT NULL,
+          balance_after BIGINT NOT NULL,
+          reason TEXT NOT NULL,
+          reference_type TEXT NOT NULL DEFAULT '',
+          reference_id TEXT NOT NULL DEFAULT '',
+          idempotency_key TEXT NOT NULL UNIQUE,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+        CREATE INDEX IF NOT EXISTS points_ledger_user_created
+          ON points_ledger(user_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS points_ledger_reason_created
+          ON points_ledger(reason, created_at DESC);
         """)
         await c.execute("""
           INSERT INTO settings(key,value) VALUES
@@ -195,6 +220,106 @@ async def set_setting(key, value):
         """, key, str(value))
 
 
+def utc_day_start(now=None):
+    """Start of the current UTC day, as a timezone-aware datetime."""
+    moment = now or datetime.now(timezone.utc)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    moment = moment.astimezone(timezone.utc)
+    return moment.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def adsun_timestamp_fresh(timestamp, now=None):
+    """True when an AdSun callback timestamp is inside the acceptance window."""
+    try:
+        stamp = int(timestamp)
+    except (TypeError, ValueError):
+        return False
+    moment = now or datetime.now(timezone.utc)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    current = int(moment.timestamp())
+    if stamp > current + ADSUN_FUTURE_SKEW_SECONDS:
+        return False
+    if current - stamp > ADSUN_MAX_AGE_SECONDS:
+        return False
+    return True
+
+
+def referral_id_from_start_param(start_param):
+    """Parse ref_<id> or a bare id from a Telegram start parameter."""
+    if start_param is None:
+        return None
+    value = str(start_param).strip()
+    if value.startswith("ref_"):
+        value = value[4:]
+    if not value.isdigit():
+        return None
+    referral = int(value)
+    return referral if referral > 0 else None
+
+
+async def apply_points(conn, user_id, delta, reason, reference_type, reference_id, idempotency_key):
+    """Change points and write one ledger row. The caller owns the transaction.
+
+    A repeated idempotency key does not change the balance again.
+    """
+    delta = int(delta)
+    existing = await conn.fetchrow(
+        "SELECT delta, balance_after FROM points_ledger WHERE idempotency_key=$1",
+        idempotency_key,
+    )
+    if existing:
+        return {"applied": False, "delta": int(existing["delta"]), "balance_after": int(existing["balance_after"])}
+    user = await conn.fetchrow("SELECT points FROM users WHERE user_id=$1 FOR UPDATE", user_id)
+    if not user:
+        raise LookupError("User not found")
+    new_balance = int(user["points"]) + delta
+    if new_balance < 0:
+        raise ValueError("Insufficient points")
+    await conn.execute("UPDATE users SET points=$1 WHERE user_id=$2", new_balance, user_id)
+    await conn.execute(
+        """INSERT INTO points_ledger(
+             user_id, delta, balance_after, reason, reference_type, reference_id, idempotency_key
+           ) VALUES($1,$2,$3,$4,$5,$6,$7)""",
+        user_id, delta, new_balance, reason, reference_type or "", str(reference_id or ""), idempotency_key,
+    )
+    return {"applied": True, "delta": delta, "balance_after": new_balance}
+
+
+async def rewarded_ads_today(conn, user_id, now=None):
+    """How many Monetag and AdSun rewards, including capped ones, this UTC day."""
+    start = utc_day_start(now)
+    count = await conn.fetchval(
+        """SELECT COUNT(*) FROM points_ledger
+           WHERE user_id=$1 AND reason = ANY($2::text[]) AND created_at >= $3""",
+        user_id, list(AD_LEDGER_REASONS), start,
+    )
+    return int(count or 0)
+
+
+async def grant_rewarded_ad(conn, user_id, provider, reference_id):
+    """Pay 10 points, or 0 once the UTC daily cap is reached. Record either way.
+
+    provider is ad_monetag or ad_adsun. Returns status paid, capped, or duplicate.
+    """
+    if provider not in ("ad_monetag", "ad_adsun"):
+        raise ValueError("Unknown ad provider")
+    key = f"{provider}:{reference_id}"
+    await conn.fetchrow("SELECT points FROM users WHERE user_id=$1 FOR UPDATE", user_id)
+    existing = await conn.fetchrow(
+        "SELECT delta FROM points_ledger WHERE idempotency_key=$1", key
+    )
+    if existing:
+        return {"status": "duplicate", "delta": int(existing["delta"])}
+    used = await rewarded_ads_today(conn, user_id)
+    capped = used >= AD_DAILY_CAP
+    delta = 0 if capped else REWARD_POINTS
+    reason = f"{provider}_capped" if capped else provider
+    await apply_points(conn, user_id, delta, reason, provider, str(reference_id), key)
+    return {"status": "capped" if capped else "paid", "delta": delta}
+
+
 async def register_user(uid, ref=None):
     async with db_pool.acquire() as c:
         async with c.transaction():
@@ -206,11 +331,14 @@ async def register_user(uid, ref=None):
                 await c.execute(
                     "INSERT INTO advertiser_wallets(user_id) VALUES($1) ON CONFLICT DO NOTHING", uid)
                 if ref and ref != uid:
-                    bonus = int(await c.fetchval(
-                        "SELECT value FROM settings WHERE key='referral_bonus'") or REFERRAL_BONUS)
-                    valid = await c.fetchval("SELECT user_id FROM users WHERE user_id=$1", ref)
-                    if valid:
-                        await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2", bonus, ref)
+                    referrer = await c.fetchrow(
+                        "SELECT user_id, is_banned FROM users WHERE user_id=$1 FOR UPDATE", ref)
+                    if referrer and not referrer["is_banned"]:
+                        bonus = int(await c.fetchval(
+                            "SELECT value FROM settings WHERE key='referral_bonus'") or REFERRAL_BONUS)
+                        if bonus > 0:
+                            await apply_points(
+                                c, ref, bonus, "referral", "user", str(uid), f"referral:{uid}")
                         await c.execute("UPDATE users SET referral_paid=TRUE WHERE user_id=$1", uid)
 
 
@@ -380,8 +508,13 @@ async def add_points(message: Message):
     try:
         _,u,a=message.text.split(); u=int(u); a=int(a)
         if a<=0: raise ValueError
-        async with db_pool.acquire() as c: res=await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2",a,u)
-        await message.answer("User not found." if res=="UPDATE 0" else f"Added {a} points.")
+        async with db_pool.acquire() as c:
+            async with c.transaction():
+                try:
+                    await apply_points(c, u, a, "admin", "admin_command", "addpoints", f"admin_bot:{message.chat.id}:{message.message_id}")
+                except LookupError:
+                    await message.answer("User not found."); return
+        await message.answer(f"Added {a} points.")
     except (ValueError,AttributeError): await message.answer("Use: /addpoints ID AMOUNT")
 
 
@@ -391,8 +524,15 @@ async def remove_points(message: Message):
     try:
         _,u,a=message.text.split(); u=int(u); a=int(a)
         if a<=0: raise ValueError
-        async with db_pool.acquire() as c: res=await c.execute("UPDATE users SET points=GREATEST(points-$1,0) WHERE user_id=$2",a,u)
-        await message.answer("User not found." if res=="UPDATE 0" else f"Removed up to {a} points.")
+        async with db_pool.acquire() as c:
+            async with c.transaction():
+                user=await c.fetchrow("SELECT points FROM users WHERE user_id=$1 FOR UPDATE",u)
+                if not user:
+                    await message.answer("User not found."); return
+                delta=min(a, int(user["points"]))
+                if delta:
+                    await apply_points(c, u, -delta, "admin", "admin_command", "removepoints", f"admin_bot:{message.chat.id}:{message.message_id}")
+        await message.answer(f"Removed up to {a} points.")
     except (ValueError,AttributeError): await message.answer("Use: /removepoints ID AMOUNT")
 
 
@@ -480,7 +620,7 @@ async def approve_submission(message: Message):
                   WHERE s.submission_id=$1 AND s.status='pending' FOR UPDATE OF s""",sid)
                 if r:
                     await c.execute("UPDATE submissions SET status='approved' WHERE submission_id=$1",sid)
-                    await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2",r["reward"],r["user_id"])
+                    await apply_points(c, r["user_id"], r["reward"], "task", "submission", str(sid), f"task_approve:{sid}")
         if not r: await message.answer("Pending submission not found."); return
         await message.answer("Approved and points credited.")
         try: await bot.send_message(r["user_id"],f"Task approved: +{r['reward']} points.")
@@ -525,8 +665,8 @@ async def create_withdrawal(message: Message):
                     await message.answer("You already have a withdrawal request being processed."); return
                 if not user or user["points"]<amount:
                     await message.answer("Insufficient points."); return
-                await c.execute("UPDATE users SET points=points-$1 WHERE user_id=$2",amount,uid)
                 wid=await c.fetchval("INSERT INTO withdrawals(user_id,amount,wallet) VALUES($1,$2,$3) RETURNING withdrawal_id",uid,amount,f"{network}|{wallet}")
+                await apply_points(c, uid, -amount, "withdraw_hold", "withdrawal", str(wid), f"withdraw_hold:{wid}")
         await message.answer(f"Withdrawal request #{wid} submitted.\n{amount} points = ${amount/1000:.2f} USDT.\nAdmin processes payment manually.")
     except (ValueError,IndexError): await message.answer("Use: /withdraw AMOUNT TRC20|BEP20 WALLET_ADDRESS")
 
@@ -596,7 +736,7 @@ async def reject_withdrawal(message: Message):
         async with db_pool.acquire() as c:
             async with c.transaction():
                 r=await c.fetchrow("UPDATE withdrawals SET status='rejected' WHERE withdrawal_id=$1 AND status='pending' RETURNING user_id,amount",wid)
-                if r: await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2",r["amount"],r["user_id"])
+                if r: await apply_points(c, r["user_id"], r["amount"], "withdraw_refund", "withdrawal", str(wid), f"withdraw_refund:{wid}")
         await message.answer("Rejected and points refunded." if r else "Pending request not found.")
     except (ValueError,IndexError): await message.answer("Use: /rejectwithdraw ID")
 
@@ -1003,7 +1143,8 @@ async def verify_campaign(message: Message):
                 await c.execute("UPDATE campaigns SET verified_joins=verified_joins+1,spent=spent+$1,updated_at=NOW() WHERE campaign_id=$2",reward,cid)
                 if not campaign["is_test"]:
                     await c.execute("UPDATE advertiser_wallets SET reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",reward,campaign["advertiser_id"])
-                    await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2",points,uid)
+                    if points:
+                        await apply_points(c, uid, points, "campaign", "campaign_join", str(j["join_id"]), f"campaign_join:{j['join_id']}")
                 if campaign["verified_joins"]+1>=campaign["target_members"]:
                     remaining=campaign["total_budget"]-spent
                     await c.execute("UPDATE campaigns SET status='completed',budget_reserved=FALSE,updated_at=NOW() WHERE campaign_id=$1",cid)
@@ -1031,8 +1172,11 @@ async def set_points_rate(message: Message):
 @dp.message(lambda m:m.text=="🎬 Watch Ads")
 async def watch_ads(message: Message):
     if not await allowed(message): return
-    # No real rewarded-ad provider is integrated. Do not create withdrawable liabilities.
-    await message.answer("Real rewarded ads are not connected yet. No points were added. This feature will activate after an ad provider is integrated.")
+    await message.answer(
+        "Rewarded ads are in the EarnWave Mini App. Open it from the menu button.\n"
+        "Points are added only after Monetag or AdSun confirms the view.\n"
+        f"You can receive points for up to {AD_DAILY_CAP} confirmed ads per UTC day."
+    )
 
 
 @dp.message(lambda m:m.text=="💰 Balance")

@@ -35,6 +35,17 @@ CREATE TABLE IF NOT EXISTS admin_point_adjustments(
     user_id BIGINT NOT NULL, delta BIGINT NOT NULL,
     note TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE TABLE IF NOT EXISTS points_ledger(
+    ledger_id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    delta BIGINT NOT NULL,
+    balance_after BIGINT NOT NULL,
+    reason TEXT NOT NULL,
+    reference_type TEXT NOT NULL DEFAULT '',
+    reference_id TEXT NOT NULL DEFAULT '',
+    idempotency_key TEXT NOT NULL UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 """
 
 RESTORE_ORDER = [

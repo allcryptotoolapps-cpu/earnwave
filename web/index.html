@@ -519,7 +519,7 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
       <details class="faq"><summary>How much is a point worth?</summary><p class="lede">1,000 points = 1 USDT. Wallet shows the equivalent from your account.</p></details>
       <details class="faq"><summary>What is the minimum withdrawal?</summary><p class="lede">The number in your wallet is the one that applies. The default is 5,000 points.</p></details>
       <details class="faq"><summary>Which networks can I use?</summary><p class="lede">USDT on TRC20 and BEP20. The address must match the network.</p></details>
-      <details class="faq"><summary>When do ads pay?</summary><p class="lede">Only after the provider’s server confirms the view. This app does not include an ad player, so watching is unavailable.</p></details>
+      <details class="faq"><summary>When do ads pay?</summary><p class="lede">Only after the provider’s server confirms the view. Up to 20 confirmed ads can add points each UTC day.</p></details>
       <details class="faq"><summary>Why is a campaign missing?</summary><p class="lede">It may be full, private, or not a channel the bot can see. Only active public channels are listed.</p></details>
     </div>
     <button class="btn secondary" type="button" onclick="openPage('https://t.me/EarnWaveOfficialBot')">Message the bot</button>
@@ -536,6 +536,11 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
       <div class="stat"><small>DEPOSITS</small><strong id="adminDeposits">0</strong></div>
       <div class="stat"><small>SUBMISSIONS</small><strong id="adminSubmissions">0</strong></div>
       <div class="stat"><small>CAMPAIGNS</small><strong id="adminCampaigns">0</strong></div>
+    </div>
+    <div class="panel" id="financePanel">
+      <h3>Finance</h3>
+      <p class="note">Known platform revenue is 0 until a campaign fee exists. Figures use 1,000 points = 1 USDT.</p>
+      <div id="financeBody"><div class="empty">Loading finance...</div></div>
     </div>
     <div class="panel">
       <h3>Database backup</h3>
@@ -657,6 +662,7 @@ const tg = window.Telegram && window.Telegram.WebApp;
 const API_BASE = "";
 let me = null, walletData = null, isAdmin = false, toastTimer = null, adBusy = false;
 let adStatus = {monetag:{configured:false}, adsun:{configured:false}};
+let adCap = {cap_reached:false, rewarded_today:0, daily_cap:20};
 let campaignCache = [], selectedCampaign = null, lastSheetFocus = null;
 const THEMES = {obsidian:"Obsidian", imperial:"Imperial", jade:"Jade"};
 
@@ -826,17 +832,19 @@ function refreshAdUi(){
   ["monetag","adsun"].forEach(key => {
     const configured = !!(adStatus[key] && adStatus[key].configured);
     const ready = sdkReady(key);
-    const playable = configured && ready && !!tg && !!tg.initData;
+    const playable = configured && ready && !!tg && !!tg.initData && !adCap.cap_reached;
     const badge = el(key + "Badge");
     const detail = el(key + "Detail");
     if (badge) {
-      badge.textContent = playable ? "Ready" : (ready && !configured ? "Not available" : "Not ready");
+      badge.textContent = adCap.cap_reached && configured ? "Daily limit" : (playable ? "Ready" : (ready && !configured ? "Not available" : "Not ready"));
       badge.className = "badge " + (playable ? "green" : "yellow");
     }
     if (detail) {
-      detail.textContent = playable
-        ? "Watch it all the way through. Points are added only after we confirm the view."
-        : (ready ? "Not available right now." : "The player is still loading. Try again in a moment.");
+      detail.textContent = adCap.cap_reached && configured
+        ? "Daily limit reached (" + adCap.rewarded_today + " of " + adCap.daily_cap + "). Points from ads start again after 00:00 UTC."
+        : (playable
+          ? "Watch it all the way through. Points are added only after we confirm the view."
+          : (ready ? "Not available right now." : "The player is still loading. Try again in a moment."));
     }
     document.querySelectorAll('[data-ad="' + key + '"]').forEach(button => { button.disabled = !playable || adBusy; });
   });
@@ -844,7 +852,9 @@ function refreshAdUi(){
   if (note) {
     const monetagOn = sdkReady("monetag") && adStatus.monetag && adStatus.monetag.configured;
     const adsunOn = sdkReady("adsun") && adStatus.adsun && adStatus.adsun.configured;
-    note.textContent = monetagOn || adsunOn ? "Choose an ad below." : "No ad is ready to watch right now.";
+    note.textContent = adCap.cap_reached
+      ? "Daily limit reached. Confirmed ads can add points again after 00:00 UTC."
+      : (monetagOn || adsunOn ? "Choose an ad below." : "No ad is ready to watch right now.");
   }
 }
 function setAdBusy(which, busy, label){
@@ -882,7 +892,10 @@ async function watchRewardedAd(){
       toast("Ad finished. Checking your reward...");
       setAdBusy("monetag", true, "Checking reward...");
       const credited = await waitForReward(beforePoints);
-      toast(credited ? "10 points added." : "Ad finished. The reward is still being confirmed.");
+      await loadAdStatus();
+      if (credited) toast("10 points added.");
+      else if (adCap.cap_reached) toast("Daily limit reached. No points were added.", true);
+      else toast("Ad finished. The reward is still being confirmed.");
     } else {
       toast("The ad was not completed. No points were added.", true);
     }
@@ -908,7 +921,10 @@ async function watchAdsunRewardedAd(){
     toast("Ad finished. Checking your reward...");
     setAdBusy("adsun", true, "Checking reward...");
     const credited = await waitForReward(beforePoints);
-    toast(credited ? "10 points added." : "Ad finished. The reward is still being confirmed.");
+    await loadAdStatus();
+    if (credited) toast("10 points added.");
+    else if (adCap.cap_reached) toast("Daily limit reached. No points were added.", true);
+    else toast("Ad finished. The reward is still being confirmed.");
   } catch (e) {
     toast((e && (e.description || e.message)) || "The ad could not be completed.", true);
   } finally {
@@ -993,6 +1009,11 @@ async function loadAdStatus(){
   }
   try {
     const d = await api("/api/ads/status");
+    adCap = {
+      cap_reached: !!d.cap_reached,
+      rewarded_today: Number(d.rewarded_today || 0),
+      daily_cap: Number(d.daily_cap || 20)
+    };
     paintProvider("monetag", d.monetag);
     paintProvider("adsun", d.adsun);
   } catch (e) {
@@ -1227,7 +1248,11 @@ async function submitAdvWithdrawal(){
   } catch (e) { toast(e.message, true); }
 }
 function historyHTML(items){
-  return '<div class="group">' + items.map(item => '<div class="cell"><span class="tile ' + (item.status === "paid" || item.status === "approved" ? "green" : "gold") + '">' + svgIcon(String(item.type).indexOf("deposit") >= 0 ? "plus" : "withdraw") + '</span><div style="flex:1"><div class="title">' + esc(item.type) + '</div><div class="sub">' + esc(item.network) + (item.created_at ? " · " + esc(when(item.created_at)) : "") + (item.txid ? " · " + esc(item.txid) : "") + '</div></div><div class="end">' + esc(item.amount) + '<div><span class="badge ' + (item.status === "paid" || item.status === "approved" ? "green" : item.status === "rejected" ? "red" : "yellow") + '">' + esc(item.status) + "</span></div></div></div>").join("") + "</div>";
+  return '<div class="group">' + items.map(item => {
+    const incoming = String(item.amount).trim().startsWith("+") || String(item.type).toLowerCase().indexOf("deposit") >= 0;
+    const meta = [item.network, item.created_at ? when(item.created_at) : "", item.txid ? "TX " + item.txid : ""].filter(Boolean).map(esc).join(" · ");
+    return '<div class="cell"><span class="tile ' + (incoming ? "green" : "gold") + '">' + svgIcon(incoming ? "plus" : "withdraw") + '</span><div style="flex:1"><div class="title">' + esc(item.type) + '</div><div class="sub">' + meta + '</div></div><div class="end">' + esc(item.amount) + '<div><span class="badge ' + (item.status === "paid" || item.status === "approved" || item.status === "posted" ? "green" : item.status === "rejected" ? "red" : "yellow") + '">' + esc(item.status) + "</span></div></div></div>";
+  }).join("") + "</div>";
 }
 function svgIcon(name){
   const paths = {
@@ -1244,7 +1269,7 @@ async function loadHistory(){
   box.innerHTML = skeleton();
   try {
     const d = await api("/api/history");
-    if (!d.items || !d.items.length) return showError("historyList", "No activity yet", "Deposits and withdrawals will show here.");
+    if (!d.items || !d.items.length) return showError("historyList", "No activity yet", "New rewards, deposits, and withdrawals show here. Older rewards from before the ledger are not listed.");
     box.innerHTML = historyHTML(d.items);
   } catch (e) { showError("historyList", "Could not load activity", e.message); }
 }
@@ -1253,7 +1278,7 @@ async function loadHomeHistory(){
   if (!box || !tg || !tg.initData) return;
   try {
     const d = await api("/api/history");
-    if (!d.items || !d.items.length) { showError("homeHistory", "No activity yet", "Deposits and withdrawals land here."); return; }
+    if (!d.items || !d.items.length) { showError("homeHistory", "No activity yet", "New rewards and withdrawals show here."); return; }
     box.innerHTML = historyHTML(d.items.slice(0, 3));
   } catch (e) { showError("homeHistory", "Could not load activity", e.message); }
 }
@@ -1297,8 +1322,40 @@ async function downloadDatabaseBackup(){
     toast("Backup download started.");
   } catch (e) { toast(e.message, true); }
 }
+async function loadAdminFinance(){
+  const box = el("financeBody");
+  if (!box || !isAdmin) return;
+  box.innerHTML = skeleton();
+  try {
+    const d = await api("/api/admin/finance");
+    const issued = d.issued || {};
+    const names = [
+      ["ad_monetag", "Monetag ads"],
+      ["ad_adsun", "AdSun ads"],
+      ["task", "Tasks"],
+      ["campaign", "Campaigns"],
+      ["referral", "Referrals"],
+      ["admin", "Admin"]
+    ];
+    const rows = names.map(pair => {
+      const row = issued[pair[0]] || {today:0, total:0};
+      return '<div class="cell"><span>' + pair[1] + '</span><strong>' + Number(row.today || 0).toLocaleString() + " today · " + Number(row.total || 0).toLocaleString() + " total</strong></div>";
+    }).join("");
+    box.innerHTML = '<div class="stats">'
+      + '<div class="stat"><small>POINT LIABILITY</small><strong>' + esc(d.user_liability_usdt) + ' USDT</strong><em>' + Number(d.user_points || 0).toLocaleString() + ' points</em></div>'
+      + '<div class="stat"><small>PLATFORM REVENUE</small><strong>' + esc(d.platform_revenue_usdt) + ' USDT</strong><em>Known so far</em></div>'
+      + '<div class="stat"><small>ADVERTISER AVAILABLE</small><strong>' + esc(d.advertiser_available_usdt) + '</strong><em>USDT</em></div>'
+      + '<div class="stat"><small>ADVERTISER RESERVED</small><strong>' + esc(d.advertiser_reserved_usdt) + '</strong><em>USDT</em></div>'
+      + '</div><div class="group" style="margin-top:12px">'
+      + '<div class="cell"><span>Pending deposits</span><strong>' + Number(d.pending_deposits && d.pending_deposits.count || 0) + " · " + esc(d.pending_deposits && d.pending_deposits.usdt) + ' USDT</strong></div>'
+      + '<div class="cell"><span>Pending point withdrawals</span><strong>' + Number(d.pending_withdrawals && d.pending_withdrawals.count || 0) + " · " + esc(d.pending_withdrawals && d.pending_withdrawals.usdt) + ' USDT</strong></div>'
+      + '<div class="cell"><span>Approved point withdrawals</span><strong>' + Number(d.approved_withdrawals && d.approved_withdrawals.count || 0) + " · " + esc(d.approved_withdrawals && d.approved_withdrawals.usdt) + ' USDT</strong></div>'
+      + '</div><div class="block"><h2>Points issued</h2></div><p class="note">UTC day. Totals count points actually added.</p><div class="group">' + rows + '</div>';
+  } catch (e) { showError("financeBody", "Could not load finance", e.message); }
+}
 async function loadAdminSummary(){
   if (!isAdmin) return;
+  await loadAdminFinance();
   try {
     const d = await api("/api/admin/summary");
     setText("adminUsers", Number(d.users || 0).toLocaleString());

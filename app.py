@@ -85,7 +85,8 @@ def telegram_user_from_init_data(init_data):
         return {"id": uid, "first_name": str(user.get("first_name", "User"))[:100],
                 "last_name": str(user.get("last_name", ""))[:100],
                 "username": str(user.get("username", ""))[:100],
-                "language_code": str(user.get("language_code", "en"))[:10]}
+                "language_code": str(user.get("language_code", "en"))[:10],
+                "start_param": str(pairs.get("start_param", ""))[:128]}
     except Exception:
         return None
 
@@ -101,7 +102,7 @@ async def auth_middleware(request, handler):
         if user["id"] not in core.ADMIN_IDS:
             existing = await core.get_user(user["id"])
             if not existing:
-                await core.register_user(user["id"])
+                await core.register_user(user["id"], core.referral_id_from_start_param(user.get("start_param")))
                 existing = await core.get_user(user["id"])
             if existing and existing["is_banned"]:
                 return json_response({"error": "Your account is banned."}, 403)
@@ -162,17 +163,20 @@ async def monetag_postback(request):
                 return web.Response(text="Already processed or unknown session")
 
             if reward_type == "valued":
-                await c.execute(
-                    "UPDATE users SET points=points+10 WHERE user_id=$1",
-                    session["user_id"]
-                )
-                await c.execute(
-                    """UPDATE monetag_ad_sessions
-                       SET status='rewarded',processed_at=NOW()
-                       WHERE ymid=$1""",
-                    ymid
-                )
-                print(f"Monetag reward: user={session['user_id']} points=10 ymid={ymid}")
+                user_exists = await c.fetchval(
+                    "SELECT user_id FROM users WHERE user_id=$1", session["user_id"])
+                if not user_exists:
+                    return web.Response(text="Unknown user")
+                grant = await core.grant_rewarded_ad(c, session["user_id"], "ad_monetag", ymid)
+                status = "capped" if grant["status"] == "capped" else "rewarded"
+                if grant["status"] != "duplicate":
+                    await c.execute(
+                        """UPDATE monetag_ad_sessions
+                           SET status=$2,processed_at=NOW()
+                           WHERE ymid=$1""",
+                        ymid, status,
+                    )
+                print(f"Monetag reward: user={session['user_id']} status={grant['status']} points={grant['delta']} ymid={ymid}")
 
             elif reward_type == "non_valued":
                 await c.execute(
@@ -206,6 +210,8 @@ async def adsun_reward(request):
 
     if uid <= 0 or timestamp <= 0 or raw_block != "50410":
         raise web.HTTPBadRequest(text="Invalid user, timestamp or block")
+    if not core.adsun_timestamp_fresh(timestamp):
+        return web.Response(text="Stale timestamp", status=400)
 
     async with core.db_pool.acquire() as c:
         async with c.transaction():
@@ -227,11 +233,9 @@ async def adsun_reward(request):
             )
 
             if event_id:
-                await c.execute(
-                    "UPDATE users SET points=points+10 WHERE user_id=$1",
-                    uid
-                )
-                print(f"AdSun reward: user={uid} points=10 event={event_id}")
+                grant = await core.grant_rewarded_ad(
+                    c, uid, "ad_adsun", f"{uid}:{raw_block}:{timestamp}")
+                print(f"AdSun reward: user={uid} status={grant['status']} points={grant['delta']} event={event_id}")
 
     return web.Response(text="OK")
 
@@ -252,6 +256,9 @@ async def api_ads_status(request):
             "detail": detail,
         }
 
+    uid = request["tg_user"]["id"]
+    async with core.db_pool.acquire() as c:
+        rewarded_today = await core.rewarded_ads_today(c, uid)
     return json_response({
         "monetag": provider(
             "MONETAG_POSTBACK_SECRET",
@@ -261,13 +268,17 @@ async def api_ads_status(request):
             "ADSUN_REWARD_SECRET",
             "Coming soon. Ads are not available in the app yet.",
         ),
+        "daily_cap": core.AD_DAILY_CAP,
+        "rewarded_today": rewarded_today,
+        "cap_reached": rewarded_today >= core.AD_DAILY_CAP,
+        "day_boundary": "UTC",
     })
 
 
 async def api_me(request):
     u = request["tg_user"]
     uid = u["id"]
-    await core.register_user(uid)
+    await core.register_user(uid, core.referral_id_from_start_param(u.get("start_param")))
     async with core.db_pool.acquire() as c:
         row = await c.fetchrow("SELECT points,language,is_banned,referred_by FROM users WHERE user_id=$1", uid)
         referrals = await c.fetchval("SELECT COUNT(*) FROM users WHERE referred_by=$1", uid)
@@ -518,7 +529,8 @@ async def api_verify_campaign(request):
             await c.execute("UPDATE campaigns SET verified_joins=verified_joins+1,spent=spent+$1,updated_at=NOW() WHERE campaign_id=$2",reward,cid)
             if not campaign["is_test"]:
                 await c.execute("UPDATE advertiser_wallets SET reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2",reward,campaign["advertiser_id"])
-                await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2",points,uid)
+                if points:
+                    await core.apply_points(c, uid, points, "campaign", "campaign_join", str(j["join_id"]), f"campaign_join:{j['join_id']}")
             if campaign["verified_joins"]+1>=campaign["target_members"]:
                 remaining=campaign["total_budget"]-spent
                 await c.execute("UPDATE campaigns SET status='completed',budget_reserved=FALSE,updated_at=NOW() WHERE campaign_id=$1",cid)
@@ -542,9 +554,34 @@ async def api_history(request):
     async with core.db_pool.acquire() as c:
         w=await c.fetch("SELECT withdrawal_id,amount,wallet,status,txid,created_at FROM withdrawals WHERE user_id=$1 ORDER BY withdrawal_id DESC LIMIT 15",uid)
         a=await c.fetch("SELECT tx_id,tx_type,amount,network,status,created_at FROM advertiser_transactions WHERE user_id=$1 ORDER BY tx_id DESC LIMIT 15",uid)
+        ledger = await c.fetch(
+        """SELECT ledger_id, delta, reason, created_at FROM points_ledger
+           WHERE user_id=$1 AND reason NOT IN ('withdraw_hold','withdraw_refund')
+           ORDER BY ledger_id DESC LIMIT 25""", uid)
     items=[]
     for r in w: items.append({"id":r["withdrawal_id"],"type":"Points withdrawal","amount":f"{r['amount']} points","network":r["wallet"].split("|",1)[0],"status":r["status"],"txid":r["txid"] or "","created_at":r["created_at"].isoformat()})
     for r in a: items.append({"id":r["tx_id"],"type":r["tx_type"],"amount":f"{r['amount']:.2f} USDT","network":r["network"] or "","status":r["status"],"txid":"","created_at":r["created_at"].isoformat()})
+    labels = {
+        "ad_monetag": "Monetag ad",
+        "ad_adsun": "AdSun ad",
+        "ad_monetag_capped": "Monetag ad",
+        "ad_adsun_capped": "AdSun ad",
+        "task": "Task reward",
+        "campaign": "Campaign reward",
+        "referral": "Referral bonus",
+        "admin": "Admin adjustment",
+    }
+    for r in ledger:
+        capped = str(r["reason"]).endswith("_capped")
+        items.append({
+            "id": r["ledger_id"],
+            "type": labels.get(r["reason"], r["reason"]),
+            "amount": f"{int(r['delta']):+} points",
+            "network": "",
+            "status": "daily limit" if capped else "posted",
+            "txid": "",
+            "created_at": r["created_at"].isoformat() if r["created_at"] else "",
+        })
     items.sort(key=lambda x:x["created_at"],reverse=True)
     return json_response({"items":items[:25]})
 
@@ -562,8 +599,8 @@ async def api_withdraw(request):
             pending=await c.fetchval("SELECT withdrawal_id FROM withdrawals WHERE user_id=$1 AND status IN ('pending','approved') LIMIT 1",uid)
             if pending: raise web.HTTPConflict(text="You already have a withdrawal request being processed.")
             if not user or user["points"]<amount: raise web.HTTPBadRequest(text="Insufficient points")
-            await c.execute("UPDATE users SET points=points-$1 WHERE user_id=$2",amount,uid)
             wid=await c.fetchval("INSERT INTO withdrawals(user_id,amount,wallet) VALUES($1,$2,$3) RETURNING withdrawal_id",uid,amount,f"{network}|{wallet}")
+            await core.apply_points(c, uid, -amount, "withdraw_hold", "withdrawal", str(wid), f"withdraw_hold:{wid}")
     return json_response({"ok":True,"id":wid,"message":"Withdrawal request submitted. Admin processes payment manually."})
 
 
@@ -642,6 +679,62 @@ async def admin_database_backup(request):
     )
 
 
+async def admin_finance(request):
+    """Read-only picture of liabilities and points issued. Platform revenue is 0 until a fee exists."""
+    await require_admin(request)
+    start = core.utc_day_start()
+    sources = ("ad_monetag", "ad_adsun", "task", "campaign", "referral", "admin")
+    async with core.db_pool.acquire() as c:
+        points = int(await c.fetchval("SELECT COALESCE(SUM(points),0) FROM users") or 0)
+        available = await c.fetchval("SELECT COALESCE(SUM(available),0) FROM advertiser_wallets")
+        reserved = await c.fetchval("SELECT COALESCE(SUM(reserved),0) FROM advertiser_wallets")
+        pending_deposits = await c.fetchrow(
+            """SELECT COUNT(*) AS count, COALESCE(SUM(amount),0) AS amount
+               FROM advertiser_transactions WHERE tx_type='deposit' AND status='pending'""")
+        pending_withdrawals = await c.fetchrow(
+            """SELECT COUNT(*) AS count, COALESCE(SUM(amount),0) AS points
+               FROM withdrawals WHERE status='pending'""")
+        approved_withdrawals = await c.fetchrow(
+            """SELECT COUNT(*) AS count, COALESCE(SUM(amount),0) AS points
+               FROM withdrawals WHERE status='approved'""")
+        pending_adv = await c.fetchrow(
+            """SELECT COUNT(*) AS count, COALESCE(SUM(amount),0) AS amount
+               FROM advertiser_withdrawals WHERE status='pending'""")
+        approved_adv = await c.fetchrow(
+            """SELECT COUNT(*) AS count, COALESCE(SUM(amount),0) AS amount
+               FROM advertiser_withdrawals WHERE status='approved'""")
+        issued_rows = await c.fetch(
+            """SELECT reason,
+                      COALESCE(SUM(delta) FILTER (WHERE delta > 0), 0) AS total_points,
+                      COALESCE(SUM(delta) FILTER (WHERE delta > 0 AND created_at >= $1), 0) AS today_points
+               FROM points_ledger
+               WHERE reason = ANY($2::text[])
+               GROUP BY reason""",
+            start, list(sources),
+        )
+    issued = {name: {"today": 0, "total": 0} for name in sources}
+    for row in issued_rows:
+        issued[row["reason"]] = {"today": int(row["today_points"]), "total": int(row["total_points"])}
+    def usdt_points(value):
+        return f"{(Decimal(int(value)) / Decimal(1000)):.3f}"
+    def usdt_amount(value):
+        return f"{Decimal(value or 0):.2f}"
+    return json_response({
+        "day_boundary": "UTC",
+        "user_points": points,
+        "user_liability_usdt": usdt_points(points),
+        "advertiser_available_usdt": usdt_amount(available),
+        "advertiser_reserved_usdt": usdt_amount(reserved),
+        "platform_revenue_usdt": "0.00",
+        "pending_deposits": {"count": int(pending_deposits["count"]), "usdt": usdt_amount(pending_deposits["amount"])},
+        "pending_withdrawals": {"count": int(pending_withdrawals["count"]), "points": int(pending_withdrawals["points"]), "usdt": usdt_points(pending_withdrawals["points"])},
+        "approved_withdrawals": {"count": int(approved_withdrawals["count"]), "points": int(approved_withdrawals["points"]), "usdt": usdt_points(approved_withdrawals["points"])},
+        "pending_advertiser_withdrawals": {"count": int(pending_adv["count"]), "usdt": usdt_amount(pending_adv["amount"])},
+        "approved_advertiser_withdrawals": {"count": int(approved_adv["count"]), "usdt": usdt_amount(approved_adv["amount"])},
+        "issued": issued,
+    })
+
+
 async def admin_summary(request):
     await require_admin(request)
     async with core.db_pool.acquire() as c:
@@ -691,20 +784,22 @@ async def admin_action(request):
                 new_balance = user["points"] + delta
                 if new_balance < 0: raise web.HTTPBadRequest(text="Adjustment would make the balance negative")
                 if new_balance > 9223372036854775807: raise web.HTTPBadRequest(text="Adjustment exceeds the maximum points balance")
-                await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2", delta, item_id)
-                await c.execute("""INSERT INTO admin_point_adjustments(admin_id,user_id,delta,note)
-                  VALUES($1,$2,$3,$4)""", request["tg_user"]["id"], item_id, delta, note)
+                adjustment_id = await c.fetchval("""INSERT INTO admin_point_adjustments(admin_id,user_id,delta,note)
+                  VALUES($1,$2,$3,$4) RETURNING adjustment_id""", request["tg_user"]["id"], item_id, delta, note)
+                await core.apply_points(c, item_id, delta, "admin", "admin_adjustment", str(adjustment_id), f"admin_adjust:{adjustment_id}")
             elif action in ("approve-submission","reject-submission"):
                 r=await c.fetchrow("SELECT s.user_id,t.reward FROM submissions s JOIN tasks t USING(task_id) WHERE s.submission_id=$1 AND s.status='pending' FOR UPDATE OF s",item_id)
                 if not r: raise web.HTTPNotFound(text="Pending submission not found")
                 status="approved" if action.startswith("approve") else "rejected"
                 await c.execute("UPDATE submissions SET status=$1 WHERE submission_id=$2",status,item_id)
-                if status=="approved": await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2",r["reward"],r["user_id"])
+                if status=="approved":
+                    await core.apply_points(c, r["user_id"], r["reward"], "task", "submission", str(item_id), f"task_approve:{item_id}")
             elif action in ("approve-withdrawal","reject-withdrawal"):
                 status="approved" if action.startswith("approve") else "rejected"
                 r=await c.fetchrow("UPDATE withdrawals SET status=$1 WHERE withdrawal_id=$2 AND status='pending' RETURNING user_id,amount",status,item_id)
                 if not r: raise web.HTTPNotFound(text="Pending withdrawal not found")
-                if status=="rejected": await c.execute("UPDATE users SET points=points+$1 WHERE user_id=$2",r["amount"],r["user_id"])
+                if status=="rejected":
+                    await core.apply_points(c, r["user_id"], r["amount"], "withdraw_refund", "withdrawal", str(item_id), f"withdraw_refund:{item_id}")
             elif action=="mark-withdrawal-paid":
                 txid=str(data.get("txid","")).strip()
                 if not core.valid_txid(txid): raise web.HTTPBadRequest(text="Invalid 64-character TXID")
@@ -856,6 +951,7 @@ async def create_web_app():
     app.router.add_post("/api/deposit-proof", api_deposit_proof)
     app.router.add_get("/api/admin/backup", admin_database_backup)
     app.router.add_get("/api/admin/summary", admin_summary)
+    app.router.add_get("/api/admin/finance", admin_finance)
     app.router.add_get("/api/admin/{kind}", admin_list)
     app.router.add_post("/api/admin/action/{action}", admin_action)
     app.router.add_post("/api/admin/deposit-action", admin_deposit_action)
