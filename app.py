@@ -606,6 +606,85 @@ async def admin_vip_membership_action(request):
     return json_response(result)
 
 
+
+async def api_vip_support_create(request):
+    uid=request["tg_user"]["id"]
+    data=await body_json(request)
+    subject=" ".join(str(data.get("subject","")).split())[:100]
+    message=" ".join(str(data.get("message","")).split())[:1500]
+    if len(subject)<4 or len(message)<10:
+        raise web.HTTPBadRequest(text="Enter a subject (4+ characters) and message (10+ characters).")
+    async with core.db_pool.acquire() as c:
+        membership=await c.fetchrow(
+            """SELECT m.membership_id,p.name FROM vip_memberships m
+               JOIN vip_plans p ON p.code=m.plan_code
+               WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
+                 AND p.priority_support_enabled=TRUE
+               ORDER BY m.expires_at DESC LIMIT 1""",uid)
+        if not membership:
+            raise web.HTTPForbidden(text="Priority Support is available only with an eligible active VIP plan.")
+        row=await c.fetchrow(
+            """INSERT INTO vip_support_tickets(user_id,membership_id,subject,message)
+               VALUES($1,$2,$3,$4) RETURNING ticket_id,created_at""",
+            uid,membership["membership_id"],subject,message)
+    for admin_id in core.ADMIN_IDS:
+        try:
+            await core.bot.send_message(admin_id,
+                "New VIP Priority Support ticket #" + str(row["ticket_id"]) +
+                "\nUser: " + str(uid) + "\nTier: " + membership["name"] +
+                "\nSubject: " + subject + "\nOpen Admin > VIP Support to review.")
+        except Exception:
+            pass
+    return json_response({"ok":True,"ticket_id":int(row["ticket_id"]),"status":"open",
+                          "message":"Your priority support request has been submitted."})
+
+
+async def admin_vip_support_list(request):
+    await require_admin(request)
+    async with core.db_pool.acquire() as c:
+        rows=await c.fetch(
+            """SELECT t.ticket_id,t.user_id,t.subject,t.message,t.status,t.admin_note,
+                      t.created_at,t.updated_at,p.name AS plan_name
+               FROM vip_support_tickets t
+               JOIN vip_memberships m ON m.membership_id=t.membership_id
+               JOIN vip_plans p ON p.code=m.plan_code
+               ORDER BY CASE t.status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END,
+                        t.ticket_id DESC LIMIT 100""")
+    return json_response({"tickets":[{"id":int(x["ticket_id"]),"user_id":int(x["user_id"]),
+        "subject":x["subject"],"message":x["message"],"status":x["status"],
+        "admin_note":x["admin_note"],"plan_name":x["plan_name"],
+        "created_at":x["created_at"],"updated_at":x["updated_at"]} for x in rows]})
+
+
+async def admin_vip_support_action(request):
+    await require_admin(request)
+    data=await body_json(request)
+    try:
+        ticket_id=int(data.get("id"))
+    except (TypeError,ValueError):
+        raise web.HTTPBadRequest(text="Invalid support ticket ID.")
+    status=str(data.get("status","")).strip().lower()
+    note=" ".join(str(data.get("admin_note","")).split())[:500]
+    if status not in ("in_progress","resolved","closed"):
+        raise web.HTTPBadRequest(text="Choose a valid support ticket status.")
+    async with core.db_pool.acquire() as c:
+        row=await c.fetchrow(
+            """UPDATE vip_support_tickets SET status=$1,admin_note=$2,handled_by=$3,updated_at=NOW()
+               WHERE ticket_id=$4 AND status IN ('open','in_progress')
+               RETURNING user_id,subject""",
+            status,note,request["tg_user"]["id"],ticket_id)
+    if not row:
+        raise web.HTTPNotFound(text="Open VIP support ticket not found.")
+    try:
+        await core.bot.send_message(row["user_id"],
+            "Update on your VIP support ticket #" + str(ticket_id) + ": " +
+            status.replace("_"," ").title() +
+            (". Admin note: " + note if note else "."))
+    except Exception:
+        pass
+    return json_response({"ok":True,"status":status,"message":"VIP support ticket updated."})
+
+
 async def api_tasks(request):
     uid = request["tg_user"]["id"]
     async with core.db_pool.acquire() as c:
@@ -1253,6 +1332,9 @@ async def create_web_app():
     app.router.add_get("/api/me", api_me)
     app.router.add_get("/api/membership", api_membership)
     app.router.add_post("/api/membership/purchase", api_membership_purchase)
+    app.router.add_post("/api/vip-support", api_vip_support_create)
+    app.router.add_get("/api/admin/vip-support", admin_vip_support_list)
+    app.router.add_post("/api/admin/vip-support-action", admin_vip_support_action)
     app.router.add_get("/api/admin/vip-payments", admin_vip_payments)
     app.router.add_post("/api/admin/vip-payment-action", admin_vip_payment_action)
     app.router.add_get("/api/admin/vip-plans", admin_vip_plans)
