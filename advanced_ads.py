@@ -1,5 +1,6 @@
 """Admin-configurable rewarded-ad limits and provider controls."""
 from aiohttp import web
+import os
 
 DEFAULTS = {
     "ads_daily_cap": 20,
@@ -32,8 +33,8 @@ async def admin_get(request):
         adsun_today=await c.fetchval("SELECT COUNT(*) FROM points_ledger WHERE reason='ad_adsun' AND created_at >= date_trunc('day',NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'")
     return web.json_response({
       "daily_cap":cap,
-      "monetag":{"enabled":monetag_enabled,"configured":bool(__import__("os").getenv("MONETAG_POSTBACK_SECRET","").strip()),"reward_points":monetag_reward,"rewarded_today":int(monetag_today or 0)},
-      "adsun":{"enabled":adsun_enabled,"configured":bool(__import__("os").getenv("ADSUN_REWARD_SECRET","").strip()),"reward_points":adsun_reward,"rewarded_today":int(adsun_today or 0)}
+      "monetag":{"enabled":monetag_enabled,"configured":bool(os.getenv("MONETAG_POSTBACK_SECRET","").strip()),"reward_points":monetag_reward,"rewarded_today":int(monetag_today or 0)},
+      "adsun":{"enabled":adsun_enabled,"configured":bool(os.getenv("ADSUN_REWARD_SECRET","").strip()),"reward_points":adsun_reward,"rewarded_today":int(adsun_today or 0)}
     })
 
 async def admin_save(request):
@@ -55,6 +56,10 @@ async def admin_save(request):
         raise web.HTTPBadRequest(text="Daily cap must be 1–1,000 and each reward 1–10,000 points.")
     if not isinstance(monetag_enabled,bool) or not isinstance(adsun_enabled,bool):
         raise web.HTTPBadRequest(text="Provider enabled states must be true or false.")
+    if monetag_enabled and not os.getenv("MONETAG_POSTBACK_SECRET","").strip():
+        raise web.HTTPBadRequest(text="Set MONETAG_POSTBACK_SECRET in Render before enabling Monetag.")
+    if adsun_enabled and not os.getenv("ADSUN_REWARD_SECRET","").strip():
+        raise web.HTTPBadRequest(text="Set ADSUN_REWARD_SECRET in Render before enabling AdSun.")
     core=request.app["ads_core"]
     values={
       "ads_daily_cap":str(cap),
