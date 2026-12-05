@@ -1450,7 +1450,7 @@ async function loadVipMembership(){
       const list=p.benefits.length?'<ul>'+p.benefits.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>':'<p class="note">Benefits will be announced by EarnWave.</p>';
       const featureFlags='<div class="vip-feature-flags"><span>Badge '+(p.vip_badge_enabled?'✓':'—')+'</span><span>Priority support '+(p.priority_support_enabled?'✓':'—')+'</span><span>Early access '+(p.early_access_enabled?'✓':'—')+'</span></div>';
       const price=Number(p.price_stars)>0?Number(p.price_stars).toLocaleString()+" ⭐":"Price not configured";
-      const actions=(p.allow_stars&&Number(p.price_stars)>0?'<button class="btn" type="button" onclick="selectVipStars(\\''+esc(p.code)+'\\')">Buy with Telegram Stars ⭐</button>':'');
+      const actions=(p.allow_stars&&Number(p.price_stars)>0?'<button class="btn" type="button" onclick="selectVipStars(\''+esc(p.code)+'\')">Buy with Telegram Stars ⭐</button>':'');
       return '<div class="vip-plan-card" data-accent="'+esc(p.accent)+'"><div class="row"><h3>'+esc(p.name)+'</h3><span class="badge">'+esc(p.badge_label)+'</span></div><div class="vip-plan-meta"><span>'+Number(p.duration_days)+' days</span><strong>'+(price||"Price coming soon")+'</strong></div>'+list+featureFlags+(actions?'<div class="vip-buy-actions">'+actions+'</div>':'<p class="note">Purchase is not currently enabled for this tier.</p>')+'</div>';
     }).join(""):'<div class="empty">No membership plans are currently available.</div>';
     const history=el("vipHistoryList");
@@ -1502,7 +1502,7 @@ async function loadAdminVipPlans(){
     const d=await api("/api/admin/vip-plans"), list=el("adminVipPlanList"), select=el("vipGrantPlan");
     window.vipAdminPlansData=d.plans||[];
     if(select)select.innerHTML=(d.plans||[]).filter(p=>p.is_active).map(p=>'<option value="'+esc(p.code)+'">'+esc(p.name)+'</option>').join("")||'<option value="">No active plans</option>';
-    if(list)list.innerHTML=(d.plans||[]).map(p=>'<div class="cell"><div style="flex:1"><strong>'+esc(p.name)+'</strong><div class="sub">'+esc(p.code)+' · '+Number(p.duration_days)+' days · '+(Number(p.price_stars)>0?Number(p.price_stars).toLocaleString()+' ⭐':'No Stars price')+' · '+(p.allow_stars?'Stars on':'Stars off')+' · Badge '+(p.vip_badge_enabled?'on':'off')+' · Priority '+(p.priority_support_enabled?'on':'off')+' · Early access '+(p.early_access_enabled?'on':'off')+'</div></div><div class="vip-buy-actions"><span class="badge">'+(p.is_active?'Active':'Hidden')+'</span><button class="btn quiet smallbtn" type="button" onclick="editVipPlan(\\''+esc(p.code)+'\\')">Edit</button></div></div>').join("");
+    if(list)list.innerHTML=(d.plans||[]).map(p=>'<div class="cell"><div style="flex:1"><strong>'+esc(p.name)+'</strong><div class="sub">'+esc(p.code)+' · '+Number(p.duration_days)+' days · '+(Number(p.price_stars)>0?Number(p.price_stars).toLocaleString()+' ⭐':'No Stars price')+' · '+(p.allow_stars?'Stars on':'Stars off')+' · Badge '+(p.vip_badge_enabled?'on':'off')+' · Priority '+(p.priority_support_enabled?'on':'off')+' · Early access '+(p.early_access_enabled?'on':'off')+'</div></div><div class="vip-buy-actions"><span class="badge">'+(p.is_active?'Active':'Hidden')+'</span><button class="btn quiet smallbtn" type="button" onclick="editVipPlan(\''+esc(p.code)+'\')">Edit</button></div></div>').join("");
   }catch(e){showError("adminVipPlanList","Could not load VIP plans",e.message);}
 }
 function newVipPlan(){
