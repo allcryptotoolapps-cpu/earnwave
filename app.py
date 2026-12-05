@@ -25,6 +25,7 @@ import community_jobs
 import community_sponsor
 import community_contributions
 import stars_payments
+import advanced_ads
 import community_earning
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -126,15 +127,22 @@ async def body_json(request):
 
 async def api_monetag_session(request):
     uid = request["tg_user"]["id"]
-    ymid = secrets.token_hex(16)
-
+    if not os.getenv("MONETAG_POSTBACK_SECRET", "").strip():
+        raise web.HTTPServiceUnavailable(text="Monetag is not configured.")
     async with core.db_pool.acquire() as c:
+        enabled = bool(await advanced_ads.get_int_setting(c, "ads_monetag_enabled", 0))
+        cap = await advanced_ads.get_int_setting(c, "ads_daily_cap", core.AD_DAILY_CAP)
+        used = await core.rewarded_ads_today(c, uid)
+        if not enabled:
+            raise web.HTTPServiceUnavailable(text="Monetag is paused by the administrator.")
+        if used >= cap:
+            raise web.HTTPTooManyRequests(text="Daily rewarded-ad limit reached.")
+        ymid = secrets.token_hex(16)
         await c.execute(
             """INSERT INTO monetag_ad_sessions(ymid,user_id)
                VALUES($1,$2)""",
             ymid, uid
         )
-
     return json_response({"ok": True, "ymid": ymid})
 
 
@@ -246,37 +254,29 @@ async def adsun_reward(request):
 
 
 async def api_ads_status(request):
-    """Tell the Mini App whether ad providers can actually be used.
-
-    Secrets are never returned. Neither provider has an in-app player in
-    this repository, so both stay unplayable even when a server secret is set.
-    Points are still credited only by the existing server callbacks.
-    """
-    def provider(secret_name, detail):
-        configured = bool(os.getenv(secret_name, "").strip())
-        return {
-            "configured": configured,
-            "playable": False,
-            "status": "unavailable",
-            "detail": detail,
-        }
-
+    """Expose provider readiness and the user's UTC daily rewarded-ad allowance."""
     uid = request["tg_user"]["id"]
     async with core.db_pool.acquire() as c:
         rewarded_today = await core.rewarded_ads_today(c, uid)
+        cap = await advanced_ads.get_int_setting(c, "ads_daily_cap", core.AD_DAILY_CAP)
+        monetag_reward = await advanced_ads.get_int_setting(c, "ads_monetag_reward_points", core.REWARD_POINTS)
+        adsun_reward = await advanced_ads.get_int_setting(c, "ads_adsun_reward_points", core.REWARD_POINTS)
+        monetag_enabled = bool(await advanced_ads.get_int_setting(c, "ads_monetag_enabled", 0))
+        adsun_enabled = bool(await advanced_ads.get_int_setting(c, "ads_adsun_enabled", 0))
+    def provider(secret_name, enabled, reward, name):
+        configured = bool(os.getenv(secret_name, "").strip())
+        playable = configured and enabled
+        detail = (f"Earn {reward} points after a confirmed {name} rewarded ad."
+                  if playable else ("Provider is paused by the administrator." if configured and not enabled
+                  else "Provider callback secret is not configured."))
+        return {"configured": configured, "enabled": enabled, "playable": playable,
+                "status": "ready" if playable else "unavailable",
+                "reward_points": reward, "detail": detail}
     return json_response({
-        "monetag": provider(
-            "MONETAG_POSTBACK_SECRET",
-            "Coming soon. Ads are not available in the app yet.",
-        ),
-        "adsun": provider(
-            "ADSUN_REWARD_SECRET",
-            "Coming soon. Ads are not available in the app yet.",
-        ),
-        "daily_cap": core.AD_DAILY_CAP,
-        "rewarded_today": rewarded_today,
-        "cap_reached": rewarded_today >= core.AD_DAILY_CAP,
-        "day_boundary": "UTC",
+        "monetag": provider("MONETAG_POSTBACK_SECRET", monetag_enabled, monetag_reward, "Monetag"),
+        "adsun": provider("ADSUN_REWARD_SECRET", adsun_enabled, adsun_reward, "AdSun"),
+        "daily_cap": cap, "rewarded_today": rewarded_today,
+        "cap_reached": rewarded_today >= cap, "day_boundary": "UTC",
     })
 
 
@@ -971,6 +971,7 @@ async def create_web_app():
     app.router.add_get("/api/admin/backup", admin_database_backup)
     app.router.add_get("/api/admin/summary", admin_summary)
     app.router.add_get("/api/admin/finance", admin_finance)
+    advanced_ads.register_routes(app, core, require_admin)
     app.router.add_get("/api/admin/{kind}", admin_list)
     app.router.add_post("/api/admin/action/{action}", admin_action)
     app.router.add_post("/api/admin/deposit-action", admin_deposit_action)

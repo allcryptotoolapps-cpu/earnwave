@@ -12,6 +12,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.filters import CommandStart, Command
 from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton
 import stars_payments
+import advanced_ads
 
 TOKEN = os.getenv("BOT_TOKEN")
 DATABASE_URL = os.getenv("DATABASE_URL")
@@ -301,10 +302,7 @@ async def rewarded_ads_today(conn, user_id, now=None):
 
 
 async def grant_rewarded_ad(conn, user_id, provider, reference_id):
-    """Pay 10 points, or 0 once the UTC daily cap is reached. Record either way.
-
-    provider is ad_monetag or ad_adsun. Returns status paid, capped, or duplicate.
-    """
+    """Credit the configured provider reward, or zero after the UTC daily cap."""
     if provider not in ("ad_monetag", "ad_adsun"):
         raise ValueError("Unknown ad provider")
     key = f"{provider}:{reference_id}"
@@ -315,8 +313,11 @@ async def grant_rewarded_ad(conn, user_id, provider, reference_id):
     if existing:
         return {"status": "duplicate", "delta": int(existing["delta"])}
     used = await rewarded_ads_today(conn, user_id)
-    capped = used >= AD_DAILY_CAP
-    delta = 0 if capped else REWARD_POINTS
+    cap = await advanced_ads.get_int_setting(conn, "ads_daily_cap", AD_DAILY_CAP)
+    reward_key = "ads_monetag_reward_points" if provider == "ad_monetag" else "ads_adsun_reward_points"
+    reward = await advanced_ads.get_int_setting(conn, reward_key, REWARD_POINTS)
+    capped = used >= cap
+    delta = 0 if capped else reward
     reason = f"{provider}_capped" if capped else provider
     await apply_points(conn, user_id, delta, reason, provider, str(reference_id), key)
     return {"status": "capped" if capped else "paid", "delta": delta}
