@@ -393,7 +393,20 @@ async def api_membership_purchase(request):
             txid=str(data.get("txid","")).strip()
             if network not in ("TRC20","BEP20") or not core.valid_txid(txid):
                 raise web.HTTPBadRequest(text="Enter a valid network and transaction hash.")
+            address_key = "deposit_address_" + network
+            fallback_address = core.USDT_TRC20_ADDRESS if network == "TRC20" else core.USDT_BEP20_ADDRESS
+            payment_address = await core.get_setting(address_key, fallback_address)
+            if not core.valid_wallet(network, str(payment_address or "")):
+                raise web.HTTPBadRequest(text=f"{network} membership payments are not configured yet.")
             txid=txid.lower().removeprefix("0x")
+            await c.execute("SELECT pg_advisory_xact_lock(hashtext($1))", txid)
+            used_for_advertiser = await c.fetchval(
+                """SELECT 1 FROM advertiser_transactions
+                   WHERE tx_type='deposit' AND LOWER(REPLACE(reference,'0x',''))=$1 LIMIT 1""",
+                txid
+            )
+            if used_for_advertiser:
+                raise web.HTTPConflict(text="This transaction hash has already been submitted as an advertiser deposit.")
             order_id=await c.fetchval("""INSERT INTO vip_purchase_orders(user_id,plan_code,duration_days,payment_method,amount_usdt,network,txid,status)
                 VALUES($1,$2,$3,'usdt',$4,$5,$6,'pending') ON CONFLICT DO NOTHING RETURNING order_id""",
                 uid,code,int(plan["duration_days"]),plan["price_usdt"],network,txid)
