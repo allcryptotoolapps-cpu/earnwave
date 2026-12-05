@@ -21,6 +21,7 @@ from aiogram.types import (
 )
 
 import main as core
+import community_earning
 
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
@@ -946,6 +947,7 @@ async def create_web_app():
     app.router.add_static("/assets/", WEB_DIR, show_index=False)
     app.router.add_get("/health", lambda r: web.Response(text="EarnWave Mini App is running"))
     app.router.add_get("/api/me", api_me)
+    community_earning.register_routes(app, core, require_admin)
     app.router.add_get("/api/tasks", api_tasks)
     app.router.add_post("/api/tasks/submit", api_submit_task)
     app.router.add_get("/api/campaigns", api_campaigns)
@@ -979,6 +981,7 @@ async def main():
         raise RuntimeError("Set MINI_APP_URL to the public HTTPS URL of this Render service")
 
     await core.setup_database()
+    await community_earning.setup_database(core)
 
     async with core.db_pool.acquire() as c:
         await c.execute("""CREATE TABLE IF NOT EXISTS monetag_ad_sessions(

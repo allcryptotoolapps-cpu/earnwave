@@ -636,6 +636,33 @@ details.fold summary{min-height:49px;font-size:14px}
         <button class="btn" id="watchAdsunButton" data-ad="adsun" type="button" onclick="watchAdsunRewardedAd()" disabled>Watch AdSun</button>
       </div>
     </div>
+
+    <div class="section-head"><div><span class="eyebrow">Learn and grow</span><h2>Community earning</h2></div></div>
+    <div class="panel" id="dailyKnowledgePanel">
+      <div class="row"><span class="tile">✦</span><div style="flex:1"><h3>Daily Knowledge</h3><p class="note">Earn points for each correct answer.</p></div><span class="badge" id="dailyKnowledgeReward">Daily</span></div>
+      <div id="dailyKnowledgeBody"><p class="note">Loading today's quiz…</p></div>
+    </div>
+    <div class="section-head"><div><span class="eyebrow">Show what you can do</span><h2>Skill Challenges</h2></div></div>
+    <div id="skillChallengeList"><p class="note">Loading challenges…</p></div>
+    <div class="panel hidden" id="communityAdminPanel">
+      <div class="section-head"><div><span class="eyebrow">Admin tools</span><h2>Community manager</h2></div></div>
+      <h3>Publish today's quiz</h3>
+      <label for="communityQuizTitle">Quiz title</label><input id="communityQuizTitle" maxlength="160" placeholder="Daily knowledge challenge">
+      <label for="communityQuizReward">Points per correct answer</label><input id="communityQuizReward" type="number" min="1" max="100000" value="5">
+      <label for="communityQuizQuestions">Questions JSON (1–10)</label>
+      <textarea id="communityQuizQuestions" rows="5" placeholder='[{"question":"What is the capital of Japan?","options":["Tokyo","Seoul","Beijing"],"answer":0}]'></textarea>
+      <button class="btn" type="button" onclick="createCommunityQuiz()">Publish today's quiz</button>
+      <div class="divider"></div>
+      <h3>Create a skill challenge</h3>
+      <label for="communitySkillTitle">Challenge title</label><input id="communitySkillTitle" maxlength="160" placeholder="Write a helpful article">
+      <label for="communitySkillCategory">Category</label><input id="communitySkillCategory" maxlength="60" placeholder="Writing, Design, Language…">
+      <label for="communitySkillReward">Reward points</label><input id="communitySkillReward" type="number" min="1" max="100000" value="25">
+      <label for="communitySkillDescription">Instructions</label><textarea id="communitySkillDescription" rows="3" maxlength="3000" placeholder="Explain the task and what users should submit."></textarea>
+      <button class="btn" type="button" onclick="createCommunitySkill()">Publish skill challenge</button>
+      <div class="divider"></div><h3>Skill submissions awaiting review</h3><div id="communityReviewQueue"><p class="note">Loading…</p></div>
+      <h3>Recent daily quizzes</h3><div id="communityQuizHistory"><p class="note">Loading…</p></div>
+    </div>
+
     <div class="section-head"><div><span class="eyebrow">Earnwave verified</span><h2>Available tasks</h2></div></div>
     <div id="taskList"><div class="group"><div class="cell"><div style="flex:1"><span class="skel w80"></span><span class="skel w40"></span></div></div></div></div>
     <div class="section-head"><div><span class="eyebrow">Later</span><h2>Coming soon</h2></div></div>
@@ -1360,6 +1387,67 @@ async function loadAdStatus(){
     paintProvider("adsun", fallback);
   }
 }
+
+async function loadCommunityEarning(){
+  if (!tg || !tg.initData) return;
+  await Promise.all([loadDailyKnowledge(),loadSkillChallenges()]);
+  if (isAdmin) { const p=el("communityAdminPanel"); if(p)p.classList.remove("hidden"); await loadCommunityAdminQueue(); }
+}
+async function loadDailyKnowledge(){
+  const box=el("dailyKnowledgeBody"); if(!box)return;
+  try{
+    const d=await api("/api/community/daily");
+    if(!d.quiz){box.innerHTML='<p class="note">No quiz published for today yet. Check back soon.</p>';return;}
+    const q=d.quiz; setText("dailyKnowledgeReward",Number(q.reward_per_correct)+" pts / correct");
+    if(d.attempt){box.innerHTML='<strong>Completed</strong><p class="note">Score: '+Number(d.attempt.score)+'/'+Number(d.attempt.total)+' · Earned '+Number(d.attempt.points_awarded)+' points.</p>';return;}
+    box.innerHTML='<h3>'+esc(q.title)+'</h3><p class="note">'+esc(q.date)+' · '+q.questions.length+' questions</p>'+
+      q.questions.map((x,i)=>'<div class="panel"><strong>'+(i+1)+'. '+esc(x.question)+'</strong><div class="choice-list">'+
+      x.options.map((o,j)=>'<label class="choice"><input type="radio" name="dailyAnswer'+i+'" value="'+j+'"> '+esc(o)+'</label>').join("")+'</div></div>').join("")+
+      '<button class="btn" type="button" onclick="submitDailyKnowledge('+q.questions.length+')">Submit answers</button>';
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function submitDailyKnowledge(total){
+  const answers=[]; for(let i=0;i<total;i++){const n=document.querySelector('input[name="dailyAnswer'+i+'"]:checked');if(!n)return toast("Answer every question first.",true);answers.push(Number(n.value));}
+  try{const d=await api("/api/community/daily/submit",{method:"POST",body:JSON.stringify({answers})});toast(d.message||"Quiz complete.");await Promise.all([loadDailyKnowledge(),loadMe(),loadHomeHistory()]);}
+  catch(e){toast(e.message,true);}
+}
+async function loadSkillChallenges(){
+  const box=el("skillChallengeList");if(!box)return;
+  try{const d=await api("/api/community/skills");if(!d.challenges.length){box.innerHTML='<div class="empty">No skill challenges are open right now.</div>';return;}
+    box.innerHTML=d.challenges.map(c=>{const st=c.status||"",done=!!st;const badge=st?'<span class="badge '+(st==="approved"?"green":st==="rejected"?"red":"yellow")+'">'+esc(chipLabel(st))+'</span>':"";
+      return '<div class="panel"><div class="row"><span class="tile">✧</span><div style="flex:1"><h3>'+esc(c.title)+'</h3><p class="note">'+esc(c.category)+'</p></div><span class="badge">'+Number(c.reward_points).toLocaleString()+' pts</span></div><p>'+esc(c.description)+'</p>'+badge+
+      (done?"":'<label for="skillProof'+c.id+'">Your work / proof</label><textarea id="skillProof'+c.id+'" rows="3" maxlength="4000" placeholder="Write your answer or add a link"></textarea><button class="btn" type="button" onclick="submitSkillChallenge('+c.id+')">Submit for review</button>')+'</div>';}).join("");
+  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+async function submitSkillChallenge(id){
+  const proof=(el("skillProof"+id)?.value||"").trim();if(!proof)return toast("Add your work or proof first.",true);
+  try{const d=await api("/api/community/skills/submit",{method:"POST",body:JSON.stringify({challenge_id:id,proof})});toast(d.message||"Submitted.");await loadSkillChallenges();}
+  catch(e){toast(e.message,true);}
+}
+async function createCommunityQuiz(){
+  const title=(el("communityQuizTitle")?.value||"").trim(),reward=Number(el("communityQuizReward")?.value);let questions;
+  try{questions=JSON.parse(el("communityQuizQuestions")?.value||"");}catch(e){return toast("Questions JSON is not valid.",true);}
+  try{await api("/api/admin/community/daily",{method:"POST",body:JSON.stringify({title,reward_per_correct:reward,questions})});toast("Today's quiz published.");await loadDailyKnowledge();await loadCommunityAdminQueue();}
+  catch(e){toast(e.message,true);}
+}
+async function createCommunitySkill(){
+  const data={title:(el("communitySkillTitle")?.value||"").trim(),category:(el("communitySkillCategory")?.value||"General").trim(),reward_points:Number(el("communitySkillReward")?.value),description:(el("communitySkillDescription")?.value||"").trim()};
+  try{await api("/api/admin/community/skills",{method:"POST",body:JSON.stringify(data)});toast("Skill challenge published.");["communitySkillTitle","communitySkillCategory","communitySkillDescription"].forEach(id=>{if(el(id))el(id).value="";});await loadSkillChallenges();}
+  catch(e){toast(e.message,true);}
+}
+async function loadCommunityAdminQueue(){
+  const box=el("communityReviewQueue");if(!box||!isAdmin)return;
+  try{const d=await api("/api/admin/community/queue");
+    box.innerHTML=!d.submissions.length?'<p class="note">No submissions waiting.</p>':d.submissions.map(s=>'<div class="panel"><strong>'+esc(s.title)+'</strong><p class="note">User '+esc(s.user_id)+' · '+Number(s.reward_points)+' points</p><p>'+esc(s.proof)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewCommunitySkill('+s.id+',\'approve\')">Approve</button><button class="btn danger smallbtn" onclick="reviewCommunitySkill('+s.id+',\'reject\')">Reject</button></div></div>').join("");
+    const hist=el("communityQuizHistory");if(hist)hist.innerHTML=!d.quizzes.length?'<p class="note">No quizzes published.</p>':d.quizzes.map(q=>'<div class="cell"><span>'+esc(q.title)+'<small class="note">'+esc(q.date)+' · '+q.question_count+' questions</small></span><strong>'+q.reward_per_correct+' pts</strong></div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function reviewCommunitySkill(id,action){
+  if(!confirm((action==="approve"?"Approve and award points":"Reject")+" this submission?"))return;
+  try{const d=await api("/api/admin/community/review",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Review saved.");await loadCommunityAdminQueue();await loadSkillChallenges();await loadAdminSummary();}
+  catch(e){toast(e.message,true);}
+}
+
 async function loadTasks(){
   const box = el("taskList");
   if (!box) return;
@@ -1885,7 +1973,7 @@ async function startApp(){
   if (!tg || !tg.initData) { paintPreview(); return; }
   try {
     await loadMe();
-    await Promise.all([loadTasks(), loadCampaigns(), refreshWallet(), loadHomeHistory(), loadAdStatus()]);
+    await Promise.all([loadTasks(), loadCampaigns(), refreshWallet(), loadHomeHistory(), loadAdStatus(), loadCommunityEarning()]);
   } catch (e) {
     setConnection("Offline", "bad");
     toast(e.message, true);
