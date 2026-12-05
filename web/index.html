@@ -1788,6 +1788,7 @@ async function markNotificationsRead(){
 }
 
 let vipMembershipData=null, vipSelectedPlan=null;
+let vipVisualSettings=null, vipActive=false;
 function closeVipPurchase(){
   const box=el("vipPurchasePanel");if(box)box.classList.add("hidden");
   vipSelectedPlan=null;
@@ -1846,6 +1847,104 @@ async function refundVipStars(id){
   }catch(e){toast(e.message,true);}
 }
 
+function applyProfileTheme(theme){
+  if(!THEMES[theme])theme="obsidian";
+  const profile=el("profile");
+  if(profile)profile.dataset.theme=theme;
+  document.body.dataset.profileTheme=theme;
+  const nav=document.querySelector('.nav-btn[data-page="profile"]');
+  if(nav)nav.dataset.theme=theme;
+  setText("profileNavLabel",THEMES[theme]);
+  document.querySelectorAll(".profile-theme-choice").forEach(choice=>{
+    const on=choice.dataset.themeChoice===theme;
+    choice.classList.toggle("selected",on);
+    choice.setAttribute("aria-pressed",on?"true":"false");
+  });
+}
+function applyLiveEffect(effect){
+  ["rain","snow","galaxy","aurora"].forEach(name=>document.body.classList.remove("vip-effect-"+name));
+  if(vipActive&&["rain","snow","galaxy","aurora"].includes(effect))document.body.classList.add("vip-effect-"+effect);
+}
+function renderVipVisualControls(){
+  const settings=vipVisualSettings||{};
+  document.body.dataset.vipActive=vipActive?"true":"false";
+  document.querySelectorAll("#vipEffectChoices [data-effect]").forEach(button=>{
+    const on=button.dataset.effect===(settings.live_effect||"none");
+    button.classList.toggle("selected",on);
+    button.disabled=!vipActive&&button.dataset.effect!=="none";
+  });
+  document.querySelectorAll("#vipFrameChoices [data-frame]").forEach(button=>{
+    const on=button.dataset.frame===(vipActive?settings.avatar_frame:"none");
+    button.classList.toggle("selected",on);
+    button.disabled=!vipActive;
+  });
+  document.querySelectorAll("#vipAccentChoices [data-accent]").forEach(button=>{
+    const on=button.dataset.accent===(vipActive?settings.name_accent:"silver");
+    button.classList.toggle("selected",on);
+    button.disabled=!vipActive;
+  });
+  const avatar=el("profile")?.querySelector(".vip .avatar");
+  if(avatar)avatar.dataset.frame=vipActive?(settings.avatar_frame||"none"):"none";
+  const name=el("vipHeroName");
+  if(name)name.dataset.accent=vipActive?(settings.name_accent||"silver"):"silver";
+  const effectLock=el("vipEffectLock");
+  if(effectLock)effectLock.textContent=vipActive?"VIP active · Your selected atmosphere appears across EarnWave.":"Live atmosphere is included with the 365-day VIP Experience.";
+  const customLock=el("vipCustomizationLock");
+  if(customLock)customLock.textContent=vipActive?"VIP active · Your frame and name accent are saved to your account.":"Avatar frames and name accents are included with active VIP.";
+}
+async function loadVipVisualSettings(){
+  if(!tg||!tg.initData){
+    vipActive=false;vipVisualSettings={live_effect:"none",profile_theme:"obsidian",avatar_frame:"none",name_accent:"silver"};
+    applyProfileTheme("obsidian");applyLiveEffect("none");renderVipVisualControls();return;
+  }
+  try{
+    const d=await api("/api/vip/visual-settings");
+    vipVisualSettings=d;vipActive=!!d.vip_active;
+    applyProfileTheme(d.profile_theme||"obsidian");
+    applyLiveEffect(d.live_effect||"none");
+    renderVipVisualControls();
+  }catch(e){
+    vipActive=false;vipVisualSettings={live_effect:"none",profile_theme:"obsidian",avatar_frame:"none",name_accent:"silver"};
+    applyProfileTheme("obsidian");applyLiveEffect("none");renderVipVisualControls();
+  }
+}
+async function saveVipVisualSettings(changes={}){
+  const currentTheme=el("profile")?.dataset.theme||"obsidian";
+  const payload={profile_theme:changes.profile_theme||currentTheme};
+  if(vipActive){
+    payload.live_effect=changes.live_effect??vipVisualSettings?.live_effect??"none";
+    payload.avatar_frame=changes.avatar_frame??vipVisualSettings?.avatar_frame??"none";
+    payload.name_accent=changes.name_accent??vipVisualSettings?.name_accent??"silver";
+  }else if(changes.live_effect&&changes.live_effect!=="none"){
+    return toast("Live effects require active VIP.",true);
+  }
+  try{
+    const d=await api("/api/vip/visual-settings",{method:"POST",body:JSON.stringify(payload)});
+    vipVisualSettings=d;vipActive=!!d.vip_active;
+    applyProfileTheme(d.profile_theme||"obsidian");
+    applyLiveEffect(d.live_effect||"none");
+    renderVipVisualControls();
+  }catch(e){toast(e.message,true);}
+}
+async function selectVipEffect(effect){
+  if(!vipActive)return toast("Live atmosphere is a VIP feature.",true);
+  if(!["none","rain","snow","galaxy","aurora"].includes(effect))return;
+  vipVisualSettings={...(vipVisualSettings||{}),live_effect:effect};
+  applyLiveEffect(effect);renderVipVisualControls();
+  await saveVipVisualSettings({live_effect:effect});
+}
+async function selectVipFrame(frame){
+  if(!vipActive)return toast("Avatar frames are a VIP feature.",true);
+  if(!["none","halo","filigree","crown","monolith"].includes(frame))return;
+  vipVisualSettings={...(vipVisualSettings||{}),avatar_frame:frame};
+  renderVipVisualControls();await saveVipVisualSettings({avatar_frame:frame});
+}
+async function selectVipAccent(accent){
+  if(!vipActive)return toast("Name accents are a VIP feature.",true);
+  if(!["silver","gold","jade","aurora","crimson","violet"].includes(accent))return;
+  vipVisualSettings={...(vipVisualSettings||{}),name_accent:accent};
+  renderVipVisualControls();await saveVipVisualSettings({name_accent:accent});
+}
 async function loadVipMembership(){
   if(!tg||!tg.initData){showError("vipPlanList","Membership preview","Open EarnWave from Telegram to view membership plans.");return;}
   try{
@@ -2486,9 +2585,7 @@ async function loadProfileThemes(){
     const d=await api("/api/profile-themes");
     ownedProfileThemes=FREE_PROFILE_THEMES.concat(d.owned||[]);
     const vipThemeAccess=!!d.vip_access;
-    let saved=null;try{saved=localStorage.getItem("earnwave_profile_theme_preview");}catch(e){}
-    const chosen=saved&&THEMES[saved]&&(FREE_PROFILE_THEMES.includes(saved)||ownedProfileThemes.includes(saved))?saved:"obsidian";
-    selectProfileTheme(chosen);
+    if(vipVisualSettings)applyProfileTheme(vipVisualSettings.profile_theme||"obsidian");
     document.querySelectorAll(".premium-theme-choice").forEach(btn=>{
       const code=btn.dataset.themeChoice,owned=ownedProfileThemes.includes(code);
       btn.classList.toggle("locked",!owned);
@@ -2539,20 +2636,13 @@ async function refundStarsOrder(id){
 }
 
 function selectProfileTheme(theme, button){
-  if (!THEMES[theme]) return;
-  if (!FREE_PROFILE_THEMES.includes(theme) && !ownedProfileThemes.includes(theme)) { toast("Unlock this theme in the VIP Store first.", true); return; }
-  const profile = el("profile");
-  if (profile) profile.dataset.theme = theme;
-  document.querySelectorAll(".profile-theme-choice").forEach(choice => {
-    const on = choice.dataset.themeChoice === theme;
-    choice.classList.toggle("selected", on);
-    choice.setAttribute("aria-pressed", on ? "true" : "false");
-  });
-  const nav = document.querySelector('.nav-btn[data-page="profile"]');
-  if (nav) nav.dataset.theme = theme;
-  setText("profileNavLabel", THEMES[theme]);
-  try { localStorage.setItem("earnwave_profile_theme_preview", theme); } catch (e) {}
-  if (button) haptic("select");
+  if(!THEMES[theme])return;
+  if(!FREE_PROFILE_THEMES.includes(theme)&&!ownedProfileThemes.includes(theme)){
+    toast("Unlock this theme with VIP or a permanent Stars purchase first.",true);return;
+  }
+  applyProfileTheme(theme);
+  if(button)haptic("select");
+  saveVipVisualSettings({profile_theme:theme});
 }
 async function loadMyCampaigns(){
   const box = el("myCampaignList");
