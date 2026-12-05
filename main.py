@@ -11,6 +11,7 @@ from aiohttp import web
 from aiogram import Bot, Dispatcher
 from aiogram.filters import CommandStart, Command
 from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton
+import stars_payments
 
 TOKEN = os.getenv("BOT_TOKEN")
 DATABASE_URL = os.getenv("DATABASE_URL")
@@ -49,6 +50,7 @@ if DATABASE_URL.startswith("postgres://"):
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 db_pool = None
+stars_payments.register_bot_handlers(bot, dp, lambda: db_pool, ADMIN_IDS)
 
 keyboard = ReplyKeyboardMarkup(
     keyboard=[
