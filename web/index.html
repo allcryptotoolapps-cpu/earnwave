@@ -1242,30 +1242,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
     </div>
   
     <div class="section-head"><div><span class="eyebrow">Operations</span><h2>Moderation &amp; legacy tools</h2></div></div>
-    <div class="panel hidden" id="communityAdminPanel">
-      <div class="section-head"><div><span class="eyebrow">Admin tools</span><h2>Community manager</h2></div></div>
-      <p class="note">Legacy submissions only. Daily Quiz and Skill Challenges are retired; no new rewards are created.</p>
-      <h3>Existing skill submissions awaiting review</h3><div id="communityReviewQueue"><p class="note">Loading…</p></div>
-      <h3>Community contributions awaiting review</h3><div id="communityContributionQueue"><p class="note">Loading…</p></div>
-    </div>
-    <div class="panel hidden" id="discoveryCampaignAdmin">
-      <div class="section-head"><div><span class="eyebrow">Admin moderation</span><h2>Campaign approvals</h2></div></div>
-      <p class="note">Safety review required before publishing: reject adult/18+, sexual, dating, gambling, betting, casino, suspicious or otherwise inappropriate destinations. Reject campaign images containing women's faces/profile photos. Review the destination page and image manually; text filters cannot inspect images or linked pages.</p>
-      <div id="discoveryCampaignQueue"><p class="note">Loading…</p></div>
-      <div class="divider"></div>
-      <h3>Proof submissions</h3>
-      <div id="discoveryProofQueue"><p class="note">Loading…</p></div>
-    </div>
-    <div class="panel hidden" id="campaignCommunityAdmin">
-      <div class="section-head"><div><span class="eyebrow">Admin moderation</span><h2>Legacy records to close</h2></div></div>
-      <p class="note">Community Jobs and Sponsor Challenges are retired. Close old listings to return their unused reserved advertiser budgets. Existing approved user rewards remain unchanged.</p>
-      <h3>Legacy sponsor challenges</h3><div id="sponsorChallengeQueue"><p class="note">Loading…</p></div>
-      <div class="divider"></div>
-      <h3>Legacy community jobs</h3><div id="communityJobApprovalQueue"><p class="note">Loading…</p></div>
-      <div class="divider"></div>
-      <h3>Existing job submissions awaiting review</h3><div id="communityJobReviewQueue"><p class="note">Loading…</p></div>
-    </div>
-      <div class="panel" id="leaderboardRewardAdmin">
+    <div class="panel" id="leaderboardRewardAdmin">
       <div class="row"><div><span class="eyebrow">Community rewards</span><h3>Weekly leaderboard reward</h3></div><span class="badge yellow" id="leaderboardRewardAdminState">Locked</span></div>
       <p class="note">The weekly #1 verified earner receives 1,000 Points. Keep this locked until the community is ready.</p>
       <button class="btn secondary" id="leaderboardRewardToggle" type="button" onclick="toggleLeaderboardRewards()">Unlock weekly rewards</button>
@@ -2135,7 +2112,6 @@ async function claimDailyCheckin(){
     const d = await api("/api/daily-checkin/claim", {method:"POST", body:JSON.stringify({})});
     await loadMe();
     await loadDailyCheckin();
-    await loadHomeHistory();
     toast(d.already_claimed ? "Today's reward was already claimed." : "+" + Number(d.reward_points || 0).toLocaleString() + " points added.");
   } catch (e) {
     toast(e.message || "Could not claim daily reward.", true);
@@ -2205,31 +2181,6 @@ async function loadLeaderboard(period){
   }
 }
 
-async function loadMyCommunityContributions(){
-  const box=el("myCommunityContributions");if(!box)return;
-  try{const d=await api("/api/community/contributions");
-    box.innerHTML=!d.items.length?'<p class="note">You have not submitted a contribution yet.</p>':d.items.map(x=>'<div class="cell"><span>'+esc(x.title)+'<small class="note">'+esc(x.category)+' · '+esc(x.created_at.slice(0,10))+'</small></span><span class="end"><span class="badge '+(x.status==="approved"?"green":x.status==="rejected"?"red":"yellow")+'">'+esc(chipLabel(x.status))+'</span><small class="note">'+Number(x.reward_points)+' pts</small></span></div>').join("");
-  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
-}
-async function submitCommunityContribution(){
-  const data={title:(el("contributionTitle")?.value||"").trim(),category:(el("contributionCategory")?.value||"General").trim(),content:(el("contributionContent")?.value||"").trim(),resource_url:(el("contributionUrl")?.value||"").trim()};
-  if(!data.title||!data.content)return toast("Add a title and contribution first.",true);
-  try{const d=await api("/api/community/contributions",{method:"POST",body:JSON.stringify(data)});toast(d.message||"Submitted.");["contributionTitle","contributionCategory","contributionContent","contributionUrl"].forEach(id=>{if(el(id))el(id).value="";});await loadMyCommunityContributions();}
-  catch(e){toast(e.message,true);}
-}
-async function loadCommunityContributionQueue(){
-  const box=el("communityContributionQueue");if(!box||!isAdmin)return;
-  try{const d=await api("/api/admin/community/contributions");
-    box.innerHTML=!d.items.length?'<p class="note">No contributions waiting.</p>':d.items.map(x=>'<div class="panel"><strong>'+esc(x.title)+'</strong><p class="note">User '+esc(x.user_id)+' · '+esc(x.category)+'</p><p>'+esc(x.content)+'</p>'+(x.resource_url?'<p><a href="'+esc(x.resource_url)+'" target="_blank" rel="noopener">Open resource</a></p>':'')+'<div class="actions"><button class="btn success smallbtn" onclick="reviewCommunityContribution('+x.id+',\'approve\')">Approve + reward</button><button class="btn danger smallbtn" onclick="reviewCommunityContribution('+x.id+',\'reject\')">Reject</button></div></div>').join("");
-  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
-}
-async function reviewCommunityContribution(id,action){
-  let reward=0;if(action==="approve"){const raw=prompt("Points to award (1–10,000):","20");if(raw===null)return;reward=Number(raw);if(!Number.isInteger(reward)||reward<1||reward>10000)return toast("Enter 1–10,000 whole points.",true);}
-  if(!confirm(action==="approve"?"Approve and award "+reward+" points?":"Reject this contribution?"))return;
-  try{const d=await api("/api/admin/community/contributions/review",{method:"POST",body:JSON.stringify({id,action,reward_points:reward})});toast(d.message||"Review saved.");await Promise.all([loadCommunityContributionQueue(),loadMyCommunityContributions(),loadAdminSummary()]);}
-  catch(e){toast(e.message,true);}
-}
-
 async function loadSponsorAdminQueue(){
   const box=el("sponsorChallengeQueue");if(!box||!isAdmin)return;
   try{const d=await api("/api/admin/community/sponsor-queue");
@@ -2266,24 +2217,6 @@ async function loadCommunityJobQueue(){
 async function reviewCommunityJob(id,action){
   if(!confirm((action==="approve"?"Approve and pay points":"Reject")+" this existing job submission?"))return;
   try{const d=await api("/api/admin/community/jobs-review",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Review saved.");await loadCommunityJobQueue();await loadAdminSummary();}
-  catch(e){toast(e.message,true);}
-}
-
-async function loadCommunityEarning(){
-  if (!tg || !tg.initData) return;
-  await loadMyCommunityContributions();
-  if (isAdmin) { const p=el("communityAdminPanel"); if(p)p.classList.remove("hidden"); await Promise.all([loadCommunityAdminQueue(),loadCommunityContributionQueue()]); }
-}
-async function loadCommunityAdminQueue(){
-  const box=el("communityReviewQueue");if(!box||!isAdmin)return;
-  try{const d=await api("/api/admin/community/queue");
-    box.innerHTML=!d.submissions.length?'<p class="note">No submissions waiting.</p>':d.submissions.map(s=>'<div class="panel"><strong>'+esc(s.title)+'</strong><p class="note">User '+esc(s.user_id)+' · '+Number(s.reward_points)+' points</p><p>'+esc(s.proof)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewCommunitySkill('+s.id+',\'approve\')">Approve</button><button class="btn danger smallbtn" onclick="reviewCommunitySkill('+s.id+',\'reject\')">Reject</button></div></div>').join("");
-    const hist=el("communityQuizHistory");if(hist)hist.innerHTML=!d.quizzes.length?'<p class="note">No quizzes published.</p>':d.quizzes.map(q=>'<div class="cell"><span>'+esc(q.title)+'<small class="note">'+esc(q.date)+' · '+q.question_count+' questions</small></span><strong>'+q.reward_per_correct+' pts</strong></div>').join("");
-  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
-}
-async function reviewCommunitySkill(id,action){
-  if(!confirm((action==="approve"?"Approve and award points":"Reject")+" this submission?"))return;
-  try{const d=await api("/api/admin/community/review",{method:"POST",body:JSON.stringify({id,action})});toast(d.message||"Review saved.");await loadCommunityAdminQueue();await loadAdminSummary();}
   catch(e){toast(e.message,true);}
 }
 
@@ -3050,7 +2983,6 @@ function paintPreview(){
   setText("profileRole", "User");
   const link = el("refLink");
   if (link) link.value = "";
-  showError("homeHistory", "No activity yet", "Your account loads inside Telegram.");
   showError("taskList", "No tasks yet", "Open EarnWave from Telegram to load them.");
   showError("campaignList", "No campaigns yet", "Open EarnWave from Telegram to load them.");
   showError("myCampaignList", "No campaigns yet", "Campaigns you create will show here.");
@@ -3066,11 +2998,11 @@ async function startApp(){
   try {
     await loadMe();
     await loadProfileThemes();
-    await Promise.all([loadTasks(), loadCampaigns(), refreshWallet(), loadHomeHistory(), loadAdStatus(), loadLeaderboard("weekly"), loadVipMembership(), loadCommunityEarning()]);
+    await loadNotificationCount();
   } catch (e) {
     setConnection("Offline", "bad");
     toast(e.message, true);
-    showError("homeHistory", "Could not refresh", e.message);
+    showError("taskList", "Could not refresh", e.message);
   }
 }
 document.addEventListener("keydown", event => {
@@ -3179,7 +3111,7 @@ function openDiscoveryProof(id){const box=el("discoveryProof"+id);if(box)box.cla
 async function submitDiscoveryCampaign(id,auto){
   const proof=auto?"":(el("discoveryProofText"+id)?.value||"").trim();
   if(!auto&&!proof)return toast("Add proof before submitting.",true);
-  try{const d=await api("/api/discovery/campaigns/"+id+"/submit",{method:"POST",body:JSON.stringify({proof})});toast(d.message||"Submitted.");await Promise.all([loadCampaigns(),loadMe(),loadHomeHistory()]);}
+  try{const d=await api("/api/discovery/campaigns/"+id+"/submit",{method:"POST",body:JSON.stringify({proof})});toast(d.message||"Submitted.");await Promise.all([loadCampaigns(),loadMe()]);}
   catch(e){toast(e.message,true);}
 }
 async function loadMyCampaigns(){
