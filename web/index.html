@@ -868,29 +868,9 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
     <div class="soon" aria-disabled="true"><span>More platform bonuses</span><span class="badge">Coming soon</span></div>
   
     <div class="section-head"><div><span class="eyebrow">Operations</span><h2>Moderation &amp; legacy tools</h2></div></div>
-    <div class="panel hidden" id="communityAdminPanel">
-      <div class="section-head"><div><span class="eyebrow">Admin tools</span><h2>Community manager</h2></div></div>
-      <p class="note">Legacy submissions only. Daily Quiz and Skill Challenges are retired; no new rewards are created.</p>
-      <h3>Existing skill submissions awaiting review</h3><div id="communityReviewQueue"><p class="note">Loading…</p></div>
-      <h3>Community contributions awaiting review</h3><div id="communityContributionQueue"><p class="note">Loading…</p></div>
-    </div>
-    <div class="panel hidden" id="discoveryCampaignAdmin">
-      <div class="section-head"><div><span class="eyebrow">Admin moderation</span><h2>Campaign approvals</h2></div></div>
-      <p class="note">Safety review required before publishing: reject adult/18+, sexual, dating, gambling, betting, casino, suspicious or otherwise inappropriate destinations. Reject campaign images containing women's faces/profile photos. Review the destination page and image manually; text filters cannot inspect images or linked pages.</p>
-      <div id="discoveryCampaignQueue"><p class="note">Loading…</p></div>
-      <div class="divider"></div>
-      <h3>Proof submissions</h3>
-      <div id="discoveryProofQueue"><p class="note">Loading…</p></div>
-    </div>
-    <div class="panel hidden" id="campaignCommunityAdmin">
-      <div class="section-head"><div><span class="eyebrow">Admin moderation</span><h2>Legacy records to close</h2></div></div>
-      <p class="note">Community Jobs and Sponsor Challenges are retired. Close old listings to return their unused reserved advertiser budgets. Existing approved user rewards remain unchanged.</p>
-      <h3>Legacy sponsor challenges</h3><div id="sponsorChallengeQueue"><p class="note">Loading…</p></div>
-      <div class="divider"></div>
-      <h3>Legacy community jobs</h3><div id="communityJobApprovalQueue"><p class="note">Loading…</p></div>
-      <div class="divider"></div>
-      <h3>Existing job submissions awaiting review</h3><div id="communityJobReviewQueue"><p class="note">Loading…</p></div>
-    </div>
+    
+    
+    
   </section>
 
   <section id="campaigns" class="section" aria-label="Campaigns">
@@ -1294,6 +1274,31 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <label for="deactivateTaskId">Task ID</label>
       <input id="deactivateTaskId" type="number" min="1" inputmode="numeric">
       <button class="btn danger" type="button" onclick="deactivateTask()">Deactivate</button>
+    </div>
+  
+    <div class="section-head"><div><span class="eyebrow">Operations</span><h2>Moderation &amp; legacy tools</h2></div></div>
+    <div class="panel hidden" id="communityAdminPanel">
+      <div class="section-head"><div><span class="eyebrow">Admin tools</span><h2>Community manager</h2></div></div>
+      <p class="note">Legacy submissions only. Daily Quiz and Skill Challenges are retired; no new rewards are created.</p>
+      <h3>Existing skill submissions awaiting review</h3><div id="communityReviewQueue"><p class="note">Loading…</p></div>
+      <h3>Community contributions awaiting review</h3><div id="communityContributionQueue"><p class="note">Loading…</p></div>
+    </div>
+    <div class="panel hidden" id="discoveryCampaignAdmin">
+      <div class="section-head"><div><span class="eyebrow">Admin moderation</span><h2>Campaign approvals</h2></div></div>
+      <p class="note">Safety review required before publishing: reject adult/18+, sexual, dating, gambling, betting, casino, suspicious or otherwise inappropriate destinations. Reject campaign images containing women's faces/profile photos. Review the destination page and image manually; text filters cannot inspect images or linked pages.</p>
+      <div id="discoveryCampaignQueue"><p class="note">Loading…</p></div>
+      <div class="divider"></div>
+      <h3>Proof submissions</h3>
+      <div id="discoveryProofQueue"><p class="note">Loading…</p></div>
+    </div>
+    <div class="panel hidden" id="campaignCommunityAdmin">
+      <div class="section-head"><div><span class="eyebrow">Admin moderation</span><h2>Legacy records to close</h2></div></div>
+      <p class="note">Community Jobs and Sponsor Challenges are retired. Close old listings to return their unused reserved advertiser budgets. Existing approved user rewards remain unchanged.</p>
+      <h3>Legacy sponsor challenges</h3><div id="sponsorChallengeQueue"><p class="note">Loading…</p></div>
+      <div class="divider"></div>
+      <h3>Legacy community jobs</h3><div id="communityJobApprovalQueue"><p class="note">Loading…</p></div>
+      <div class="divider"></div>
+      <h3>Existing job submissions awaiting review</h3><div id="communityJobReviewQueue"><p class="note">Loading…</p></div>
     </div>
   </section>
 </div>
