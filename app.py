@@ -629,19 +629,53 @@ async def api_advwithdraw(request):
     return json_response({"ok":True,"id":wid,"message":"Advertiser withdrawal request submitted."})
 
 
+async def api_deposit_invoice(request):
+    """Reserve one exact amount. The amount attributes the payment; it is not proof of the sender."""
+    data = await body_json(request)
+    try:
+        row = await core.create_deposit_invoice(request["tg_user"]["id"], data.get("network"), data.get("amount"))
+    except ValueError as exc:
+        raise web.HTTPBadRequest(text=str(exc))
+    except RuntimeError as exc:
+        raise web.HTTPConflict(text=str(exc))
+    return json_response({
+        "ok": True,
+        "invoice_id": row["invoice_id"],
+        "exact_amount": f"{row['exact_amount']:.6f}",
+        "deposit_address": row["deposit_address"],
+        "network": row["network"],
+        "expires_at": row["expires_at"].isoformat(),
+        "note": core.DEPOSIT_ATTRIBUTION_NOTE,
+    })
+
+
 async def api_deposit_proof(request):
-    uid=request["tg_user"]["id"]; data=await body_json(request)
-    amount=parse_amount(data.get("amount")); network=str(data.get("network","")).upper(); txid=str(data.get("txid","")).strip()
-    if network not in {"TRC20","BEP20"} or not core.valid_txid(txid): raise web.HTTPBadRequest(text="Invalid network or transaction hash")
-    txid=txid.lower().removeprefix("0x")
-    async with core.db_pool.acquire() as c:
-        tx=await c.fetchval("""INSERT INTO advertiser_transactions(user_id,tx_type,amount,network,reference,note)
-          VALUES($1,'deposit',$2,$3,$4,'Mini App deposit proof') ON CONFLICT DO NOTHING RETURNING tx_id""",uid,amount,network,txid)
-    if not tx: raise web.HTTPConflict(text="This TXID has already been submitted")
+    uid = request["tg_user"]["id"]
+    data = await body_json(request)
+    network = str(data.get("network", "")).upper()
+    txid = str(data.get("txid", "")).strip()
+    if network not in {"TRC20", "BEP20"} or not core.valid_txid(txid):
+        raise web.HTTPBadRequest(text="Invalid network or transaction hash")
+    try:
+        result = await core.classify_and_record_deposit(network, txid, uid)
+    except RuntimeError:
+        raise web.HTTPConflict(text="This TXID has already been submitted")
+    except Exception as exc:
+        print("Deposit proof error:", repr(exc))
+        raise web.HTTPBadGateway(text="Blockchain verification unavailable; nothing was recorded")
+    if not result.get("ok"):
+        raise web.HTTPBadRequest(text=result.get("reason") or "That transaction was not accepted")
+    if result.get("status") == "duplicate":
+        raise web.HTTPConflict(text="This TXID has already been submitted")
     for aid in core.ADMIN_IDS:
-        try: await core.bot.send_message(aid,f"Mini App deposit #{tx}: user {uid}, {amount} USDT {network}, TXID {txid}. /deposits")
-        except Exception: pass
-    return json_response({"ok":True,"id":tx,"message":"Deposit proof submitted for on-chain verification."})
+        try:
+            await core.bot.send_message(
+                aid,
+                f"Mini App deposit {result['status']}: user {result.get('user_id') or uid}, {network}, TXID {core.normalize_txid(txid)}. /depositreview",
+            )
+        except Exception:
+            pass
+    return json_response(result)
 
 
 # Admin API endpoints
@@ -831,34 +865,69 @@ async def admin_action(request):
     return json_response({"ok":True,"message":"Action completed."})
 
 
+async def admin_deposit_review(request):
+    await require_admin(request)
+    rows = await core.list_deposit_reviews()
+    items = []
+    for row in rows:
+        items.append({
+            key: (str(value) if isinstance(value, Decimal) else value.isoformat() if hasattr(value, "isoformat") else value)
+            for key, value in dict(row).items()
+        })
+    return json_response({"items": items, "note": core.DEPOSIT_ATTRIBUTION_NOTE})
+
+
+async def admin_deposit_credit_late(request):
+    await require_admin(request)
+    data = await body_json(request)
+    try:
+        record_id = int(data.get("id"))
+    except Exception:
+        raise web.HTTPBadRequest(text="Invalid review id")
+    try:
+        result = await core.credit_late_deposit(request["tg_user"]["id"], record_id)
+    except Exception as exc:
+        print("Late deposit credit error:", repr(exc))
+        raise web.HTTPBadGateway(text="Blockchain verification unavailable; no funds credited")
+    if not result.get("ok"):
+        raise web.HTTPBadRequest(text=result.get("error") or "No funds credited")
+    return json_response({"ok": True, "message": f"Credited {result['amount']} USDT.", **result})
+
+
 async def admin_deposit_action(request):
     await require_admin(request); data=await body_json(request)
     try: tid=int(data.get("id"))
     except Exception: raise web.HTTPBadRequest(text="Invalid deposit ID")
-    async with core.db_pool.acquire() as c:
-        row=await c.fetchrow("SELECT * FROM advertiser_transactions WHERE tx_id=$1 AND tx_type='deposit' AND status='pending'",tid)
-    if not row: raise web.HTTPNotFound(text="Pending deposit not found")
     if data.get("action")=="reject":
         async with core.db_pool.acquire() as c:
             async with c.transaction():
-                current = await c.fetchrow("SELECT tx_id FROM advertiser_transactions WHERE tx_id=$1 AND tx_type='deposit' AND status='pending' FOR UPDATE", tid)
+                current = await c.fetchrow("SELECT tx_id, user_id, invoice_id FROM advertiser_transactions WHERE tx_id=$1 AND tx_type='deposit' AND status='pending' FOR UPDATE", tid)
                 if not current:
                     raise web.HTTPConflict(text="Deposit already processed")
                 await c.execute("UPDATE advertiser_transactions SET status='rejected' WHERE tx_id=$1", tid)
+                if current["invoice_id"]:
+                    await c.execute(
+                        """UPDATE deposit_invoices SET status='grace'
+                           WHERE invoice_id=$1 AND status='submitted' AND grace_until > NOW()""",
+                        current["invoice_id"],
+                    )
+                await core.write_audit(c, request["tg_user"]["id"], "deposit_reject", "advertiser_transaction", tid, {
+                    "note": core.DEPOSIT_ATTRIBUTION_NOTE,
+                })
         return json_response({"ok":True,"message":"Deposit rejected."})
     try:
-        verified=await core.verify_deposit_on_blockchain(row["network"],row["reference"],row["amount"])
-    except Exception as e:
-        print("Mini App deposit verification error:",repr(e)); raise web.HTTPBadGateway(text="Blockchain verification unavailable; no funds credited")
-    if not verified: raise web.HTTPBadRequest(text="Blockchain verification failed; no funds credited")
-    async with core.db_pool.acquire() as c:
-        async with c.transaction():
-            await c.execute("SELECT pg_advisory_xact_lock(hashtext($1))",row["reference"].lower())
-            current=await c.fetchrow("SELECT * FROM advertiser_transactions WHERE tx_id=$1 AND status='pending' FOR UPDATE",tid)
-            if not current: raise web.HTTPConflict(text="Deposit already processed")
-            await c.execute("UPDATE advertiser_transactions SET status='approved' WHERE tx_id=$1",tid)
-            await c.execute("INSERT INTO advertiser_wallets(user_id,available) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET available=advertiser_wallets.available+EXCLUDED.available,updated_at=NOW()",row["user_id"],row["amount"])
-    return json_response({"ok":True,"message":f"Verified and credited {row['amount']} USDT."})
+        result = await core.approve_pending_deposit(request["tg_user"]["id"], tid)
+    except Exception as exc:
+        print("Mini App deposit verification error:", repr(exc))
+        raise web.HTTPBadGateway(text="Blockchain verification unavailable; no funds credited")
+    if not result.get("ok"):
+        message = result.get("error") or "Blockchain verification failed; no funds credited"
+        if message == "Pending deposit not found":
+            raise web.HTTPNotFound(text=message)
+        if message == "Already processed":
+            raise web.HTTPConflict(text=message)
+        raise web.HTTPBadRequest(text=message)
+    return json_response({"ok":True,"message":f"Verified and credited {result['amount']} USDT. {core.DEPOSIT_ATTRIBUTION_NOTE}"})
 
 
 async def admin_advwithdraw_action(request):
@@ -957,8 +1026,11 @@ async def create_web_app():
     app.router.add_get("/api/history", api_history)
     app.router.add_post("/api/withdraw", api_withdraw)
     app.router.add_post("/api/advwithdraw", api_advwithdraw)
+    app.router.add_post("/api/deposits/invoice", api_deposit_invoice)
     app.router.add_post("/api/deposit-proof", api_deposit_proof)
     app.router.add_get("/api/admin/backup", admin_database_backup)
+    app.router.add_get("/api/admin/deposits/review", admin_deposit_review)
+    app.router.add_post("/api/admin/deposits/credit", admin_deposit_credit_late)
     app.router.add_get("/api/admin/summary", admin_summary)
     app.router.add_get("/api/admin/finance", admin_finance)
     app.router.add_get("/api/admin/{kind}", admin_list)

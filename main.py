@@ -1,7 +1,9 @@
 import asyncio
+import json
 import os
 import math
 import re
+import secrets
 from datetime import datetime, timezone, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_DOWN
 
@@ -37,6 +39,15 @@ USDT_TRC20_ADDRESS = os.getenv("USDT_TRC20_ADDRESS", "")
 USDT_BEP20_ADDRESS = os.getenv("USDT_BEP20_ADDRESS", "")
 TRON_USDT_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
 BSC_USDT_CONTRACT = "0x55d398326f99059fF775485246999027B3197955"
+# Exact-amount invoices attribute a payment to the user the amount was reserved
+# for. They do not prove who controls the sending wallet.
+DEPOSIT_INVOICE_TTL_SECONDS = int(os.getenv("DEPOSIT_INVOICE_TTL_SECONDS", "3600"))
+DEPOSIT_INVOICE_GRACE_SECONDS = int(os.getenv("DEPOSIT_INVOICE_GRACE_SECONDS", "604800"))
+DEPOSIT_INVOICE_SUFFIX_ATTEMPTS = 20
+DEPOSIT_ATTRIBUTION_NOTE = (
+    "An exact amount attributes the payment to the person it was reserved for. "
+    "It does not prove who controls the sending wallet."
+)
 TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 
 if not TOKEN:
@@ -198,6 +209,60 @@ async def setup_database():
           SET is_test=TRUE, budget_reserved=FALSE
           WHERE title LIKE 'TEST:%'
         """)
+        await c.execute("""
+        CREATE TABLE IF NOT EXISTS admin_audit_log(
+          audit_id BIGSERIAL PRIMARY KEY,
+          admin_id BIGINT NOT NULL,
+          action TEXT NOT NULL,
+          target_type TEXT NOT NULL,
+          target_id TEXT NOT NULL,
+          detail JSONB,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+        CREATE TABLE IF NOT EXISTS deposit_invoices(
+          invoice_id BIGSERIAL PRIMARY KEY,
+          user_id BIGINT NOT NULL,
+          network TEXT NOT NULL,
+          base_amount NUMERIC(20,8) NOT NULL,
+          exact_amount NUMERIC(20,8) NOT NULL,
+          deposit_address TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'open',
+          txid TEXT,
+          sender_address TEXT,
+          chain_timestamp TIMESTAMPTZ,
+          expires_at TIMESTAMPTZ NOT NULL,
+          grace_until TIMESTAMPTZ NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+        CREATE UNIQUE INDEX IF NOT EXISTS deposit_invoice_active_amount
+          ON deposit_invoices(network, exact_amount)
+          WHERE status IN ('open','submitted','grace','late_review');
+        CREATE TABLE IF NOT EXISTS deposit_txid_registry(
+          txid TEXT PRIMARY KEY,
+          kind TEXT NOT NULL,
+          record_id BIGINT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+        CREATE TABLE IF NOT EXISTS unmatched_deposits(
+          record_id BIGSERIAL PRIMARY KEY,
+          kind TEXT NOT NULL,
+          user_id BIGINT,
+          invoice_id BIGINT,
+          network TEXT NOT NULL,
+          exact_amount NUMERIC(20,8) NOT NULL,
+          txid TEXT NOT NULL,
+          sender_address TEXT,
+          chain_timestamp TIMESTAMPTZ,
+          status TEXT NOT NULL DEFAULT 'pending',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+        CREATE UNIQUE INDEX IF NOT EXISTS unmatched_deposit_txid
+          ON unmatched_deposits(LOWER(txid));
+        ALTER TABLE unmatched_deposits ADD COLUMN IF NOT EXISTS reason TEXT;
+        -- One stored txid per invoice. A second hash cannot overwrite it.
+        CREATE UNIQUE INDEX IF NOT EXISTS deposit_invoice_one_txid
+          ON deposit_invoices(txid)
+          WHERE txid IS NOT NULL;
+        ALTER TABLE advertiser_transactions ADD COLUMN IF NOT EXISTS invoice_id BIGINT;
+        """)
+        # Copy existing deposit hashes. Does not change amounts, statuses, or balances.
+        await backfill_deposit_txid_registry(c)
     print("PostgreSQL connected")
 
 
@@ -372,66 +437,670 @@ async def ensure_wallet(uid):
             "SELECT available,reserved FROM advertiser_wallets WHERE user_id=$1", uid)
 
 
-async def verify_deposit_on_blockchain(network, txid, amount):
-    txid = txid.strip()
-    raw = txid[2:] if txid.lower().startswith("0x") else txid
-    if not valid_txid(txid):
-        return False
+def normalize_txid(txid):
+    value = str(txid or "").strip()
+    if value.lower().startswith("0x"):
+        value = value[2:]
+    return value.lower()
+
+
+def raw_value_for_amount(network, amount):
+    """Compare a stored amount the way deposits always have.
+
+    TRC20 still truncates with int(amount * 10**6). Invoice amounts are already
+    quantized to 6 decimals, so that truncation does not change them.
+    """
+    amount = Decimal(amount)
     if network == "TRC20":
-        address = await get_setting("deposit_address_TRC20", USDT_TRC20_ADDRESS)
-        api_key = os.getenv("TRONGRID_API_KEY", "")
-        if not address or not api_key:
-            raise RuntimeError("TRON deposit address or TRONGRID_API_KEY is not configured")
-        expected = int(amount * Decimal(10**6))
-        url = f"https://api.trongrid.io/v1/accounts/{address}/transactions/trc20"
-        params = {"only_confirmed":"true","only_to":"true","limit":200,
-                  "contract_address":TRON_USDT_CONTRACT,"order_by":"block_timestamp,desc"}
-        headers = {"TRON-PRO-API-KEY":api_key}
-        async with aiohttp.ClientSession() as s:
-            for _ in range(20):
-                async with s.get(url,params=params,headers=headers,
-                                 timeout=aiohttp.ClientTimeout(total=25)) as r:
-                    r.raise_for_status()
-                    data = await r.json()
-                for item in data.get("data",[]):
-                    if (item.get("transaction_id","").lower()==raw.lower()
-                        and item.get("to")==address
-                        and item.get("token_info",{}).get("address")==TRON_USDT_CONTRACT
-                        and int(item.get("value","0"))==expected):
-                        return True
-                fp = data.get("meta",{}).get("fingerprint")
-                if not fp: break
-                params["fingerprint"] = fp
+        return int(amount * Decimal(10 ** 6))
+    if network == "BEP20":
+        return int(amount * Decimal(10 ** 18))
+    raise ValueError("Unknown network")
+
+
+def amount_from_raw_value(network, value_raw):
+    """USDT amount of a transfer. None when BEP20 wei is not a 6-decimal amount."""
+    value = Decimal(int(value_raw))
+    if network == "TRC20":
+        return (value / Decimal(10 ** 6)).quantize(Decimal("0.000001"))
+    if network == "BEP20":
+        if value % Decimal(10 ** 12) != 0:
+            return None
+        return (value / Decimal(10 ** 18)).quantize(Decimal("0.000001"))
+    raise ValueError("Unknown network")
+
+
+def _chain_time(moment):
+    if moment is None:
+        return None
+    if moment.tzinfo is None:
+        return moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(timezone.utc)
+
+
+def invoice_window_contains(invoice, chain_time):
+    """True when the chain time is inside the reserved window, including grace."""
+    chain_time = _chain_time(chain_time)
+    if chain_time is None:
+        return False
+    return _chain_time(invoice["created_at"]) <= chain_time <= _chain_time(invoice["grace_until"])
+
+
+def _recipient_matches(network, actual, expected):
+    if not actual or not expected:
         return False
     if network == "BEP20":
-        address = await get_setting("deposit_address_BEP20", USDT_BEP20_ADDRESS)
-        if not valid_wallet("BEP20", address or ""):
-            raise RuntimeError("BEP20 deposit address is not configured correctly")
-        expected = int(amount * Decimal(10**18))
-        async with aiohttp.ClientSession() as s:
+        return str(actual).lower() == str(expected).lower()
+    return actual == expected
+
+
+def parse_trc20_lookup(events_payload, info_payload, deposit_address=None):
+    """Read one TRC20 transaction. Confirmed success and official USDT.
+
+    Lookup is by transaction id. This does not scan the account history.
+    When deposit_address is set, the recipient must be that exact address.
+    When it is omitted, the first official transfer is returned so the caller
+    can compare it with an invoice's stored address.
+    """
+    info = info_payload or {}
+    receipt = info.get("receipt") or {}
+    result = receipt.get("result")
+    if not info.get("blockNumber") or result != "SUCCESS":
+        return {"ok": False, "reason": "not a confirmed successful transaction"}
+    stamp = None
+    raw_stamp = None
+    for event in (events_payload or {}).get("data") or []:
+        raw_stamp = raw_stamp or event.get("block_timestamp")
+        if (event.get("event_name") or "Transfer") != "Transfer":
+            continue
+        contract = event.get("contract_address") or ""
+        if contract != TRON_USDT_CONTRACT:
+            continue
+        fields = event.get("result") or {}
+        recipient = fields.get("to") or ""
+        if deposit_address is not None and recipient != deposit_address:
+            continue
+        try:
+            value_raw = int(fields.get("value") or "0")
+        except (TypeError, ValueError):
+            continue
+        raw_stamp = event.get("block_timestamp") or info.get("blockTimeStamp")
+        if raw_stamp is not None:
+            stamp = datetime.fromtimestamp(int(raw_stamp) / 1000, tz=timezone.utc)
+        return {
+            "ok": True,
+            "sender": fields.get("from") or "",
+            "recipient": recipient,
+            "value_raw": value_raw,
+            "chain_timestamp": stamp,
+            "contract": contract,
+            "success": True,
+        }
+    return {"ok": False, "reason": "no confirmed USDT transfer to the deposit address"}
+
+
+def parse_bep20_lookup(receipt, latest_block_hex, deposit_address=None, block_timestamp_hex=None):
+    """BEP20 rules are unchanged: chain success, 12 confirmations, official USDT.
+
+    A provided deposit_address must be the recipient. Omit it to return the
+    transfer's actual recipient for the caller to compare.
+    """
+    if not receipt or receipt.get("status") != "0x1":
+        return {"ok": False, "reason": "transaction was not successful"}
+    try:
+        confirmations = int(latest_block_hex, 16) - int(receipt["blockNumber"], 16) + 1
+    except (TypeError, ValueError, KeyError):
+        return {"ok": False, "reason": "confirmation count is unavailable"}
+    if confirmations < 12:
+        return {"ok": False, "reason": "fewer than 12 confirmations", "confirmations": confirmations}
+    if deposit_address is not None and (not str(deposit_address).startswith("0x") or len(str(deposit_address)) != 42):
+        return {"ok": False, "reason": "deposit address is not configured"}
+    for log in receipt.get("logs") or []:
+        topics = log.get("topics") or []
+        if len(topics) < 3 or str(topics[0]).lower() != TRANSFER_TOPIC:
+            continue
+        if str(log.get("address", "")).lower() != BSC_USDT_CONTRACT.lower():
+            continue
+        recipient = "0x" + str(topics[2])[-40:]
+        if deposit_address is not None and recipient.lower() != str(deposit_address).lower():
+            continue
+        try:
+            value_raw = int(log.get("data") or "0x0", 16)
+        except (TypeError, ValueError):
+            continue
+        stamp = None
+        if block_timestamp_hex:
+            stamp = datetime.fromtimestamp(int(block_timestamp_hex, 16), tz=timezone.utc)
+        return {
+            "ok": True,
+            "sender": "0x" + str(topics[1])[-40:],
+            "recipient": recipient,
+            "value_raw": value_raw,
+            "chain_timestamp": stamp,
+            "contract": BSC_USDT_CONTRACT,
+            "success": True,
+            "confirmations": confirmations,
+        }
+    return {"ok": False, "reason": "no confirmed USDT transfer to the deposit address"}
+
+
+async def fetch_usdt_transfer(network, txid):
+    """Load one confirmed official-USDT transfer by transaction id.
+
+    The recipient is not filtered here. Invoice checks compare it with the
+    address stored on that invoice. Callers that have no invoice, including
+    old proofs, use lookup_usdt_transfer, which requires the address configured
+    at check time.
+    """
+    raw = normalize_txid(txid)
+    if not valid_txid(raw):
+        return {"ok": False, "reason": "invalid txid"}
+    timeout = aiohttp.ClientTimeout(total=25)
+    if network == "TRC20":
+        api_key = os.getenv("TRONGRID_API_KEY", "")
+        if not api_key:
+            raise RuntimeError("TRON deposit address or TRONGRID_API_KEY is not configured")
+        headers = {"TRON-PRO-API-KEY": api_key}
+        events_url = f"https://api.trongrid.io/v1/transactions/{raw}/events"
+        async with aiohttp.ClientSession() as session:
+            async with session.get(events_url, params={"only_confirmed": "true"}, headers=headers, timeout=timeout) as response:
+                response.raise_for_status()
+                events = await response.json()
+            async with session.post(
+                "https://api.trongrid.io/wallet/gettransactioninfobyid",
+                json={"value": raw}, headers=headers, timeout=timeout,
+            ) as response:
+                response.raise_for_status()
+                info = await response.json()
+        found = parse_trc20_lookup(events, info, None)
+        found["network"] = "TRC20"
+        return found
+    if network == "BEP20":
+        async with aiohttp.ClientSession() as session:
             async def rpc(method, params):
-                async with s.post("https://bsc-dataseed.binance.org/",
-                    json={"jsonrpc":"2.0","id":1,"method":method,"params":params},
-                    timeout=aiohttp.ClientTimeout(total=25)) as r:
-                    r.raise_for_status()
-                    data = await r.json()
+                async with session.post(
+                    "https://bsc-dataseed.binance.org/",
+                    json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
+                    timeout=timeout,
+                ) as response:
+                    response.raise_for_status()
+                    data = await response.json()
                 if data.get("error") or "result" not in data:
                     raise RuntimeError("BSC RPC verification failed")
                 return data["result"]
-            if await rpc("eth_chainId",[]) != "0x38": return False
-            receipt = await rpc("eth_getTransactionReceipt",["0x"+raw])
-            if not receipt or receipt.get("status")!="0x1": return False
-            latest = await rpc("eth_blockNumber",[])
-            if int(latest,16)-int(receipt["blockNumber"],16)+1 < 12: return False
-            for log in receipt.get("logs",[]):
-                topics=log.get("topics",[])
-                if (log.get("address","").lower()==BSC_USDT_CONTRACT.lower()
-                    and len(topics)>=3 and topics[0].lower()==TRANSFER_TOPIC
-                    and topics[2][-40:].lower()==address[2:].lower()
-                    and int(log.get("data","0x0"),16)==expected):
-                    return True
+            if await rpc("eth_chainId", []) != "0x38":
+                return {"ok": False, "reason": "wrong chain", "network": "BEP20"}
+            receipt = await rpc("eth_getTransactionReceipt", ["0x" + raw])
+            if not receipt:
+                return {"ok": False, "reason": "transaction was not found", "network": "BEP20"}
+            latest = await rpc("eth_blockNumber", [])
+            block = None
+            if receipt.get("blockNumber"):
+                block = await rpc("eth_getBlockByNumber", [receipt["blockNumber"], False])
+            stamp = (block or {}).get("timestamp")
+        found = parse_bep20_lookup(receipt, latest, None, stamp)
+        found["network"] = "BEP20"
+        return found
+    return {"ok": False, "reason": "unknown network"}
+
+
+async def lookup_usdt_transfer(network, txid, deposit_address=None):
+    """Same chain rules, then require the recipient.
+
+    deposit_address=None means the address configured now. That is what old
+    proofs and unmatched payments with no invoice use. An invoice passes the
+    address saved on that invoice, so a later change of the configured address
+    does not move an old invoice onto the new wallet.
+    """
+    if deposit_address is None:
+        deposit_address = await _deposit_address_for(network)
+    found = await fetch_usdt_transfer(network, txid)
+    if not found.get("ok"):
+        return found
+    if not _recipient_matches(network, found.get("recipient"), deposit_address):
+        return {
+            "ok": False,
+            "reason": "recipient is not the deposit address",
+            "network": network,
+            "recipient": found.get("recipient") or "",
+        }
+    return found
+
+
+async def verify_deposit_on_blockchain(network, txid, amount, deposit_address=None):
+    """True when this tx id pays `amount` of official USDT to the deposit address.
+
+    The contract, recipient, decimals, success, and confirmation rules are unchanged.
+    TRC20 is loaded by transaction id instead of an account scan. The recipient
+    is deposit_address when given, otherwise the address configured now.
+    """
+    found = await lookup_usdt_transfer(network, txid, deposit_address)
+    if not found.get("ok"):
         return False
-    return False
+    return int(found["value_raw"]) == raw_value_for_amount(network, amount)
+
+
+async def backfill_deposit_txid_registry(conn):
+    """Copy deposit hashes that already exist. Does not change balances or history."""
+    await conn.execute("""
+      INSERT INTO deposit_txid_registry(txid, kind, record_id)
+      SELECT LOWER(reference), 'proof', tx_id
+      FROM advertiser_transactions
+      WHERE tx_type='deposit' AND reference IS NOT NULL AND reference <> ''
+      ON CONFLICT (txid) DO NOTHING
+    """)
+
+
+async def write_audit(conn, admin_id, action, target_type, target_id, detail=None):
+    await conn.execute(
+        """INSERT INTO admin_audit_log(admin_id, action, target_type, target_id, detail)
+           VALUES($1,$2,$3,$4,$5::jsonb)""",
+        int(admin_id), action, target_type, str(target_id),
+        json.dumps(detail or {}, default=str),
+    )
+
+
+async def refresh_deposit_invoice_windows(conn):
+    """Move expired open invoices into grace, and finished grace rows to closed.
+
+    A late_review row keeps its amount reserved until an admin decides it.
+    """
+    await conn.execute(
+        """UPDATE deposit_invoices SET status='grace'
+           WHERE status='open' AND expires_at <= NOW()"""
+    )
+    await conn.execute(
+        """UPDATE deposit_invoices SET status='closed'
+           WHERE status='grace' AND grace_until <= NOW()"""
+    )
+
+
+async def _deposit_address_for(network):
+    if network == "TRC20":
+        address = await get_setting("deposit_address_TRC20", USDT_TRC20_ADDRESS)
+    elif network == "BEP20":
+        address = await get_setting("deposit_address_BEP20", USDT_BEP20_ADDRESS)
+    else:
+        raise ValueError("Use TRC20 or BEP20")
+    if not valid_wallet(network, str(address or "")):
+        raise ValueError("That deposit address is not set up yet")
+    return str(address)
+
+
+async def create_deposit_invoice(user_id, network, base_amount):
+    """Reserve one exact amount for this user. Active amounts are unique per network.
+
+    A conflict retries inside the same transaction. Twenty collisions raise.
+    """
+    network = str(network or "").upper()
+    if network not in {"TRC20", "BEP20"}:
+        raise ValueError("Use TRC20 or BEP20")
+    base = Decimal(str(base_amount)).quantize(Decimal("0.000001"))
+    if base <= 0:
+        raise ValueError("Amount must be greater than zero")
+    address = await _deposit_address_for(network)
+    now = datetime.now(timezone.utc)
+    expires = now + timedelta(seconds=DEPOSIT_INVOICE_TTL_SECONDS)
+    grace_until = expires + timedelta(seconds=DEPOSIT_INVOICE_GRACE_SECONDS)
+    async with db_pool.acquire() as conn:
+        async with conn.transaction():
+            await refresh_deposit_invoice_windows(conn)
+            for _attempt in range(DEPOSIT_INVOICE_SUFFIX_ATTEMPTS):
+                suffix = secrets.randbelow(999999) + 1
+                exact = (base + (Decimal(suffix) / Decimal(1000000))).quantize(Decimal("0.000001"))
+                try:
+                    async with conn.transaction():
+                        row = await conn.fetchrow(
+                            """INSERT INTO deposit_invoices(
+                                 user_id, network, base_amount, exact_amount, deposit_address,
+                                 status, expires_at, grace_until
+                               ) VALUES($1,$2,$3,$4,$5,'open',$6,$7)
+                               RETURNING invoice_id, exact_amount, deposit_address, expires_at, grace_until, network""",
+                            int(user_id), network, base, exact, address, expires, grace_until,
+                        )
+                        return row
+                except asyncpg.UniqueViolationError:
+                    continue
+    raise RuntimeError("Could not reserve a unique amount. Try again in a moment.")
+
+
+def _observation_amount(found):
+    if not found.get("ok"):
+        return None
+    return amount_from_raw_value(found["network"], found["value_raw"])
+
+
+async def _register_txid(conn, txid, kind, record_id):
+    inserted = await conn.fetchval(
+        """INSERT INTO deposit_txid_registry(txid, kind, record_id)
+           VALUES($1,$2,$3)
+           ON CONFLICT (txid) DO NOTHING
+           RETURNING txid""",
+        normalize_txid(txid), kind, record_id,
+    )
+    return inserted is not None
+
+
+async def _record_unmatched(conn, network, amount, txid, sender, chain_time, reason, invoice_id=None, user_id=None):
+    record_id = await conn.fetchval(
+        """INSERT INTO unmatched_deposits(
+             kind, user_id, invoice_id, network, exact_amount, txid,
+             sender_address, chain_timestamp, reason
+           ) VALUES('unmatched',$1,$2,$3,$4,$5,$6,$7,$8)
+           RETURNING record_id""",
+        user_id, invoice_id, network, amount, normalize_txid(txid), sender or "", chain_time, reason,
+    )
+    if not await _register_txid(conn, txid, "unmatched", record_id):
+        raise RuntimeError("txid already registered")
+    return {
+        "ok": True, "status": "unmatched", "record_id": record_id, "reason": reason,
+        "invoice_id": invoice_id, "user_id": user_id, "exact_amount": str(amount),
+        "sender": sender or "", "note": DEPOSIT_ATTRIBUTION_NOTE,
+    }
+
+
+async def classify_and_record_deposit(network, txid, submitter_id=None):
+    """Record a hash against the invoice it pays, or as unmatched. Never credits.
+
+    Matching uses the chain timestamp and the invoice window, including invoices
+    that are already closed. The recipient must be the address stored on that
+    invoice. A second, different hash for an invoice that already has a payment
+    is unmatched with reason invoice_already_has_payment.
+    """
+    network = str(network or "").upper()
+    found = await fetch_usdt_transfer(network, txid)
+    raw = normalize_txid(txid)
+    if not found.get("ok"):
+        return {"ok": False, "status": "not_accepted", "reason": found.get("reason") or "not a confirmed USDT transfer"}
+    amount = _observation_amount(found)
+    async with db_pool.acquire() as conn:
+        async with conn.transaction():
+            await refresh_deposit_invoice_windows(conn)
+            existing = await conn.fetchrow("SELECT kind, record_id FROM deposit_txid_registry WHERE txid=$1", raw)
+            if existing:
+                return {
+                    "ok": True, "status": "duplicate", "kind": existing["kind"],
+                    "record_id": existing["record_id"], "note": DEPOSIT_ATTRIBUTION_NOTE,
+                }
+            shown = amount if amount is not None else (
+                Decimal(found["value_raw"]) / Decimal(10 ** (6 if network == "TRC20" else 18))
+            )
+            matches = []
+            if amount is not None and found.get("chain_timestamp") is not None:
+                # Lock every invoice of this amount so two hashes cannot both claim one.
+                rows = await conn.fetch(
+                    """SELECT * FROM deposit_invoices
+                       WHERE network=$1 AND exact_amount=$2
+                       ORDER BY invoice_id
+                       FOR UPDATE""",
+                    network, amount,
+                )
+                matches = [row for row in rows if invoice_window_contains(row, found["chain_timestamp"])]
+            if len(matches) > 1:
+                return await _record_unmatched(
+                    conn, network, shown, raw, found.get("sender"), found.get("chain_timestamp"),
+                    "ambiguous_invoice",
+                )
+            invoice = matches[0] if len(matches) == 1 else None
+            if invoice and _recipient_matches(network, found.get("recipient"), invoice["deposit_address"]):
+                stored = normalize_txid(invoice["txid"] or "")
+                if stored and stored == raw:
+                    return {
+                        "ok": True, "status": invoice["status"], "invoice_id": invoice["invoice_id"],
+                        "user_id": invoice["user_id"], "note": DEPOSIT_ATTRIBUTION_NOTE,
+                    }
+                if stored:
+                    return await _record_unmatched(
+                        conn, network, shown, raw, found.get("sender"), found.get("chain_timestamp"),
+                        "invoice_already_has_payment", invoice["invoice_id"], invoice["user_id"],
+                    )
+                sender = found.get("sender") or ""
+                chain_time = found["chain_timestamp"]
+                if invoice["status"] == "open" and _chain_time(chain_time) <= _chain_time(invoice["expires_at"]):
+                    claimed = await conn.fetchrow(
+                        """UPDATE deposit_invoices
+                           SET status='submitted', txid=$2, sender_address=$3, chain_timestamp=$4
+                           WHERE invoice_id=$1 AND txid IS NULL
+                           RETURNING invoice_id""",
+                        invoice["invoice_id"], raw, sender, chain_time,
+                    )
+                    if not claimed:
+                        return await _record_unmatched(
+                            conn, network, shown, raw, sender, chain_time,
+                            "invoice_already_has_payment", invoice["invoice_id"], invoice["user_id"],
+                        )
+                    proof_id = await conn.fetchval(
+                        """INSERT INTO advertiser_transactions(
+                             user_id, tx_type, amount, network, reference, note, invoice_id
+                           ) VALUES($1,'deposit',$2,$3,$4,'Invoice deposit proof',$5)
+                           RETURNING tx_id""",
+                        invoice["user_id"], amount, network, raw, invoice["invoice_id"],
+                    )
+                    if not await _register_txid(conn, raw, "proof", proof_id):
+                        raise RuntimeError("txid already registered")
+                    return {
+                        "ok": True, "status": "submitted", "invoice_id": invoice["invoice_id"],
+                        "proof_id": proof_id, "user_id": invoice["user_id"],
+                        "exact_amount": str(amount), "note": DEPOSIT_ATTRIBUTION_NOTE,
+                    }
+                claimed = await conn.fetchrow(
+                    """UPDATE deposit_invoices
+                       SET status='late_review', txid=$2, sender_address=$3, chain_timestamp=$4
+                       WHERE invoice_id=$1 AND txid IS NULL
+                       RETURNING invoice_id""",
+                    invoice["invoice_id"], raw, sender, chain_time,
+                )
+                if not claimed:
+                    return await _record_unmatched(
+                        conn, network, shown, raw, sender, chain_time,
+                        "invoice_already_has_payment", invoice["invoice_id"], invoice["user_id"],
+                    )
+                record_id = await conn.fetchval(
+                    """INSERT INTO unmatched_deposits(
+                         kind, user_id, invoice_id, network, exact_amount, txid,
+                         sender_address, chain_timestamp, reason
+                       ) VALUES('late_review',$1,$2,$3,$4,$5,$6,$7,'grace_window')
+                       RETURNING record_id""",
+                    invoice["user_id"], invoice["invoice_id"], network, amount, raw, sender, chain_time,
+                )
+                if not await _register_txid(conn, raw, "late_review", record_id):
+                    raise RuntimeError("txid already registered")
+                return {
+                    "ok": True, "status": "late_review", "record_id": record_id,
+                    "invoice_id": invoice["invoice_id"], "user_id": invoice["user_id"],
+                    "exact_amount": str(amount), "sender": sender, "reason": "grace_window",
+                    "note": DEPOSIT_ATTRIBUTION_NOTE,
+                }
+            try:
+                current_address = await _deposit_address_for(network)
+            except ValueError:
+                current_address = ""
+            # No invoice owns this chain time. Only a transfer to the address
+            # configured now is recorded, which is the same rule old proofs use.
+            if not _recipient_matches(network, found.get("recipient"), current_address):
+                return {"ok": False, "status": "not_accepted", "reason": "recipient is not the deposit address"}
+            return await _record_unmatched(
+                conn, network, shown, raw, found.get("sender"), found.get("chain_timestamp"), "no_invoice",
+            )
+
+
+async def _credit_wallet(conn, user_id, amount, network, txid, invoice_id, note):
+    proof = await conn.fetchrow(
+        """SELECT tx_id, status FROM advertiser_transactions
+           WHERE tx_type='deposit' AND LOWER(reference)=$1
+           FOR UPDATE""",
+        normalize_txid(txid),
+    )
+    if proof and proof["status"] == "approved":
+        return proof["tx_id"]
+    if proof:
+        await conn.execute(
+            """UPDATE advertiser_transactions
+               SET status='approved', invoice_id=COALESCE(invoice_id,$2)
+               WHERE tx_id=$1""",
+            proof["tx_id"], invoice_id,
+        )
+        proof_id = proof["tx_id"]
+    else:
+        proof_id = await conn.fetchval(
+            """INSERT INTO advertiser_transactions(
+                 user_id, tx_type, amount, network, reference, status, note, invoice_id
+               ) VALUES($1,'deposit',$2,$3,$4,'approved',$5,$6)
+               RETURNING tx_id""",
+            user_id, amount, network, normalize_txid(txid), note, invoice_id,
+        )
+    await conn.execute(
+        """INSERT INTO advertiser_wallets(user_id, available) VALUES($1,$2)
+           ON CONFLICT(user_id) DO UPDATE
+           SET available=advertiser_wallets.available+EXCLUDED.available, updated_at=NOW()""",
+        user_id, amount,
+    )
+    return proof_id
+
+
+async def approve_pending_deposit(admin_id, proof_id):
+    """Recheck the chain, then credit. Invoice proofs must match that user's window."""
+    async with db_pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """SELECT * FROM advertiser_transactions
+               WHERE tx_id=$1 AND tx_type='deposit' AND status='pending'""",
+            int(proof_id),
+        )
+    if not row:
+        return {"ok": False, "error": "Pending deposit not found"}
+    invoice_address = None
+    if row["invoice_id"]:
+        async with db_pool.acquire() as conn:
+            invoice_address = await conn.fetchval(
+                "SELECT deposit_address FROM deposit_invoices WHERE invoice_id=$1", row["invoice_id"])
+    # Invoice proofs are checked against the address saved on the invoice.
+    # Proofs with no invoice still use the address configured now.
+    found = await lookup_usdt_transfer(row["network"], row["reference"], invoice_address)
+    if not found.get("ok"):
+        return {"ok": False, "error": "Blockchain verification failed. No funds credited."}
+    async with db_pool.acquire() as conn:
+        async with conn.transaction():
+            await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", normalize_txid(row["reference"]))
+            current = await conn.fetchrow(
+                """SELECT * FROM advertiser_transactions
+                   WHERE tx_id=$1 AND tx_type='deposit' AND status='pending'
+                   FOR UPDATE""",
+                int(proof_id),
+            )
+            if not current:
+                return {"ok": False, "error": "Already processed"}
+            invoice = None
+            if current["invoice_id"]:
+                invoice = await conn.fetchrow(
+                    "SELECT * FROM deposit_invoices WHERE invoice_id=$1 FOR UPDATE",
+                    current["invoice_id"],
+                )
+                if not invoice or int(invoice["user_id"]) != int(current["user_id"]):
+                    return {"ok": False, "error": "This invoice does not belong to that user"}
+                if int(found["value_raw"]) != raw_value_for_amount(current["network"], invoice["exact_amount"]):
+                    return {"ok": False, "error": "Blockchain verification failed. No funds credited."}
+                if not invoice_window_contains(invoice, found.get("chain_timestamp")):
+                    return {"ok": False, "error": "The payment is outside the invoice window"}
+                amount = invoice["exact_amount"]
+            else:
+                if int(found["value_raw"]) != raw_value_for_amount(current["network"], current["amount"]):
+                    return {"ok": False, "error": "Blockchain verification failed. No funds credited."}
+                amount = current["amount"]
+            proof = await _credit_wallet(
+                conn, current["user_id"], amount, current["network"], current["reference"],
+                current["invoice_id"], "Verified deposit",
+            )
+            if invoice:
+                await conn.execute(
+                    "UPDATE deposit_invoices SET status='approved' WHERE invoice_id=$1",
+                    invoice["invoice_id"],
+                )
+            await conn.execute(
+                """UPDATE unmatched_deposits SET status='credited'
+                   WHERE LOWER(txid)=$1 AND status='pending'""",
+                normalize_txid(current["reference"]),
+            )
+            await write_audit(conn, admin_id, "deposit_credit", "advertiser_transaction", proof, {
+                "user_id": int(current["user_id"]),
+                "amount": str(amount),
+                "network": current["network"],
+                "txid": normalize_txid(current["reference"]),
+                "sender": found.get("sender") or "",
+                "invoice_id": current["invoice_id"],
+                "note": DEPOSIT_ATTRIBUTION_NOTE,
+            })
+    return {"ok": True, "amount": str(amount), "user_id": int(row["user_id"])}
+
+
+async def credit_late_deposit(admin_id, record_id):
+    """Credit a late payment only to the user who held that exact amount."""
+    async with db_pool.acquire() as conn:
+        record = await conn.fetchrow("SELECT * FROM unmatched_deposits WHERE record_id=$1", int(record_id))
+    if not record or record["status"] != "pending":
+        return {"ok": False, "error": "That review item is not waiting"}
+    if record["kind"] != "late_review" or not record["invoice_id"] or not record["user_id"]:
+        return {"ok": False, "error": "No invoice was issued to a user for this amount"}
+    async with db_pool.acquire() as conn:
+        invoice_address = await conn.fetchval(
+            "SELECT deposit_address FROM deposit_invoices WHERE invoice_id=$1", record["invoice_id"])
+    found = await lookup_usdt_transfer(record["network"], record["txid"], invoice_address)
+    if not found.get("ok"):
+        return {"ok": False, "error": "Blockchain verification failed. No funds credited."}
+    async with db_pool.acquire() as conn:
+        async with conn.transaction():
+            await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", normalize_txid(record["txid"]))
+            current = await conn.fetchrow(
+                "SELECT * FROM unmatched_deposits WHERE record_id=$1 AND status='pending' FOR UPDATE",
+                int(record_id),
+            )
+            if not current:
+                return {"ok": False, "error": "Already processed"}
+            invoice = await conn.fetchrow(
+                "SELECT * FROM deposit_invoices WHERE invoice_id=$1 FOR UPDATE",
+                current["invoice_id"],
+            )
+            if not invoice or int(invoice["user_id"]) != int(current["user_id"]):
+                return {"ok": False, "error": "This invoice does not belong to that user"}
+            if int(found["value_raw"]) != raw_value_for_amount(current["network"], invoice["exact_amount"]):
+                return {"ok": False, "error": "Blockchain verification failed. No funds credited."}
+            if not invoice_window_contains(invoice, found.get("chain_timestamp")):
+                return {"ok": False, "error": "The payment is outside the invoice window"}
+            proof = await _credit_wallet(
+                conn, invoice["user_id"], invoice["exact_amount"], current["network"],
+                current["txid"], invoice["invoice_id"], "Late deposit credited after review",
+            )
+            await conn.execute(
+                "UPDATE deposit_invoices SET status='approved' WHERE invoice_id=$1",
+                invoice["invoice_id"],
+            )
+            await conn.execute(
+                "UPDATE unmatched_deposits SET status='credited' WHERE record_id=$1",
+                current["record_id"],
+            )
+            await write_audit(conn, admin_id, "late_deposit_credit", "unmatched_deposit", current["record_id"], {
+                "user_id": int(invoice["user_id"]),
+                "amount": str(invoice["exact_amount"]),
+                "network": current["network"],
+                "txid": normalize_txid(current["txid"]),
+                "sender": found.get("sender") or "",
+                "invoice_id": invoice["invoice_id"],
+                "note": DEPOSIT_ATTRIBUTION_NOTE,
+            })
+    return {"ok": True, "amount": str(invoice["exact_amount"]), "user_id": int(invoice["user_id"])}
+
+
+async def list_deposit_reviews(limit=50):
+    async with db_pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT record_id, kind, reason, user_id, invoice_id, network, exact_amount,
+                      txid, sender_address, chain_timestamp, status, created_at
+               FROM unmatched_deposits
+               WHERE status='pending'
+               ORDER BY record_id DESC
+               LIMIT $1""",
+            int(limit),
+        )
+    return rows
 
 
 # START / LANGUAGE
@@ -488,6 +1157,7 @@ async def helpadmin(message: Message):
       "/withdrawals [pending|approved|paid|rejected] /approvewithdraw ID /rejectwithdraw ID /markpaid ID TXID\n"
       "/broadcast TEXT /setminwithdraw POINTS /setrefbonus POINTS\n"
       "ADVERTISER:\n/deposits /approvedeposit TX_ID /rejectdeposit TX_ID\n"
+      "/depositreview /creditdeposit RECORD_ID\n"
       "/campaigns /approvecampaign ID /rejectcampaign ID\n"
       "/advertiserwithdrawals /approveadvwithdraw ID /markadvpaid ID TXID /rejectadvwithdraw ID\n"
       "/setdepositaddress NETWORK ADDRESS /setadvminwithdraw AMOUNT /setpointsrate RATE")
@@ -800,27 +1470,68 @@ async def deposit(message: Message):
     await ensure_wallet(message.from_user.id)
     a=await get_setting("deposit_address_TRC20",USDT_TRC20_ADDRESS)
     b=await get_setting("deposit_address_BEP20",USDT_BEP20_ADDRESS)
-    await message.answer(f"USDT DEPOSIT\nTRC20: {a or 'Not configured'}\nBEP20: {b or 'Not configured'}\nSend on the matching network, then:\n/depositproof AMOUNT NETWORK TXID\nCredit occurs only after blockchain verification.")
+    await message.answer(
+        f"USDT DEPOSIT\nTRC20: {a or 'Not configured'}\nBEP20: {b or 'Not configured'}\n"
+        "Reserve an exact amount first:\n/depositinvoice AMOUNT TRC20|BEP20\n"
+        "Then send that exact amount and submit:\n/depositproof TRC20|BEP20 TXID\n"
+        + DEPOSIT_ATTRIBUTION_NOTE
+    )
+
+
+@dp.message(Command("depositinvoice"))
+async def deposit_invoice_command(message: Message):
+    if not await allowed(message): return
+    try:
+        _, amount_text, network = message.text.split(maxsplit=2)
+        row = await create_deposit_invoice(message.from_user.id, network, parse_usdt(amount_text))
+        await message.answer(
+            f"Send exactly {row['exact_amount']} USDT on {row['network']} to:\n{row['deposit_address']}\n"
+            f"This amount is yours until {row['expires_at'].strftime('%Y-%m-%d %H:%M UTC')}.\n"
+            f"{DEPOSIT_ATTRIBUTION_NOTE}\n"
+            f"Then send /depositproof {row['network']} TXID"
+        )
+    except (ValueError, IndexError):
+        await message.answer("Use: /depositinvoice AMOUNT TRC20|BEP20")
+    except Exception as exc:
+        print("Deposit invoice error:", repr(exc))
+        await message.answer("Could not reserve an amount. Check the deposit address and try again.")
 
 
 @dp.message(Command("depositproof"))
 async def deposit_proof(message: Message):
     if not await allowed(message): return
     try:
-        _,amt,network,txid=message.text.split(maxsplit=3)
-        amount=parse_usdt(amt); network=network.upper()
-        if network not in {"TRC20","BEP20"} or not valid_txid(txid): raise ValueError
-        txid=txid.lower().removeprefix("0x")
-        async with db_pool.acquire() as c:
-            tx=await c.fetchval("""INSERT INTO advertiser_transactions(user_id,tx_type,amount,network,reference,note)
-              VALUES($1,'deposit',$2,$3,$4,'Deposit proof') ON CONFLICT DO NOTHING RETURNING tx_id""",
-              message.from_user.id,amount,network,txid)
-        if not tx: await message.answer("This TXID has already been submitted."); return
-        await message.answer(f"Deposit proof #{tx} submitted. Admin will verify it on-chain.")
+        parts = message.text.split()
+        if len(parts) == 3:
+            _, network, txid = parts
+        elif len(parts) == 4:
+            _, _amount, network, txid = parts
+        else:
+            raise ValueError
+        network = network.upper()
+        if network not in {"TRC20", "BEP20"} or not valid_txid(txid):
+            raise ValueError
+        result = await classify_and_record_deposit(network, txid, message.from_user.id)
+        if not result.get("ok"):
+            await message.answer(result.get("reason") or "That transaction was not accepted.")
+            return
+        status = result["status"]
+        if status == "duplicate":
+            await message.answer("This TXID has already been submitted.")
+            return
+        if status == "submitted":
+            await message.answer(f"Deposit proof #{result['proof_id']} submitted for {result['exact_amount']} USDT. An admin will check it on chain.\n{DEPOSIT_ATTRIBUTION_NOTE}")
+        elif status == "late_review":
+            await message.answer(f"This payment matches an expired amount and is waiting for review. It was not lost.\n{DEPOSIT_ATTRIBUTION_NOTE}")
+        else:
+            await message.answer(f"This payment does not match an open amount. It is saved for an admin to review. It was not lost.\n{DEPOSIT_ATTRIBUTION_NOTE}")
         for aid in ADMIN_IDS:
-            try: await bot.send_message(aid,f"Deposit #{tx}: user {message.from_user.id}, {amount} USDT {network}, TXID {txid}. /deposits")
-            except Exception: pass
-    except (ValueError,IndexError): await message.answer("Use: /depositproof AMOUNT TRC20|BEP20 TXID")
+            try:
+                await bot.send_message(aid, f"Deposit {status}: user {result.get('user_id') or message.from_user.id}, {network}, TXID {normalize_txid(txid)}. /depositreview")
+            except Exception:
+                pass
+    except (ValueError, IndexError):
+        await message.answer("Use: /depositproof TRC20|BEP20 TXID")
 
 
 @dp.message(Command("transactions"))
@@ -844,26 +1555,53 @@ async def approve_deposit(message: Message):
     if not await is_admin(message.from_user.id): return
     try:
         tid=int(message.text.split()[1])
-        async with db_pool.acquire() as c:
-            row=await c.fetchrow("SELECT * FROM advertiser_transactions WHERE tx_id=$1 AND tx_type='deposit' AND status='pending'",tid)
-        if not row: await message.answer("Pending deposit not found."); return
-        if not await verify_deposit_on_blockchain(row["network"],row["reference"],row["amount"]):
-            await message.answer("Blockchain verification failed. No funds credited."); return
-        async with db_pool.acquire() as c:
-            async with c.transaction():
-                await c.execute("SELECT pg_advisory_xact_lock(hashtext($1))",row["reference"].lower())
-                current=await c.fetchrow("SELECT * FROM advertiser_transactions WHERE tx_id=$1 AND status='pending' FOR UPDATE",tid)
-                if not current: await message.answer("Already processed."); return
-                await c.execute("UPDATE advertiser_transactions SET status='approved' WHERE tx_id=$1",tid)
-                await c.execute("""INSERT INTO advertiser_wallets(user_id,available) VALUES($1,$2)
-                  ON CONFLICT(user_id) DO UPDATE SET available=advertiser_wallets.available+EXCLUDED.available,updated_at=NOW()""",
-                  row["user_id"],row["amount"])
-        await message.answer(f"Deposit #{tid} verified; {row['amount']} USDT credited.")
-        try: await bot.send_message(row["user_id"],f"Deposit verified: {row['amount']} USDT credited.")
+        result = await approve_pending_deposit(message.from_user.id, tid)
+        if not result.get("ok"):
+            await message.answer(result.get("error") or "No funds credited.")
+            return
+        await message.answer(f"Deposit #{tid} verified; {result['amount']} USDT credited.\n{DEPOSIT_ATTRIBUTION_NOTE}")
+        try: await bot.send_message(result["user_id"], f"Deposit verified: {result['amount']} USDT credited.")
         except Exception: pass
     except (ValueError,IndexError): await message.answer("Use: /approvedeposit TX_ID")
     except Exception as e:
         print("Deposit approval error:",repr(e)); await message.answer("Verification error; no credit made.")
+
+
+@dp.message(Command("depositreview"))
+async def deposit_review(message: Message):
+    if not await is_admin(message.from_user.id): return
+    rows = await list_deposit_reviews()
+    if not rows:
+        await message.answer("No late or unmatched deposits.\n" + DEPOSIT_ATTRIBUTION_NOTE)
+        return
+    lines = [DEPOSIT_ATTRIBUTION_NOTE]
+    for row in rows:
+        lines.append(
+            f"#{row['record_id']} {row['kind']} {row['exact_amount']} {row['network']}\n"
+            f"user {row['user_id'] or '-'} invoice {row['invoice_id'] or '-'}\n"
+            f"from {row['sender_address'] or '-'}\n{row['txid']}"
+        )
+    lines.append("Credit a late match with /creditdeposit RECORD_ID")
+    await message.answer("\n\n".join(lines))
+
+
+@dp.message(Command("creditdeposit"))
+async def credit_deposit_command(message: Message):
+    if not await is_admin(message.from_user.id): return
+    try:
+        record_id = int(message.text.split()[1])
+        result = await credit_late_deposit(message.from_user.id, record_id)
+        if not result.get("ok"):
+            await message.answer(result.get("error") or "No funds credited.")
+            return
+        await message.answer(f"Credited {result['amount']} USDT to user {result['user_id']}.\n{DEPOSIT_ATTRIBUTION_NOTE}")
+        try: await bot.send_message(result["user_id"], f"Deposit verified: {result['amount']} USDT credited.")
+        except Exception: pass
+    except (ValueError, IndexError):
+        await message.answer("Use: /creditdeposit RECORD_ID")
+    except Exception as exc:
+        print("Late deposit credit error:", repr(exc))
+        await message.answer("Verification error; no credit made.")
 
 
 @dp.message(Command("rejectdeposit"))
