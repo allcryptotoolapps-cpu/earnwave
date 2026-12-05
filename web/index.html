@@ -2743,7 +2743,7 @@ async function loadAdminFinance(){
     box.innerHTML='<div class="stats">'
       +'<div class="stat"><small>OWED TO USERS</small><strong>'+money(d.user_liability_usdt)+'</strong><em>USDT · '+Number(d.user_points||0).toLocaleString("en-US")+' points</em></div>'
       +'<div class="stat"><small>RECORDED AD REVENUE</small><strong>'+earnings+'</strong><em>USDT from provider dashboards</em></div>'
-      +'<div class="stat"><small>AD REWARD COST</small><strong>'+money(d.ad_reward_cost_usdt)+'</strong><em>USDT value of points issued</em></div>'
+      +'<div class="stat"><small>AD REWARD COST</small><strong>'+money(d.ad_reward_cost_usdt)+'</strong><em>USDT value of ad rewards</em></div>'
       +'<div class="stat"><small>AD NET</small><strong>'+money(d.ad_net_usdt)+'</strong><em>Recorded revenue minus ad rewards</em></div>'
       +'<div class="stat"><small>ADVERTISER BALANCE</small><strong>'+money(d.advertiser_available_usdt)+'</strong><em>USDT ready to use</em></div>'
       +'<div class="stat"><small>LOCKED IN CAMPAIGNS</small><strong>'+money(d.advertiser_reserved_usdt)+'</strong><em>USDT set aside</em></div>'
