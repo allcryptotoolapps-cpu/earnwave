@@ -2329,11 +2329,36 @@ async function createGiveaway(){
 }
 async function loadGiveawayAdmin(){
   if(!isAdmin)return;const box=el("giveawayAdminList");if(!box)return;
-  try{const d=await api("/api/admin/giveaways");box.innerHTML=!(d.items||[]).length?'<p class="note">No giveaways created yet.</p>':d.items.map(g=>'<div class="cell" style="display:block"><strong>'+esc(g.title)+'</strong><p class="note">'+esc(g.status)+' · '+g.entries+' entries · '+g.prize_days+' VIP days · '+g.winner_count+' winners · ends '+new Date(g.ends_at).toLocaleString()+'</p>'+(g.status==="active"&&new Date(g.ends_at)<=new Date()?'<button class="btn" type="button" onclick="drawGiveaway('+g.id+')">Select random winners & grant VIP</button>':"")+(g.winners||[]).map(w=>'<p class="note">#'+w.position+' · User '+w.user_id+' · '+w.vip_days+' VIP days</p>').join("")+'</div>').join("");}
-  catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+  try{
+    const d=await api("/api/admin/giveaways");
+    box.innerHTML=!(d.items||[]).length?'<p class="note">No giveaways created yet.</p>':d.items.map(g=>{
+      const active=g.status==="active", future=new Date(g.ends_at)>new Date();
+      const actions=active
+        ? '<div class="actions"><button class="btn" type="button" onclick="drawGiveaway('+g.id+')">Draw Winners Now</button>'
+          +(future?'<button class="btn secondary" type="button" onclick="endGiveaway('+g.id+')">End Now</button>':'')
+          +'<button class="btn danger" type="button" onclick="cancelGiveaway('+g.id+')">Cancel Giveaway</button></div>'
+        : "";
+      const winners=(g.winners||[]).map(w=>'<p class="note">#'+w.position+' · User '+w.user_id+' · '+w.vip_days+' VIP days</p>').join("");
+      return '<div class="cell" style="display:block"><strong>'+esc(g.title)+'</strong><p class="note">'+esc(g.status)+' · '+g.entries+' entries · '+g.prize_days+' VIP days · '+g.winner_count+' winners · ends '+new Date(g.ends_at).toLocaleString()+'</p>'+actions+winners+'</div>';
+    }).join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function endGiveaway(id){
+  if(!confirm("End this giveaway now? New entries will stop, but no winner will be selected until you press Draw Winners Now."))return;
+  try{
+    const d=await api("/api/admin/giveaways/"+id+"/close",{method:"POST",body:JSON.stringify({action:"end"})});
+    toast(d.message||"Giveaway ended. You can now draw winners.");await loadGiveawayAdmin();await loadGiveaways();
+  }catch(e){toast(e.message,true);}
+}
+async function cancelGiveaway(id){
+  if(!confirm("Cancel this giveaway permanently? No winner will be selected and no VIP will be granted."))return;
+  try{
+    const d=await api("/api/admin/giveaways/"+id+"/close",{method:"POST",body:JSON.stringify({action:"cancel"})});
+    toast(d.message||"Giveaway cancelled.");await loadGiveawayAdmin();await loadGiveaways();
+  }catch(e){toast(e.message,true);}
 }
 async function drawGiveaway(id){
-  if(!confirm("Select random winners and automatically grant VIP? This cannot be undone."))return;
+  if(!confirm("Close entries, randomly select the winners now, and automatically grant VIP? This cannot be undone."))return;
   try{const d=await api("/api/admin/giveaways/"+id+"/draw",{method:"POST",body:JSON.stringify({})});toast(d.message||"Winners selected and VIP granted.");await loadGiveawayAdmin();await loadGiveaways();}
   catch(e){toast(e.message,true);}
 }
