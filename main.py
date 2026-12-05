@@ -291,12 +291,6 @@ async def setup_database():
           kind TEXT NOT NULL,
           record_id BIGINT,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
-        CREATE TABLE IF NOT EXISTS payout_txid_registry(
-          txid TEXT PRIMARY KEY,
-          kind TEXT NOT NULL,
-          record_id BIGINT NOT NULL,
-          network TEXT NOT NULL CHECK(network IN ('TRC20','BEP20')),
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
         CREATE TABLE IF NOT EXISTS unmatched_deposits(
           record_id BIGSERIAL PRIMARY KEY,
           kind TEXT NOT NULL,
@@ -321,19 +315,14 @@ async def setup_database():
         # Copy existing deposit hashes. Does not change amounts, statuses, or balances.
         await backfill_deposit_txid_registry(c)
         await c.execute("""
-          INSERT INTO payout_txid_registry(txid,kind,record_id,network)
-          SELECT LOWER(REGEXP_REPLACE(txid,'^0x','')), 'user_withdrawal', withdrawal_id,
-                 CASE WHEN wallet LIKE 'TRC20|%' THEN 'TRC20'
-                      WHEN wallet LIKE 'BEP20|%' THEN 'BEP20'
-                      WHEN wallet LIKE 'T%' THEN 'TRC20'
-                      WHEN wallet LIKE '0x%' THEN 'BEP20' END
+          INSERT INTO deposit_txid_registry(txid,kind,record_id)
+          SELECT LOWER(REGEXP_REPLACE(txid,'^0x','')), 'user_payout', withdrawal_id
           FROM withdrawals WHERE status='paid' AND txid IS NOT NULL AND txid<>''
-            AND (wallet LIKE 'TRC20|%' OR wallet LIKE 'BEP20|%' OR wallet LIKE 'T%' OR wallet LIKE '0x%')
           ON CONFLICT(txid) DO NOTHING
         """)
         await c.execute("""
           INSERT INTO payout_txid_registry(txid,kind,record_id,network)
-          SELECT LOWER(REGEXP_REPLACE(txid,'^0x','')), 'advertiser_withdrawal', withdrawal_id, network
+          SELECT LOWER(REGEXP_REPLACE(txid,'^0x','')), 'advertiser_payout', withdrawal_id
           FROM advertiser_withdrawals WHERE status='paid' AND txid IS NOT NULL AND txid<>''
           ON CONFLICT(txid) DO NOTHING
         """)
@@ -858,9 +847,9 @@ async def register_payout_txid(conn,txid,kind,record_id,network):
         if vip_used:
             raise RuntimeError("This transaction hash is already reserved for a VIP payment.")
     inserted=await conn.fetchval(
-        """INSERT INTO payout_txid_registry(txid,kind,record_id,network)
-           VALUES($1,$2,$3,$4) ON CONFLICT(txid) DO NOTHING RETURNING txid""",
-        raw,kind,int(record_id),network
+        """INSERT INTO deposit_txid_registry(txid,kind,record_id)
+           VALUES($1,$2,$3) ON CONFLICT(txid) DO NOTHING RETURNING txid""",
+        raw,kind,int(record_id)
     )
     if not inserted:
         raise RuntimeError("This transaction hash has already been used for a payout.")
