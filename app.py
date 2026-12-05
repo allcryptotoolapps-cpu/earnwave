@@ -376,8 +376,8 @@ async def api_membership_purchase(request):
                 if not plan["allow_points"] or price<=0: raise web.HTTPBadRequest(text="Points payment is not available for this plan.")
                 user=await c.fetchrow("SELECT points FROM users WHERE user_id=$1 FOR UPDATE",uid)
                 if not user or int(user["points"])<price: raise web.HTTPBadRequest(text="Not enough points for this membership.")
-                order_id=await c.fetchval("""INSERT INTO vip_purchase_orders(user_id,plan_code,payment_method,amount_points,status)
-                    VALUES($1,$2,'points',$3,'paid') RETURNING order_id""",uid,code,price)
+                order_id=await c.fetchval("""INSERT INTO vip_purchase_orders(user_id,plan_code,duration_days,payment_method,amount_points,status)
+                    VALUES($1,$2,$3,'points',$4,'paid') RETURNING order_id""",uid,code,int(plan["duration_days"]),price)
                 try:
                     await core.apply_points(c,uid,-price,"vip_purchase","vip_order",str(order_id),f"vip_points:{order_id}")
                 except ValueError: raise web.HTTPBadRequest(text="Not enough points for this membership.")
@@ -394,9 +394,9 @@ async def api_membership_purchase(request):
             if network not in ("TRC20","BEP20") or not core.valid_txid(txid):
                 raise web.HTTPBadRequest(text="Enter a valid network and transaction hash.")
             txid=txid.lower().removeprefix("0x")
-            order_id=await c.fetchval("""INSERT INTO vip_purchase_orders(user_id,plan_code,payment_method,amount_usdt,network,txid,status)
-                VALUES($1,$2,'usdt',$3,$4,$5,'pending') ON CONFLICT DO NOTHING RETURNING order_id""",
-                uid,code,plan["price_usdt"],network,txid)
+            order_id=await c.fetchval("""INSERT INTO vip_purchase_orders(user_id,plan_code,duration_days,payment_method,amount_usdt,network,txid,status)
+                VALUES($1,$2,$3,'usdt',$4,$5,$6,'pending') ON CONFLICT DO NOTHING RETURNING order_id""",
+                uid,code,int(plan["duration_days"]),plan["price_usdt"],network,txid)
             if not order_id: raise web.HTTPConflict(text="This transaction hash has already been submitted.")
     for aid in core.ADMIN_IDS:
         try: await core.bot.send_message(aid,f"VIP purchase #{order_id}: user {uid}, {code}, {plan['price_usdt']} USDT {network}, TXID {txid}. Review in Admin → VIP payments.")
@@ -423,8 +423,8 @@ async def admin_vip_payment_action(request):
     action=str(data.get("action","")).lower()
     if action not in ("approve","reject"): raise web.HTTPBadRequest(text="Unknown payment action.")
     async with core.db_pool.acquire() as c:
-        order=await c.fetchrow("""SELECT o.*,p.duration_days FROM vip_purchase_orders o
-            JOIN vip_plans p ON p.code=o.plan_code WHERE o.order_id=$1 AND o.payment_method='usdt' AND o.status='pending'""",order_id)
+        order=await c.fetchrow("""SELECT o.* FROM vip_purchase_orders o
+            WHERE o.order_id=$1 AND o.payment_method='usdt' AND o.status='pending'""",order_id)
     if not order: raise web.HTTPNotFound(text="Pending VIP payment not found.")
     if action=="reject":
         async with core.db_pool.acquire() as c:
@@ -444,8 +444,8 @@ async def admin_vip_payment_action(request):
         async with c.transaction():
             await c.execute("SELECT pg_advisory_xact_lock(hashtext($1))",order["txid"].lower())
             reused=await c.fetchval("""SELECT 1 FROM advertiser_transactions
-                WHERE tx_type='deposit' AND network=$1 AND LOWER(reference)=$2 LIMIT 1""",
-                order["network"],order["txid"].lower())
+                WHERE tx_type='deposit' AND LOWER(REPLACE(reference,'0x',''))=$1 LIMIT 1""",
+                order["txid"].lower())
             if reused: raise web.HTTPConflict(text="This transaction hash has already been used for another EarnWave deposit.")
             current=await c.fetchrow("""SELECT * FROM vip_purchase_orders WHERE order_id=$1 AND status='pending' FOR UPDATE""",order_id)
             if not current: raise web.HTTPConflict(text="VIP payment was already processed.")
@@ -1294,6 +1294,7 @@ async def main():
             order_id BIGSERIAL PRIMARY KEY,
             user_id BIGINT NOT NULL REFERENCES users(user_id),
             plan_code TEXT NOT NULL REFERENCES vip_plans(code),
+            duration_days INTEGER NOT NULL DEFAULT 30 CHECK(duration_days BETWEEN 1 AND 3650),
             payment_method TEXT NOT NULL CHECK(payment_method IN ('points','usdt')),
             amount_usdt NUMERIC(20,8),
             amount_points BIGINT,
@@ -1305,6 +1306,9 @@ async def main():
             reviewed_at TIMESTAMPTZ,
             reviewed_by BIGINT
         )""")
+        await c.execute("""ALTER TABLE vip_purchase_orders ADD COLUMN IF NOT EXISTS duration_days INTEGER NOT NULL DEFAULT 30""")
+        await c.execute("""UPDATE vip_purchase_orders o SET duration_days=p.duration_days
+            FROM vip_plans p WHERE p.code=o.plan_code AND o.duration_days=30""")
         await c.execute("""CREATE UNIQUE INDEX IF NOT EXISTS vip_purchase_unique_txid
             ON vip_purchase_orders(network,LOWER(txid)) WHERE txid IS NOT NULL""")
         await c.execute("""CREATE INDEX IF NOT EXISTS vip_purchase_user_created_idx
