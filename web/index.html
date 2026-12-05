@@ -1785,7 +1785,7 @@ async function markNotificationsRead(){
 }
 
 let vipMembershipData=null, vipSelectedPlan=null;
-let vipVisualSettings=null, vipActive=false;
+let vipVisualSettings=null, vipActive=false, vipExpiryTimer=null;
 function closeVipPurchase(){
   const box=el("vipPurchasePanel");if(box)box.classList.add("hidden");
   vipSelectedPlan=null;
@@ -1889,6 +1889,15 @@ function renderVipVisualControls(){
   const customLock=el("vipCustomizationLock");
   if(customLock)customLock.textContent=vipActive?"VIP active · Your frame and name accent are saved to your account.":"Avatar frames and name accents are included with active VIP.";
 }
+function scheduleVipExpiry(expiresAt){
+  if(vipExpiryTimer){clearTimeout(vipExpiryTimer);vipExpiryTimer=null;}
+  if(!expiresAt)return;
+  const expiry=new Date(expiresAt).getTime();
+  if(!Number.isFinite(expiry))return;
+  const delay=expiry-Date.now();
+  if(delay<=0){loadVipMembership();return;}
+  vipExpiryTimer=setTimeout(()=>loadVipMembership(),Math.min(delay+1000,2147483000));
+}
 async function loadVipVisualSettings(){
   if(!tg||!tg.initData){
     vipActive=false;vipVisualSettings={live_effect:"none",profile_theme:"obsidian",avatar_frame:"none",name_accent:"silver"};
@@ -1948,6 +1957,7 @@ async function loadVipMembership(){
   try{
     const d=await api("/api/membership"), c=d.current;
     vipMembershipData=d;
+    scheduleVipExpiry(c&&c.expires_at);
     setText("vipStatusBadge",c&&c.vip_badge_enabled?c.badge_label:"STANDARD MEMBER");
     setText("vipCardBadge",c&&c.vip_badge_enabled?c.badge_label:"MEMBER");
     setText("vipCardName",c?c.name:"Standard Member");
