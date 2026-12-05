@@ -937,6 +937,14 @@ details.fold summary{min-height:49px;font-size:14px}
       <h3>Proof submissions</h3>
       <div id="discoveryProofQueue"><p class="note">Loading…</p></div>
     </div>
+    <div class="panel hidden" id="campaignCommunityAdmin">
+      <div class="section-head"><div><span class="eyebrow">Admin moderation</span><h2>Sponsored opportunities</h2></div></div>
+      <h3>Sponsor challenges awaiting approval</h3><div id="sponsorChallengeQueue"><p class="note">Loading…</p></div>
+      <div class="divider"></div>
+      <h3>Community jobs awaiting approval</h3><div id="communityJobApprovalQueue"><p class="note">Loading…</p></div>
+      <div class="divider"></div>
+      <h3>Job submissions awaiting review</h3><div id="communityJobReviewQueue"><p class="note">Loading…</p></div>
+    </div>
   </section>
 
   <section id="wallet" class="section" aria-label="Wallet">
@@ -2133,6 +2141,21 @@ async function submitCommunityJob(id){
   try{const d=await api("/api/community/jobs/"+id+"/submit",{method:"POST",body:JSON.stringify({proof})});toast(d.message||"Submitted.");await loadJobsBoard();}
   catch(e){toast(e.message,true);}
 }
+async function loadCommunityJobApprovalQueue(){
+  const box=el("communityJobApprovalQueue");if(!box||!isAdmin)return;
+  try{
+    const d=await api("/api/admin/community/jobs-pending");
+    box.innerHTML=!(d.items||[]).length?'<p class="note">No community jobs awaiting approval.</p>':d.items.map(j=>'<div class="panel"><strong>'+esc(j.title)+'</strong><p class="note">Advertiser '+esc(j.employer_id)+' · '+esc(j.category)+' · '+Number(j.slots)+' workers · '+esc(j.reward_usdt)+' USDT each · budget '+esc(j.budget)+' USDT</p><p>'+esc(j.description)+'</p><div class="actions"><button class="btn success smallbtn" onclick="moderateCommunityJob('+j.id+',\'approve\')">Approve & publish</button><button class="btn danger smallbtn" onclick="moderateCommunityJob('+j.id+',\'reject\')">Reject & refund</button></div></div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function moderateCommunityJob(id,action){
+  if(!confirm(action==="approve"?"Approve and publish this funded job?":"Reject this job and return its reserved budget?"))return;
+  try{
+    const d=await api("/api/admin/community/jobs-moderate",{method:"POST",body:JSON.stringify({id,action})});
+    toast(d.message||"Job review saved.");
+    await Promise.all([loadCommunityJobApprovalQueue(),loadCommunityJobQueue(),loadJobsBoard(),refreshWallet(),loadAdminSummary()]);
+  }catch(e){toast(e.message,true);}
+}
 async function loadCommunityJobQueue(){
   const box=el("communityJobReviewQueue");if(!box||!isAdmin)return;
   try{const d=await api("/api/admin/community/jobs-queue");
@@ -2328,7 +2351,10 @@ async function createCampaign(){
 }
 async function loadCampaignCommunity(){
   await Promise.all([loadJobsBoard(),loadSponsorChallenges()]);
-  if(isAdmin)await Promise.all([loadCommunityJobQueue(),loadSponsorAdminQueue()]);
+  if(isAdmin){
+    const panel=el("campaignCommunityAdmin");if(panel)panel.classList.remove("hidden");
+    await Promise.all([loadCommunityJobQueue(),loadSponsorAdminQueue(),loadCommunityJobApprovalQueue(),loadDiscoveryAdmin()]);
+  }
 }
 async function loadCampaigns(){
   const box = el("campaignList");
