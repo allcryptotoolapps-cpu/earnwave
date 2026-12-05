@@ -1436,7 +1436,7 @@ async function loadVipMembership(){
     const plans=el("vipPlanList");
     if(plans) plans.innerHTML=(d.plans||[]).length?d.plans.map(p=>{
       const list=p.benefits.length?'<ul>'+p.benefits.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>':'<p class="note">Benefits will be announced by EarnWave.</p>';
-      const price=(Number(p.price_usdt)>0?money(p.price_usdt,2)+" USDT":"")+(Number(p.price_usdt)>0&&Number(p.price_points)>0?" · ":"")+(Number(p.price_points)>0?Number(p.price_points).toLocaleString()+" pts":"");
+      const price=(Number(p.price_usdt)>0?money(p.price_usdt,8)+" USDT":"")+(Number(p.price_usdt)>0&&Number(p.price_points)>0?" · ":"")+(Number(p.price_points)>0?Number(p.price_points).toLocaleString()+" pts":"");
       const actions=(p.allow_points&&Number(p.price_points)>0?'<button class="btn secondary" type="button" onclick="selectVipPoints(\''+esc(p.code)+'\')">Buy with Points</button>':'')+(p.allow_usdt&&Number(p.price_usdt)>0?'<button class="btn" type="button" onclick="selectVipUsdt(\''+esc(p.code)+'\')">Buy with USDT</button>':'');
       return '<div class="vip-plan-card" data-accent="'+esc(p.accent)+'"><div class="row"><h3>'+esc(p.name)+'</h3><span class="badge">'+esc(p.badge_label)+'</span></div><div class="vip-plan-meta"><span>'+Number(p.duration_days)+' days</span><strong>'+(price||"Price coming soon")+'</strong></div>'+list+(actions?'<div class="vip-buy-actions">'+actions+'</div>':'<p class="note">Purchase is not currently enabled for this tier.</p>')+'</div>';
     }).join(""):'<div class="empty">No membership plans are currently available.</div>';
