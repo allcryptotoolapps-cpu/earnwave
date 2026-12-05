@@ -349,6 +349,103 @@ async def api_membership(request):
     })
 
 
+
+async def api_membership_purchase(request):
+    uid=request["tg_user"]["id"]
+    data=await body_json(request)
+    code=str(data.get("plan_code","")).strip().lower()
+    method=str(data.get("method","")).strip().lower()
+    if method not in ("points","usdt"):
+        raise web.HTTPBadRequest(text="Choose Points or USDT payment.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            plan=await c.fetchrow("SELECT * FROM vip_plans WHERE code=$1 AND is_active=TRUE FOR UPDATE",code)
+            if not plan: raise web.HTTPNotFound(text="Membership plan is unavailable.")
+            if method=="points":
+                price=int(plan["price_points"])
+                if not plan["allow_points"] or price<=0: raise web.HTTPBadRequest(text="Points payment is not available for this plan.")
+                user=await c.fetchrow("SELECT points FROM users WHERE user_id=$1 FOR UPDATE",uid)
+                if not user or int(user["points"])<price: raise web.HTTPBadRequest(text="Not enough points for this membership.")
+                order_id=await c.fetchval("""INSERT INTO vip_purchase_orders(user_id,plan_code,payment_method,amount_points,status)
+                    VALUES($1,$2,'points',$3,'paid') RETURNING order_id""",uid,code,price)
+                try:
+                    await core.apply_points(c,uid,-price,"vip_purchase","vip_order",str(order_id),f"vip_points:{order_id}")
+                except ValueError: raise web.HTTPBadRequest(text="Not enough points for this membership.")
+                await c.execute("UPDATE vip_memberships SET status='superseded' WHERE user_id=$1 AND status='active'",uid)
+                sub=await c.fetchrow("""INSERT INTO vip_memberships(user_id,plan_code,status,started_at,expires_at)
+                    VALUES($1,$2,'active',NOW(),NOW()+($3::int*INTERVAL '1 day')) RETURNING membership_id,expires_at""",
+                    uid,code,int(plan["duration_days"]))
+                await c.execute("UPDATE vip_purchase_orders SET membership_id=$1,reviewed_at=NOW() WHERE order_id=$2",sub["membership_id"],order_id)
+                return json_response({"ok":True,"status":"active","order_id":int(order_id),"expires_at":sub["expires_at"],"message":"Membership activated successfully."})
+            if not plan["allow_usdt"] or Decimal(plan["price_usdt"])<=0:
+                raise web.HTTPBadRequest(text="USDT payment is not available for this plan.")
+            network=str(data.get("network","")).upper()
+            txid=str(data.get("txid","")).strip()
+            if network not in ("TRC20","BEP20") or not core.valid_txid(txid):
+                raise web.HTTPBadRequest(text="Enter a valid network and transaction hash.")
+            txid=txid.lower().removeprefix("0x")
+            order_id=await c.fetchval("""INSERT INTO vip_purchase_orders(user_id,plan_code,payment_method,amount_usdt,network,txid,status)
+                VALUES($1,$2,'usdt',$3,$4,$5,'pending') ON CONFLICT DO NOTHING RETURNING order_id""",
+                uid,code,plan["price_usdt"],network,txid)
+            if not order_id: raise web.HTTPConflict(text="This transaction hash has already been submitted.")
+    for aid in core.ADMIN_IDS:
+        try: await core.bot.send_message(aid,f"VIP purchase #{order_id}: user {uid}, {code}, {plan['price_usdt']} USDT {network}, TXID {txid}. Review in Admin → VIP payments.")
+        except Exception: pass
+    return json_response({"ok":True,"status":"pending","order_id":int(order_id),"message":"Payment proof submitted. Membership activates after blockchain verification."})
+
+
+async def admin_vip_payments(request):
+    await require_admin(request)
+    async with core.db_pool.acquire() as c:
+        rows=await c.fetch("""SELECT o.order_id,o.user_id,o.plan_code,p.name,o.amount_usdt,o.network,o.txid,o.status,o.created_at
+            FROM vip_purchase_orders o JOIN vip_plans p ON p.code=o.plan_code
+            WHERE o.payment_method='usdt' ORDER BY o.order_id DESC LIMIT 50""")
+    return json_response({"orders":[{"id":int(x["order_id"]),"user_id":int(x["user_id"]),"plan_code":x["plan_code"],
+        "name":x["name"],"amount_usdt":str(x["amount_usdt"]),"network":x["network"],"txid":x["txid"],
+        "status":x["status"],"created_at":x["created_at"]} for x in rows]})
+
+
+async def admin_vip_payment_action(request):
+    await require_admin(request)
+    data=await body_json(request)
+    try: order_id=int(data.get("id"))
+    except (TypeError,ValueError): raise web.HTTPBadRequest(text="Invalid VIP order ID.")
+    action=str(data.get("action","")).lower()
+    if action not in ("approve","reject"): raise web.HTTPBadRequest(text="Unknown payment action.")
+    async with core.db_pool.acquire() as c:
+        order=await c.fetchrow("""SELECT o.*,p.duration_days FROM vip_purchase_orders o
+            JOIN vip_plans p ON p.code=o.plan_code WHERE o.order_id=$1 AND o.payment_method='usdt' AND o.status='pending'""",order_id)
+    if not order: raise web.HTTPNotFound(text="Pending VIP payment not found.")
+    if action=="reject":
+        async with core.db_pool.acquire() as c:
+            changed=await c.fetchrow("""UPDATE vip_purchase_orders SET status='rejected',reviewed_at=NOW(),reviewed_by=$1
+                WHERE order_id=$2 AND status='pending' RETURNING user_id""",request["tg_user"]["id"],order_id)
+        if not changed: raise web.HTTPConflict(text="VIP payment was already processed.")
+        try: await core.bot.send_message(changed["user_id"],f"Your VIP membership payment #{order_id} was rejected. Contact support if you believe this is an error.")
+        except Exception: pass
+        return json_response({"ok":True,"message":"VIP payment rejected."})
+    try:
+        verified=await core.verify_deposit_on_blockchain(order["network"],order["txid"],order["amount_usdt"])
+    except Exception as exc:
+        print("VIP payment verification error:",repr(exc))
+        raise web.HTTPBadGateway(text="Blockchain verification unavailable; no membership activated.")
+    if not verified: raise web.HTTPBadRequest(text="Blockchain verification failed; no membership activated.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            await c.execute("SELECT pg_advisory_xact_lock(hashtext($1))",order["txid"].lower())
+            current=await c.fetchrow("""SELECT * FROM vip_purchase_orders WHERE order_id=$1 AND status='pending' FOR UPDATE""",order_id)
+            if not current: raise web.HTTPConflict(text="VIP payment was already processed.")
+            await c.execute("UPDATE vip_memberships SET status='superseded' WHERE user_id=$1 AND status='active'",current["user_id"])
+            sub=await c.fetchrow("""INSERT INTO vip_memberships(user_id,plan_code,status,started_at,expires_at)
+                VALUES($1,$2,'active',NOW(),NOW()+($3::int*INTERVAL '1 day')) RETURNING membership_id,expires_at""",
+                current["user_id"],current["plan_code"],int(order["duration_days"]))
+            await c.execute("""UPDATE vip_purchase_orders SET status='approved',membership_id=$1,reviewed_at=NOW(),reviewed_by=$2
+                WHERE order_id=$3""",sub["membership_id"],request["tg_user"]["id"],order_id)
+    try: await core.bot.send_message(current["user_id"],f"Your VIP membership is now active until {sub['expires_at']}.")
+    except Exception: pass
+    return json_response({"ok":True,"message":"Blockchain verified. VIP membership activated."})
+
+
 async def admin_vip_plans(request):
     await require_admin(request)
     async with core.db_pool.acquire() as c:
@@ -1088,7 +1185,7 @@ async def create_web_app():
     app.router.add_static("/assets/", WEB_DIR, show_index=False)
     app.router.add_get("/health", lambda r: web.Response(text="EarnWave Mini App is running"))
     app.router.add_get("/api/me", api_me)
-    app.router.add_get("/api/membership", api_membership)
+    app.router.add_get("/api/membership", api_membership)\n    app.router.add_post("/api/membership/purchase", api_membership_purchase)\n    app.router.add_get("/api/admin/vip-payments", admin_vip_payments)\n    app.router.add_post("/api/admin/vip-payment-action", admin_vip_payment_action)
     app.router.add_get("/api/admin/vip-plans", admin_vip_plans)
     app.router.add_post("/api/admin/vip-plans", admin_vip_plan_save)
     app.router.add_post("/api/admin/vip-membership", admin_vip_membership_action)
@@ -1137,6 +1234,8 @@ async def main():
             duration_days INTEGER NOT NULL DEFAULT 30 CHECK(duration_days BETWEEN 1 AND 3650),
             price_usdt NUMERIC(20,8) NOT NULL DEFAULT 0 CHECK(price_usdt>=0),
             price_points BIGINT NOT NULL DEFAULT 0 CHECK(price_points>=0),
+            allow_usdt BOOLEAN NOT NULL DEFAULT TRUE,
+            allow_points BOOLEAN NOT NULL DEFAULT TRUE,
             benefits TEXT[] NOT NULL DEFAULT '{}',
             is_active BOOLEAN NOT NULL DEFAULT TRUE,
             sort_order INTEGER NOT NULL DEFAULT 0,
@@ -1153,6 +1252,8 @@ async def main():
             granted_by BIGINT,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )""")
+        await c.execute("""ALTER TABLE vip_plans ADD COLUMN IF NOT EXISTS allow_usdt BOOLEAN NOT NULL DEFAULT TRUE""")
+        await c.execute("""ALTER TABLE vip_plans ADD COLUMN IF NOT EXISTS allow_points BOOLEAN NOT NULL DEFAULT TRUE""")
         await c.execute("""CREATE INDEX IF NOT EXISTS vip_memberships_user_status_idx
             ON vip_memberships(user_id,status,expires_at DESC)""")
         await c.execute("""INSERT INTO vip_plans(code,name,badge_label,accent,sort_order)
@@ -1161,42 +1262,25 @@ async def main():
                   ('gold','Gold','VIP GOLD','gold',30),
                   ('diamond','Diamond','VIP DIAMOND','diamond',40),
                   ('elite','Elite','VIP ELITE','violet',50)
-            ON CONFLICT(code) DO NOTHING""")
-
-        await c.execute("""CREATE TABLE IF NOT EXISTS vip_plans(
-            plan_id BIGSERIAL PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
-            name TEXT NOT NULL,
-            badge_label TEXT NOT NULL DEFAULT 'VIP',
-            accent TEXT NOT NULL DEFAULT 'gold',
-            duration_days INTEGER NOT NULL DEFAULT 30 CHECK(duration_days BETWEEN 1 AND 3650),
-            price_usdt NUMERIC(20,8) NOT NULL DEFAULT 0 CHECK(price_usdt>=0),
-            price_points BIGINT NOT NULL DEFAULT 0 CHECK(price_points>=0),
-            benefits TEXT[] NOT NULL DEFAULT '{}',
-            is_active BOOLEAN NOT NULL DEFAULT TRUE,
-            sort_order INTEGER NOT NULL DEFAULT 0,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )""")
-        await c.execute("""CREATE TABLE IF NOT EXISTS vip_memberships(
-            membership_id BIGSERIAL PRIMARY KEY,
+            ON CONFLICT(code) DO NOTHING""")        await c.execute("""CREATE TABLE IF NOT EXISTS vip_purchase_orders(
+            order_id BIGSERIAL PRIMARY KEY,
             user_id BIGINT NOT NULL REFERENCES users(user_id),
             plan_code TEXT NOT NULL REFERENCES vip_plans(code),
-            status TEXT NOT NULL CHECK(status IN ('active','expired','revoked','superseded')),
-            started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            expires_at TIMESTAMPTZ NOT NULL,
-            granted_by BIGINT,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            payment_method TEXT NOT NULL CHECK(payment_method IN ('points','usdt')),
+            amount_usdt NUMERIC(20,8),
+            amount_points BIGINT,
+            network TEXT,
+            txid TEXT,
+            status TEXT NOT NULL CHECK(status IN ('pending','approved','rejected','paid')),
+            membership_id BIGINT REFERENCES vip_memberships(membership_id),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            reviewed_at TIMESTAMPTZ,
+            reviewed_by BIGINT
         )""")
-        await c.execute("""CREATE INDEX IF NOT EXISTS vip_memberships_user_status_idx
-            ON vip_memberships(user_id,status,expires_at DESC)""")
-        await c.execute("""INSERT INTO vip_plans(code,name,badge_label,accent,sort_order)
-            VALUES('bronze','Bronze','VIP BRONZE','bronze',10),
-                  ('silver','Silver','VIP SILVER','silver',20),
-                  ('gold','Gold','VIP GOLD','gold',30),
-                  ('diamond','Diamond','VIP DIAMOND','diamond',40),
-                  ('elite','Elite','VIP ELITE','violet',50)
-            ON CONFLICT(code) DO NOTHING""")
+        await c.execute("""CREATE UNIQUE INDEX IF NOT EXISTS vip_purchase_unique_txid
+            ON vip_purchase_orders(network,LOWER(txid)) WHERE txid IS NOT NULL""")
+        await c.execute("""CREATE INDEX IF NOT EXISTS vip_purchase_user_created_idx
+            ON vip_purchase_orders(user_id,created_at DESC)""")
 
         await c.execute("""CREATE TABLE IF NOT EXISTS monetag_ad_sessions(
             ymid TEXT PRIMARY KEY,
