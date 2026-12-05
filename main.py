@@ -9,6 +9,7 @@ from decimal import Decimal, InvalidOperation, ROUND_DOWN
 
 import aiohttp
 import asyncpg
+import content_policy
 from aiohttp import web
 from aiogram import Bot, Dispatcher
 from aiogram.filters import CommandStart, Command
@@ -1795,6 +1796,10 @@ async def create_campaign(message: Message):
         title,link,target_s,reward_s=parts
         target=int(target_s); reward=parse_usdt(reward_s)
         if not title or target<1 or target>100000: raise ValueError
+        prohibited=content_policy.disallowed_reason(title,link)
+        if prohibited:
+            await message.answer("This campaign appears to involve prohibited "+prohibited+" content.")
+            return
         chat=await get_public_chat(link)
         budget=(reward*target).quantize(Decimal("0.00000001"))
         if budget<1: await message.answer("Campaign budget must be at least 1 USDT."); return
