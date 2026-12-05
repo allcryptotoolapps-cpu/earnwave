@@ -1846,6 +1846,8 @@ async def adv_withdraw(message: Message):
         _,amt,network,wallet=message.text.split(maxsplit=3)
         amount=parse_usdt(amt); network=network.upper()
         if network not in {"TRC20","BEP20"} or not valid_wallet(network,wallet): raise ValueError
+        if network=="TRC20" and amount!=amount.quantize(Decimal("0.000001")):
+            await message.answer("TRC20 USDT withdrawals support up to 6 decimal places."); return
         minimum=Decimal(str(await get_setting("adv_min_withdraw","10")))
         if amount<minimum: await message.answer(f"Minimum advertiser withdrawal: {minimum} USDT."); return
         uid=message.from_user.id
