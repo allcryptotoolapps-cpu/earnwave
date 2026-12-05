@@ -1,0 +1,51 @@
+import ast
+import unittest
+from decimal import Decimal, ROUND_DOWN, ROUND_UP
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MAIN_SOURCE = (ROOT / "main.py").read_text(encoding="utf-8")
+
+
+def load_budget_helper():
+    tree = ast.parse(MAIN_SOURCE)
+    node = next(
+        item for item in tree.body
+        if isinstance(item, ast.FunctionDef) and item.name == "campaign_budget_breakdown"
+    )
+    namespace = {"Decimal": Decimal, "ROUND_DOWN": ROUND_DOWN, "ROUND_UP": ROUND_UP}
+    exec(compile(ast.Module(body=[node], type_ignores=[]), "main.py", "exec"), namespace)
+    return namespace["campaign_budget_breakdown"]
+
+
+class CampaignCommissionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.calculate = load_budget_helper()
+
+    def test_one_dollar_reward_pool_requires_one_twenty_five_gross(self):
+        gross, reward_pool, commission = self.calculate(Decimal("0.01"), 100, Decimal("20"))
+        self.assertEqual(gross, Decimal("1.25000000"))
+        self.assertEqual(reward_pool, Decimal("1.00000000"))
+        self.assertEqual(commission, Decimal("0.25000000"))
+
+    def test_three_cent_reward_is_split_without_precision_loss(self):
+        gross, reward_pool, commission = self.calculate(Decimal("0.03"), 10, Decimal("20"))
+        self.assertEqual(gross, Decimal("0.37500000"))
+        self.assertEqual(reward_pool, Decimal("0.30000000"))
+        self.assertEqual(commission, Decimal("0.07500000"))
+
+    def test_zero_commission_leaves_full_reward_pool(self):
+        gross, reward_pool, commission = self.calculate(Decimal("0.03"), 10, Decimal("0"))
+        self.assertEqual(gross, Decimal("0.30000000"))
+        self.assertEqual(reward_pool, Decimal("0.30000000"))
+        self.assertEqual(commission, Decimal("0E-8"))
+
+    def test_commission_cannot_reach_one_hundred_percent(self):
+        with self.assertRaises(ValueError):
+            self.calculate(Decimal("0.01"), 10, Decimal("100"))
+
+
+if __name__ == "__main__":
+    unittest.main()
