@@ -233,7 +233,12 @@ async def submit_campaign(request, core):
         task_type=camp["task_type"]
         if task_type in AUTO_TELEGRAM:
             try:
-                chat=await core.bot.get_chat(camp["target_url"])
+                from urllib.parse import urlparse
+                parsed=urlparse(camp["target_url"])
+                username=parsed.path.strip("/").split("/")[0]
+                if not username or not re.fullmatch(r"[A-Za-z0-9_]{5,}", username):
+                    raise ValueError("Invalid public Telegram channel URL")
+                chat=await core.bot.get_chat("@" + username)
                 member=await core.bot.get_chat_member(chat.id,uid)
                 is_member=member.status in ("member","administrator","creator") or (member.status=="restricted" and getattr(member,"is_member",False))
             except Exception:
@@ -318,10 +323,63 @@ async def admin_review(request, core, require_admin):
     return _json({"ok":True,"message":"Submission approved and points credited." if action=="approve" else "Submission rejected."})
 
 
+
+async def my_campaigns(request, core):
+    uid=request["tg_user"]["id"]
+    async with core.db_pool.acquire() as c:
+        rows=await c.fetch("""SELECT campaign_id,title,platform,task_type,target_count,completed_count,
+            reward_usdt,total_budget,spent_usdt,status,created_at
+            FROM discovery_campaigns WHERE advertiser_id=$1 ORDER BY campaign_id DESC LIMIT 100""",uid)
+    return _json({"campaigns":[{"id":r["campaign_id"],"title":r["title"],"platform":r["platform"],
+        "task_type":r["task_type"],"target":r["target_count"],"completed":r["completed_count"],
+        "reward_usdt":str(r["reward_usdt"]),"budget":str(r["total_budget"]),
+        "spent":str(r["spent_usdt"]),"remaining":str(max(Decimal("0"),r["total_budget"]-r["spent_usdt"])),
+        "status":r["status"],"created_at":r["created_at"].isoformat()} for r in rows]})
+
+
+async def admin_campaign_queue(request, core, require_admin):
+    await require_admin(request)
+    async with core.db_pool.acquire() as c:
+        rows=await c.fetch("""SELECT campaign_id,advertiser_id,title,description,platform,category,
+            task_type,target_url,image_url,target_count,reward_usdt,total_budget,created_at
+            FROM discovery_campaigns WHERE status='pending' ORDER BY created_at ASC LIMIT 100""")
+    return _json({"items":[{"id":r["campaign_id"],"advertiser_id":r["advertiser_id"],
+        "title":r["title"],"description":r["description"],"platform":r["platform"],
+        "category":r["category"],"task_type":r["task_type"],"target_url":r["target_url"],
+        "image_url":r["image_url"],"target":r["target_count"],"reward_usdt":str(r["reward_usdt"]),
+        "budget":str(r["total_budget"])} for r in rows]})
+
+
+async def admin_campaign_review(request, core, require_admin):
+    await require_admin(request)
+    data=await request.json()
+    try: cid=int(data.get("id"))
+    except Exception: raise web.HTTPBadRequest(text="Invalid campaign.")
+    action=str(data.get("action",""))
+    if action not in {"approve","reject"}: raise web.HTTPBadRequest(text="Choose approve or reject.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            row=await c.fetchrow("SELECT * FROM discovery_campaigns WHERE campaign_id=$1 FOR UPDATE",cid)
+            if not row or row["status"]!="pending": raise web.HTTPConflict(text="Campaign already reviewed.")
+            if action=="approve":
+                await c.execute("UPDATE discovery_campaigns SET status='active',updated_at=NOW() WHERE campaign_id=$1",cid)
+            else:
+                await c.execute("UPDATE discovery_campaigns SET status='rejected',updated_at=NOW() WHERE campaign_id=$1",cid)
+                remaining=row["total_budget"]-row["spent_usdt"]
+                if remaining>0:
+                    await c.execute("""UPDATE advertiser_wallets SET available=available+$1,
+                        reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2 AND reserved >= $1""",
+                        remaining,row["advertiser_id"])
+    return _json({"ok":True,"message":"Campaign published." if action=="approve" else "Campaign rejected and reserved budget released."})
+
+
 def register_routes(app,core,require_admin):
     app.router.add_post("/api/discovery/image",upload_image)
     app.router.add_post("/api/discovery/campaigns",lambda r:create_campaign(r,core))
     app.router.add_get("/api/discovery/campaigns",lambda r:list_campaigns(r,core))
+    app.router.add_get("/api/discovery/my-campaigns",lambda r:my_campaigns(r,core))
     app.router.add_post("/api/discovery/campaigns/{cid}/submit",lambda r:submit_campaign(r,core))
+    app.router.add_get("/api/admin/discovery/campaigns",lambda r:admin_campaign_queue(r,core,require_admin))
+    app.router.add_post("/api/admin/discovery/campaign-review",lambda r:admin_campaign_review(r,core,require_admin))
     app.router.add_get("/api/admin/discovery/queue",lambda r:admin_queue(r,core,require_admin))
     app.router.add_post("/api/admin/discovery/review",lambda r:admin_review(r,core,require_admin))
