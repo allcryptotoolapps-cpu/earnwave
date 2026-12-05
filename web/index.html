@@ -954,19 +954,18 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
   <button class="back" type="button" onclick="navigate('home')">Back</button>
   <div class="intro"><span class="eyebrow">Account updates</span><h1>Notifications</h1><p class="lede">Rewards, payment updates and important account alerts.</p></div>
   <div class="panel" style="margin-bottom:18px">
-      <div class="section-head" style="margin-top:0"><div><span class="eyebrow">What's new</span><h2>Announcements</h2></div>
-        <button class="quiet-link" type="button" id="markNotificationsRead" onclick="markNotificationsRead()">Mark all read</button>
-      </div>
-      <div id="announcementList"><div class="empty">Loading announcements…</div></div>
-    </div>
+    <div class="section-head" style="margin-top:0"><div><span class="eyebrow">What's new</span><h2>Announcements</h2></div></div>
+    <div id="announcementList"><div class="empty">Loading announcements…</div></div>
+  </div>
   <div class="panel" style="margin-bottom:18px"><h2>Contact Support</h2><p class="note">Send a request and see replies from EarnWave support.</p>
     <label for="supportSubject">Subject</label><input id="supportSubject" maxlength="120" placeholder="What do you need help with?">
     <label for="supportMessage">Message</label><textarea id="supportMessage" rows="3" maxlength="3000" placeholder="Explain the issue…"></textarea>
     <button class="btn" type="button" onclick="submitSupportTicket()">Send request</button>
     <div id="supportTicketList" style="margin-top:12px"><div class="empty">Your support requests will appear here.</div></div>
   </div>
-  <div id="notificationList"><div class="empty">Your important updates will appear here.</div></div>
-    </div>
+  <div class="panel" style="margin-bottom:18px"><div class="section-head"><h2>Notification Center <span class="badge" id="notificationUnread">0 new</span></h2><button class="quiet-link" type="button" id="markNotificationsRead" onclick="markNotificationsRead()">Mark all read</button></div>
+    <div id="notificationList"><div class="empty">Your important updates will appear here.</div></div>
+  </div>
 </section>
 <section id="activity" class="section" aria-label="Activity and history">
   <button class="back" type="button" onclick="navigate('home')">Back</button>
