@@ -477,7 +477,7 @@ async def api_leaderboard(request):
     earning_reasons = [
         "task", "campaign", "referral", "ad_monetag", "ad_adsun",
         "daily_checkin", "daily_knowledge", "skill_challenge",
-        "community_job", "sponsor_challenge", "community_contribution",
+        "community_job", "sponsor_challenge", "community_contribution", "official_task",
     ]
     excluded_admins = list(core.ADMIN_IDS)
     since = None
@@ -1785,7 +1785,8 @@ async def admin_summary(request):
         data={"users":await c.fetchval("SELECT COUNT(*) FROM users"),"points":await c.fetchval("SELECT COALESCE(SUM(points),0) FROM users"),
           "pending_withdrawals":await c.fetchval("SELECT COUNT(*) FROM withdrawals WHERE status='pending'"),
           "pending_deposits":await c.fetchval("SELECT COUNT(*) FROM advertiser_transactions WHERE tx_type='deposit' AND status='pending'"),
-          "pending_submissions":await c.fetchval("SELECT COUNT(*) FROM submissions WHERE status='pending'"),
+          "pending_submissions":(int(await c.fetchval("SELECT COUNT(*) FROM submissions WHERE status='pending'") or 0)
+                                + int(await c.fetchval("SELECT COUNT(*) FROM official_task_completions WHERE status='pending'") or 0)),
           "pending_campaigns":await c.fetchval("SELECT COUNT(*) FROM campaigns WHERE status IN ('pending_payment','pending_review')")}
     return json_response(data)
 
