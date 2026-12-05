@@ -623,6 +623,10 @@ async def api_vip_support_create(request):
                ORDER BY m.expires_at DESC LIMIT 1""",uid)
         if not membership:
             raise web.HTTPForbidden(text="Priority Support is available only with an eligible active VIP plan.")
+        open_count=await c.fetchval(
+            "SELECT COUNT(*) FROM vip_support_tickets WHERE user_id=$1 AND status IN ('open','in_progress')",uid)
+        if int(open_count or 0)>=3:
+            raise web.HTTPTooManyRequests(text="You already have 3 open priority support requests. Please wait for a response.")
         row=await c.fetchrow(
             """INSERT INTO vip_support_tickets(user_id,membership_id,subject,message)
                VALUES($1,$2,$3,$4) RETURNING ticket_id,created_at""",
