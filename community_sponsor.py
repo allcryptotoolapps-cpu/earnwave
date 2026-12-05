@@ -1,6 +1,7 @@
 """Advertiser-funded community sponsor challenges."""
 from aiohttp import web
 import json
+import content_policy
 
 def out(data): return web.json_response(data)
 async def body(request):
@@ -60,6 +61,9 @@ async def create_challenge(request):
     answer=data.get("answer")
     if not title or len(title)>160 or not desc or len(desc)>2000 or not question or len(question)>500:
         raise web.HTTPBadRequest(text="Enter a title, description, and question.")
+    prohibited=content_policy.disallowed_reason(title,desc,question," ".join(str(x) for x in (options or [])))
+    if prohibited:
+        raise web.HTTPForbidden(text="This sponsor challenge appears to involve prohibited "+prohibited+" content.")
     if not isinstance(options,list) or not 2<=len(options)<=6 or isinstance(answer,bool) or not isinstance(answer,int) or not 0<=answer<len(options):
         raise web.HTTPBadRequest(text="Provide 2–6 options and a valid answer index.")
     options=[" ".join(str(x).split())[:200] for x in options]
