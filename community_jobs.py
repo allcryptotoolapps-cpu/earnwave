@@ -1,5 +1,6 @@
 """Funded community micro-jobs, independent of advertiser Campaigns."""
 from aiohttp import web
+import content_policy
 import json
 
 def out(data): return web.json_response(data)
@@ -65,6 +66,9 @@ async def create_job(request):
         raise web.HTTPBadRequest(text="Enter a valid USDT reward and number of slots.")
     if not title or len(title)>160 or not desc or len(desc)>3000 or not 1<=slots<=100:
         raise web.HTTPBadRequest(text="Enter a title, instructions, and 1–100 slots.")
+    prohibited=content_policy.disallowed_reason(title,desc,category)
+    if prohibited:
+        raise web.HTTPForbidden(text="This job appears to involve prohibited "+prohibited+" content.")
     points_value=reward*core.Decimal("1000")
     if points_value!=points_value.to_integral_value() or points_value<10:
         raise web.HTTPBadRequest(text="Reward must be at least 0.01 USDT and use up to 3 decimal places.")
