@@ -2404,11 +2404,9 @@ async def admin_deposit_credit_late(request):
     if not result.get("ok"):
         raise web.HTTPBadRequest(text=result.get("error") or "No funds credited")
     async with core.db_pool.acquire() as c:
-        await add_notification(
-            c, result["user_id"], "deposit", "Deposit credited",
-            f"Your {result['amount']} USDT deposit was verified and added to your advertiser balance.",
-            f"deposit-late:{record_id}:credited",
-        )
+        async with c.transaction():
+            await add_notification(c,result["user_id"],"deposit","Deposit credited",f"Your {result['amount']} USDT deposit was verified and added to your advertiser balance.",f"deposit-late:{record_id}:credited")
+            await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'credit_late_deposit','deposit_review',$2,$3::jsonb)",request["tg_user"]["id"],str(record_id),json.dumps({"user_id":int(result["user_id"]),"amount_usdt":str(result["amount"])}))
     return json_response({"ok": True, "message": f"Credited {result['amount']} USDT.", **result})
 
 
@@ -2433,6 +2431,7 @@ async def admin_deposit_action(request):
                     "note": core.DEPOSIT_ATTRIBUTION_NOTE,
                 })
                 await add_notification(c, current["user_id"], "deposit", "Deposit rejected", "Your deposit proof was rejected and no funds were credited.", f"deposit:{tid}:rejected")
+                await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'reject_advertiser_deposit','advertiser_transaction',$2,$3::jsonb)",request["tg_user"]["id"],str(tid),json.dumps({"user_id":int(current["user_id"]),"invoice_id":int(current["invoice_id"]) if current["invoice_id"] else None}))
         return json_response({"ok":True,"message":"Deposit rejected."})
     async with core.db_pool.acquire() as c:
         proof = await c.fetchrow(
@@ -2460,11 +2459,9 @@ async def admin_deposit_action(request):
             raise web.HTTPConflict(text=message)
         raise web.HTTPBadRequest(text=message)
     async with core.db_pool.acquire() as c:
-        await add_notification(
-            c, result["user_id"], "deposit", "Deposit credited",
-            f"Your {result['amount']} USDT deposit was verified and added to your advertiser balance.",
-            f"deposit:{tid}:approved",
-        )
+        async with c.transaction():
+            await add_notification(c,result["user_id"],"deposit","Deposit credited",f"Your {result['amount']} USDT deposit was verified and added to your advertiser balance.",f"deposit:{tid}:approved")
+            await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'approve_advertiser_deposit','advertiser_transaction',$2,$3::jsonb)",request["tg_user"]["id"],str(tid),json.dumps({"user_id":int(result["user_id"]),"amount_usdt":str(result["amount"])}))
     return json_response({"ok":True,"message":f"Verified and credited {result['amount']} USDT. {core.DEPOSIT_ATTRIBUTION_NOTE}"})
 
 
@@ -2476,15 +2473,17 @@ async def admin_advwithdraw_action(request):
     async with core.db_pool.acquire() as c:
         async with c.transaction():
             if action=="approve":
-                r=await c.fetchrow("UPDATE advertiser_withdrawals SET status='approved' WHERE withdrawal_id=$1 AND status='pending' RETURNING user_id",wid)
+                r=await c.fetchrow("UPDATE advertiser_withdrawals SET status='approved' WHERE withdrawal_id=$1 AND status='pending' RETURNING user_id,amount",wid)
                 if r:
                     await c.execute("UPDATE advertiser_transactions SET status='approved' WHERE note=$1 AND status='pending'",f"Withdrawal request #{wid}")
+                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'approve_advertiser_withdrawal','advertiser_withdrawal',$2,$3::jsonb)",request["tg_user"]["id"],str(wid),json.dumps({"user_id":int(r["user_id"]),"amount_usdt":str(r["amount"])}))
                     await add_notification(c, r["user_id"], "withdrawal", "Advertiser withdrawal approved", "Your advertiser withdrawal was approved and is awaiting payment.", f"adv-withdrawal:{wid}:approved")
             elif action=="reject":
                 r=await c.fetchrow("UPDATE advertiser_withdrawals SET status='rejected' WHERE withdrawal_id=$1 AND status='pending' RETURNING user_id,amount",wid)
                 if r:
                     await c.execute("UPDATE advertiser_wallets SET available=available+$1,updated_at=NOW() WHERE user_id=$2",r["amount"],r["user_id"])
                     await c.execute("UPDATE advertiser_transactions SET status='rejected' WHERE note=$1",f"Withdrawal request #{wid}")
+                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'reject_advertiser_withdrawal','advertiser_withdrawal',$2,$3::jsonb)",request["tg_user"]["id"],str(wid),json.dumps({"user_id":int(r["user_id"]),"refund_usdt":str(r["amount"])}))
                     await add_notification(c, r["user_id"], "withdrawal", "Advertiser withdrawal rejected", f"Your {r['amount']:.2f} USDT was returned to your available balance.", f"adv-withdrawal:{wid}:rejected")
             elif action=="paid":
                 txid=str(data.get("txid","")).strip()
@@ -2493,6 +2492,7 @@ async def admin_advwithdraw_action(request):
                 r=await c.fetchrow("UPDATE advertiser_withdrawals SET status='paid',txid=$1 WHERE withdrawal_id=$2 AND status='approved' RETURNING user_id",txid,wid)
                 if r:
                     await c.execute("UPDATE advertiser_transactions SET status='paid' WHERE note=$1",f"Withdrawal request #{wid}")
+                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'pay_advertiser_withdrawal','advertiser_withdrawal',$2,$3::jsonb)",request["tg_user"]["id"],str(wid),json.dumps({"user_id":int(r["user_id"]),"txid":txid}))
                     await add_notification(c, r["user_id"], "withdrawal", "Advertiser withdrawal paid", "Your advertiser withdrawal has been marked as paid.", f"adv-withdrawal:{wid}:paid")
             else: raise web.HTTPBadRequest(text="Unknown action")
             if not r: raise web.HTTPNotFound(text="Request not found or already processed")
