@@ -337,15 +337,21 @@ async def api_membership(request):
         )
         current = await c.fetchrow(
             """SELECT m.membership_id,m.status,m.started_at,m.expires_at,
-                      p.code,p.name,p.badge_label,p.accent,p.benefits
+                      p.code,p.name,p.badge_label,p.accent,p.benefits,
+                      p.vip_badge_enabled,p.priority_support_enabled,p.early_access_enabled
                FROM vip_memberships m JOIN vip_plans p ON p.code=m.plan_code
                WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
                ORDER BY m.expires_at DESC LIMIT 1""", uid
         )
         plans = await c.fetch(
             """SELECT code,name,badge_label,accent,duration_days,price_usdt,
-                      price_points,allow_usdt,allow_points,benefits,sort_order
+                      price_points,allow_usdt,allow_points,vip_badge_enabled,priority_support_enabled,
+                      early_access_enabled,benefits,sort_order
                FROM vip_plans WHERE is_active=TRUE ORDER BY sort_order, plan_id"""
+        )
+        support_tickets = await c.fetch(
+            """SELECT ticket_id,subject,message,status,admin_note,created_at,updated_at
+               FROM vip_support_tickets WHERE user_id=$1 ORDER BY ticket_id DESC LIMIT 10""", uid
         )
         history = await c.fetch(
             """SELECT m.membership_id,m.plan_code,p.name,m.status,m.started_at,m.expires_at
@@ -361,14 +367,22 @@ async def api_membership(request):
                 "accent":p["accent"],"duration_days":int(p["duration_days"]),
                 "price_usdt":str(p["price_usdt"]),"price_points":int(p["price_points"]),
                 "allow_usdt":bool(p["allow_usdt"]),"allow_points":bool(p["allow_points"]),
+                "vip_badge_enabled":bool(p["vip_badge_enabled"]),
+                "priority_support_enabled":bool(p["priority_support_enabled"]),
+                "early_access_enabled":bool(p["early_access_enabled"]),
                 "benefits":list(p["benefits"] or [])}
     return json_response({
         "current": ({"id":int(current["membership_id"]),"status":current["status"],
                      "started_at":current["started_at"],"expires_at":current["expires_at"],
                      "code":current["code"],"name":current["name"],
                      "badge_label":current["badge_label"],"accent":current["accent"],
+                     "vip_badge_enabled":bool(current["vip_badge_enabled"]),
+                     "priority_support_enabled":bool(current["priority_support_enabled"]),
+                     "early_access_enabled":bool(current["early_access_enabled"]),
+                     "entitlements":{"vip_badge":bool(current["vip_badge_enabled"]),"priority_support":bool(current["priority_support_enabled"]),"early_access":bool(current["early_access_enabled"])},
                      "benefits":list(current["benefits"] or [])} if current else None),
         "plans":[plan_json(p) for p in plans],
+        "support_tickets":[{"id":int(x["ticket_id"]),"subject":x["subject"],"message":x["message"],"status":x["status"],"admin_note":x["admin_note"],"created_at":x["created_at"],"updated_at":x["updated_at"]} for x in support_tickets],
         "payment_addresses":{"TRC20":str(await core.get_setting("deposit_address_TRC20",core.USDT_TRC20_ADDRESS) or ""),
                              "BEP20":str(await core.get_setting("deposit_address_BEP20",core.USDT_BEP20_ADDRESS) or "")},
         "history":[{"id":int(x["membership_id"]),"plan_code":x["plan_code"],
@@ -493,13 +507,17 @@ async def admin_vip_plans(request):
     async with core.db_pool.acquire() as c:
         rows = await c.fetch(
             """SELECT plan_id,code,name,badge_label,accent,duration_days,
-                      price_usdt,price_points,allow_usdt,allow_points,benefits,is_active,sort_order
+                      price_usdt,price_points,allow_usdt,allow_points,vip_badge_enabled,
+                      priority_support_enabled,early_access_enabled,benefits,is_active,sort_order
                FROM vip_plans ORDER BY sort_order,plan_id"""
         )
     return json_response({"plans":[{"id":int(x["plan_id"]),"code":x["code"],"name":x["name"],
         "badge_label":x["badge_label"],"accent":x["accent"],"duration_days":int(x["duration_days"]),
         "price_usdt":str(x["price_usdt"]),"price_points":int(x["price_points"]),
         "allow_usdt":bool(x["allow_usdt"]),"allow_points":bool(x["allow_points"]),
+        "vip_badge_enabled":bool(x["vip_badge_enabled"]),
+        "priority_support_enabled":bool(x["priority_support_enabled"]),
+        "early_access_enabled":bool(x["early_access_enabled"]),
         "benefits":list(x["benefits"] or []),"is_active":x["is_active"],
         "sort_order":int(x["sort_order"])} for x in rows]})
 
@@ -1282,6 +1300,9 @@ async def main():
             price_points BIGINT NOT NULL DEFAULT 0 CHECK(price_points>=0),
             allow_usdt BOOLEAN NOT NULL DEFAULT TRUE,
             allow_points BOOLEAN NOT NULL DEFAULT TRUE,
+            vip_badge_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+            priority_support_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+            early_access_enabled BOOLEAN NOT NULL DEFAULT FALSE,
             benefits TEXT[] NOT NULL DEFAULT '{}',
             is_active BOOLEAN NOT NULL DEFAULT TRUE,
             sort_order INTEGER NOT NULL DEFAULT 0,
@@ -1300,6 +1321,9 @@ async def main():
         )""")
         await c.execute("""ALTER TABLE vip_plans ADD COLUMN IF NOT EXISTS allow_usdt BOOLEAN NOT NULL DEFAULT TRUE""")
         await c.execute("""ALTER TABLE vip_plans ADD COLUMN IF NOT EXISTS allow_points BOOLEAN NOT NULL DEFAULT TRUE""")
+        await c.execute("""ALTER TABLE vip_plans ADD COLUMN IF NOT EXISTS vip_badge_enabled BOOLEAN NOT NULL DEFAULT TRUE""")
+        await c.execute("""ALTER TABLE vip_plans ADD COLUMN IF NOT EXISTS priority_support_enabled BOOLEAN NOT NULL DEFAULT FALSE""")
+        await c.execute("""ALTER TABLE vip_plans ADD COLUMN IF NOT EXISTS early_access_enabled BOOLEAN NOT NULL DEFAULT FALSE""")
         await c.execute("""CREATE INDEX IF NOT EXISTS vip_memberships_user_status_idx
             ON vip_memberships(user_id,status,expires_at DESC)""")
         await c.execute("""INSERT INTO vip_plans(code,name,badge_label,accent,sort_order)
@@ -1309,6 +1333,21 @@ async def main():
                   ('diamond','Diamond','VIP DIAMOND','diamond',40),
                   ('elite','Elite','VIP ELITE','violet',50)
             ON CONFLICT(code) DO NOTHING""")
+
+        await c.execute("""CREATE TABLE IF NOT EXISTS vip_support_tickets(
+            ticket_id BIGSERIAL PRIMARY KEY,
+            user_id BIGINT NOT NULL REFERENCES users(user_id),
+            membership_id BIGINT NOT NULL REFERENCES vip_memberships(membership_id),
+            subject VARCHAR(100) NOT NULL,
+            message TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','in_progress','resolved','closed')),
+            admin_note TEXT,
+            handled_by BIGINT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )""")
+        await c.execute("""CREATE INDEX IF NOT EXISTS vip_support_user_created_idx ON vip_support_tickets(user_id,created_at DESC)""")
+        await c.execute("""CREATE INDEX IF NOT EXISTS vip_support_status_created_idx ON vip_support_tickets(status,created_at DESC)""")
 
         await c.execute("""CREATE TABLE IF NOT EXISTS vip_purchase_orders(
             order_id BIGSERIAL PRIMARY KEY,
