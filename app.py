@@ -323,7 +323,7 @@ async def api_membership(request):
         )
         plans = await c.fetch(
             """SELECT code,name,badge_label,accent,duration_days,price_usdt,
-                      price_points,benefits,sort_order
+                      price_points,allow_usdt,allow_points,benefits,sort_order
                FROM vip_plans WHERE is_active=TRUE ORDER BY sort_order, plan_id"""
         )
         history = await c.fetch(
@@ -335,6 +335,7 @@ async def api_membership(request):
         return {"code":p["code"],"name":p["name"],"badge_label":p["badge_label"],
                 "accent":p["accent"],"duration_days":int(p["duration_days"]),
                 "price_usdt":str(p["price_usdt"]),"price_points":int(p["price_points"]),
+                "allow_usdt":bool(p["allow_usdt"]),"allow_points":bool(p["allow_points"]),
                 "benefits":list(p["benefits"] or [])}
     return json_response({
         "current": ({"id":int(current["membership_id"]),"status":current["status"],
@@ -343,6 +344,8 @@ async def api_membership(request):
                      "badge_label":current["badge_label"],"accent":current["accent"],
                      "benefits":list(current["benefits"] or [])} if current else None),
         "plans":[plan_json(p) for p in plans],
+        "payment_addresses":{"TRC20":str(await core.get_setting("deposit_address_TRC20",core.USDT_TRC20_ADDRESS) or ""),
+                             "BEP20":str(await core.get_setting("deposit_address_BEP20",core.USDT_BEP20_ADDRESS) or "")},
         "history":[{"id":int(x["membership_id"]),"plan_code":x["plan_code"],
                     "name":x["name"] or x["plan_code"],"status":x["status"],
                     "started_at":x["started_at"],"expires_at":x["expires_at"]} for x in history]
@@ -451,12 +454,13 @@ async def admin_vip_plans(request):
     async with core.db_pool.acquire() as c:
         rows = await c.fetch(
             """SELECT plan_id,code,name,badge_label,accent,duration_days,
-                      price_usdt,price_points,benefits,is_active,sort_order
+                      price_usdt,price_points,allow_usdt,allow_points,benefits,is_active,sort_order
                FROM vip_plans ORDER BY sort_order,plan_id"""
         )
     return json_response({"plans":[{"id":int(x["plan_id"]),"code":x["code"],"name":x["name"],
         "badge_label":x["badge_label"],"accent":x["accent"],"duration_days":int(x["duration_days"]),
         "price_usdt":str(x["price_usdt"]),"price_points":int(x["price_points"]),
+        "allow_usdt":bool(x["allow_usdt"]),"allow_points":bool(x["allow_points"]),
         "benefits":list(x["benefits"] or []),"is_active":x["is_active"],
         "sort_order":int(x["sort_order"])} for x in rows]})
 
@@ -491,15 +495,16 @@ async def admin_vip_plan_save(request):
     async with core.db_pool.acquire() as c:
         row=await c.fetchrow(
             """INSERT INTO vip_plans(code,name,badge_label,accent,duration_days,price_usdt,
-                       price_points,benefits,is_active,sort_order,updated_at)
-               VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NOW())
+                       price_points,allow_usdt,allow_points,benefits,is_active,sort_order,updated_at)
+               VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,NOW())
                ON CONFLICT(code) DO UPDATE SET name=EXCLUDED.name,badge_label=EXCLUDED.badge_label,
                  accent=EXCLUDED.accent,duration_days=EXCLUDED.duration_days,
-                 price_usdt=EXCLUDED.price_usdt,price_points=EXCLUDED.price_points,
-                 benefits=EXCLUDED.benefits,is_active=EXCLUDED.is_active,
+                 price_usdt=EXCLUDED.price_usdt,price_points=EXCLUDED.price_points,allow_usdt=EXCLUDED.allow_usdt,
+                 allow_points=EXCLUDED.allow_points,benefits=EXCLUDED.benefits,is_active=EXCLUDED.is_active,
                  sort_order=EXCLUDED.sort_order,updated_at=NOW()
                RETURNING plan_id""",
-            code,name,badge,accent,days,price,points,benefits,active,sort_order
+            code,name,badge,accent,days,price,points,bool(data.get("allow_usdt",True)),
+            bool(data.get("allow_points",True)),benefits,active,sort_order
         )
     return json_response({"ok":True,"id":int(row["plan_id"])})
 
