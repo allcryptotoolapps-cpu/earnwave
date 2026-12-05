@@ -34,6 +34,7 @@ import campaign_discovery
 import official_tasks
 import content_policy
 import ad_safety
+import giveaways
 
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
@@ -551,76 +552,96 @@ async def admin_distribute_leaderboard_reward(request):
 async def api_leaderboard(request):
     uid = request["tg_user"]["id"]
     period = request.query.get("period", "weekly").strip().lower()
-    if period not in ("weekly", "all_time"):
+    category = request.query.get("category", "earnings").strip().lower()
+    if period not in ("weekly", "monthly", "all_time"):
         raise web.HTTPBadRequest(text="Unknown leaderboard period")
+    if category not in ("referrals", "earnings", "campaigns"):
+        raise web.HTTPBadRequest(text="Unknown leaderboard category")
 
-    # Only points earned through platform activities count. Admin adjustments,
-    # refunds, withdrawals and other balance corrections are intentionally excluded.
-    earning_reasons = [
-        "task", "campaign", "referral", "ad_monetag", "ad_adsun",
-        "daily_checkin", "official_task",
-    ]
-    excluded_admins = list(core.ADMIN_IDS)
     since = None
     if period == "weekly":
         since = await core.db_pool.fetchval(
-            "SELECT date_trunc('week', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'"
-        )
+            "SELECT date_trunc('week', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'")
+    elif period == "monthly":
+        since = await core.db_pool.fetchval(
+            "SELECT date_trunc('month', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'")
 
+    excluded_admins = list(core.ADMIN_IDS)
     async with core.db_pool.acquire() as c:
-        rows = await c.fetch(
-            """WITH earned AS (
-                 SELECT pl.user_id, SUM(pl.delta)::BIGINT AS points
-                 FROM points_ledger pl
-                 JOIN users u ON u.user_id=pl.user_id
-                 WHERE pl.delta > 0
-                   AND pl.reason = ANY($1::text[])
-                   AND ($2::timestamptz IS NULL OR pl.created_at >= $2)
-                   AND u.is_banned=FALSE
-                   AND NOT (pl.user_id = ANY($3::bigint[]))
-                 GROUP BY pl.user_id
-               ), ranked AS (
-                 SELECT user_id, points,
-                        RANK() OVER (ORDER BY points DESC) AS rank
-                 FROM earned
-               )
-               SELECT user_id, points, rank
-               FROM ranked
-               ORDER BY points DESC, user_id ASC
-               LIMIT 50""",
-            earning_reasons, since, excluded_admins,
-        )
-        my_row = await c.fetchrow(
-            """WITH earned AS (
-                 SELECT pl.user_id, SUM(pl.delta)::BIGINT AS points
-                 FROM points_ledger pl
-                 JOIN users u ON u.user_id=pl.user_id
-                 WHERE pl.delta > 0
-                   AND pl.reason = ANY($1::text[])
-                   AND ($2::timestamptz IS NULL OR pl.created_at >= $2)
-                   AND u.is_banned=FALSE
-                   AND NOT (pl.user_id = ANY($3::bigint[]))
-                 GROUP BY pl.user_id
-               ), ranked AS (
-                 SELECT user_id, points,
-                        RANK() OVER (ORDER BY points DESC) AS rank
-                 FROM earned
-               )
-               SELECT points, rank FROM ranked WHERE user_id=$4""",
-            earning_reasons, since, excluded_admins, uid,
-        )
+        if category == "referrals":
+            query = """
+              WITH scores AS (
+                SELECT pl.user_id, COUNT(DISTINCT referred.user_id)::BIGINT AS score
+                FROM points_ledger pl
+                JOIN users referrer ON referrer.user_id=pl.user_id
+                JOIN users referred ON referred.referred_by=pl.user_id
+                WHERE pl.reason='referral' AND pl.delta>0
+                  AND ($1::timestamptz IS NULL OR pl.created_at >= $1)
+                  AND referrer.is_banned=FALSE AND referred.is_banned=FALSE
+                  AND NOT (pl.user_id=ANY($2::bigint[]))
+                  AND EXISTS (
+                    SELECT 1 FROM points_ledger activity
+                    WHERE activity.user_id=referred.user_id AND activity.delta>0
+                      AND activity.reason=ANY(ARRAY[
+                        'task','campaign','ad_monetag','ad_adsun',
+                        'daily_checkin','official_task'
+                      ]::text[])
+                  )
+                GROUP BY pl.user_id
+              ), ranked AS (
+                SELECT user_id,score,RANK() OVER(ORDER BY score DESC) AS rank FROM scores
+              )
+              SELECT user_id,score,rank FROM ranked ORDER BY score DESC,user_id ASC LIMIT 50
+            """
+        elif category == "campaigns":
+            query = """
+              WITH scores AS (
+                SELECT cj.user_id, COUNT(*)::BIGINT AS score
+                FROM campaign_joins cj JOIN users u ON u.user_id=cj.user_id
+                WHERE cj.status='approved' AND ($1::timestamptz IS NULL OR cj.created_at >= $1)
+                  AND u.is_banned=FALSE AND NOT (cj.user_id=ANY($2::bigint[]))
+                GROUP BY cj.user_id
+              ), ranked AS (
+                SELECT user_id,score,RANK() OVER(ORDER BY score DESC) AS rank FROM scores
+              )
+              SELECT user_id,score,rank FROM ranked ORDER BY score DESC,user_id ASC LIMIT 50
+            """
+        else:
+            query = """
+              WITH scores AS (
+                SELECT pl.user_id,SUM(pl.delta)::BIGINT AS score
+                FROM points_ledger pl JOIN users u ON u.user_id=pl.user_id
+                WHERE pl.delta>0 AND pl.reason=ANY($3::text[])
+                  AND ($1::timestamptz IS NULL OR pl.created_at >= $1)
+                  AND u.is_banned=FALSE AND NOT (pl.user_id=ANY($2::bigint[]))
+                GROUP BY pl.user_id
+              ), ranked AS (
+                SELECT user_id,score,RANK() OVER(ORDER BY score DESC) AS rank FROM scores
+              )
+              SELECT user_id,score,rank FROM ranked ORDER BY score DESC,user_id ASC LIMIT 50
+            """
+        reasons = ["task","campaign","referral","ad_monetag","ad_adsun","daily_checkin","official_task"]
+        args = (since, excluded_admins, reasons) if category == "earnings" else (since, excluded_admins)
+        rows = await c.fetch(query, *args)
+        my_query = query.replace("LIMIT 50", "")
+        my_sql = my_query.rsplit("SELECT user_id,score,rank FROM ranked",1)[0] + \
+                 "SELECT user_id,score,rank FROM ranked WHERE user_id=$" + str(4 if category == "earnings" else 3)
+        my_args = (*args, uid)
+        my_row = await c.fetchrow(my_sql, *my_args)
 
     def member_label(user_id):
         return "Member •" + str(user_id)[-4:]
 
+    unit = "referrals" if category == "referrals" else ("campaigns" if category == "campaigns" else "points")
     return json_response({
-        "period": period,
-        "week_start": since.isoformat() if since else None,
+        "period": period, "category": category, "unit": unit,
         "my_rank": int(my_row["rank"]) if my_row else None,
-        "my_points": int(my_row["points"]) if my_row else 0,
+        "my_score": int(my_row["score"]) if my_row else 0,
+        "my_points": int(my_row["score"]) if my_row else 0,
         "leaderboard": [
             {"rank": int(row["rank"]), "label": member_label(row["user_id"]),
-             "points": int(row["points"]), "is_me": int(row["user_id"]) == uid}
+             "score": int(row["score"]), "points": int(row["score"]),
+             "is_me": int(row["user_id"]) == uid}
             for row in rows
         ],
     })
@@ -2529,6 +2550,7 @@ async def create_web_app():
     campaign_discovery.register_routes(app, core, require_admin)
     official_tasks.register_routes(app, core, require_admin)
     ad_safety.register_routes(app, core, require_admin)
+    giveaways.register_routes(app, core, require_admin, activate_vip_membership)
     app.router.add_get("/api/tasks", api_tasks)
     app.router.add_get("/api/leaderboard", api_leaderboard)
     app.router.add_get("/api/leaderboard/reward-status", api_leaderboard_reward_status)
@@ -2583,6 +2605,7 @@ async def main():
     await community_sponsor.setup_database(core)
     await stars_payments.setup_database(core)
     await campaign_discovery.setup_database(core)
+    await giveaways.setup_database(core)
     await official_tasks.setup_database(core)
     await ad_safety.setup_database(core)
 

@@ -196,7 +196,7 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
   background:rgba(0,0,0,.78);border-top:1px solid var(--line);
   backdrop-filter:blur(28px) saturate(1.4);-webkit-backdrop-filter:blur(28px) saturate(1.4);
 }
-.nav-btn{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;color:rgba(245,245,247,.42);font-size:10px;font-weight:650;padding:4px 0}
+.nav-btn{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;color:rgba(245,245,247,.42);font-size:9px;font-weight:650;padding:4px 0;white-space:nowrap}.nav-btn.vip-nav{color:#e8c46f}.nav-btn.vip-nav.active{color:#ffd86e}
 .nav-btn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .nav-btn.active{color:#f5f5f7}
 .nav-btn[data-page="profile"][data-theme="obsidian"]{color:#c5cad3}
@@ -801,6 +801,17 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
     <button class="wallet-action" type="button" onclick="openHistory()"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><strong>Activity &amp; History</strong><small>All rewards and transactions</small></button>
   </div>
   <button class="earn-center" type="button" onclick="openTasks()"><span class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg></span><span><span class="eyebrow">Earn center</span><strong>Your next reward starts here.</strong><em>Tasks and verified ads appear when available.</em></span></button>
+  <button class="panel giveaway-home-card" type="button" onclick="navigate('giveaways')" style="width:100%;text-align:left;margin-top:18px;border:1px solid rgba(205,155,255,.35);background:linear-gradient(115deg,rgba(100,38,180,.24),rgba(10,18,48,.92) 55%,rgba(230,164,48,.15));">
+    <div class="row" style="justify-content:space-between"><span class="eyebrow">🎁 Active Giveaway</span><span class="badge green" id="homeGiveawayStatus">LIVE</span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><h2 id="homeGiveawayTitle" style="margin:8px 0">Win VIP Membership</h2><p class="note" id="homeGiveawayMeta">Join free for a chance to win</p></div><span style="font-size:48px">🎁</span></div>
+    <span class="btn" style="display:block;text-align:center;margin-top:8px">View & Join Giveaway →</span>
+  </button>
+</section>
+
+<section id="giveaways" class="section" aria-label="Giveaways">
+  <button class="back" type="button" onclick="navigate('home')">Back</button>
+  <div class="intro"><span class="eyebrow">EarnWave rewards</span><h1>VIP Giveaway</h1><p class="lede">Join for free. No points, purchases or extra tasks required. Winners are selected randomly after the giveaway ends.</p></div>
+  <div id="giveawayList"><div class="empty">Loading giveaways…</div></div>
 </section>
 
   <section id="tasks" class="section" aria-label="Earn">
@@ -936,21 +947,22 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
 </section>
 <section id="leaderboard" class="section" aria-label="Leaderboard">
   <button class="back" type="button" onclick="navigate('home')">Back</button>
-  <div class="intro"><span class="eyebrow">EarnWave community</span><h1>Leaderboard</h1><p class="lede">Weekly rankings from verified points earned on EarnWave.</p></div>
-  <div class="panel">
-    <div class="row"><div><span class="eyebrow">Weekly champion</span><h2>1,000 Points</h2></div><span class="badge yellow">Locked</span></div>
-    <p class="note">The weekly reward program is fully prepared but remains locked until EarnWave has enough active members.</p>
-    <div class="empty" style="margin-top:12px"><strong>Rewards are not active yet</strong>Rankings can be viewed now. Bonus points will be distributed only after the Admin unlocks the program.</div>
-  </div>
+  <div class="intro"><span class="eyebrow">EarnWave community</span><h1>Leaderboard</h1><p class="lede">Compete through genuine referrals, verified earnings and completed campaigns.</p></div>
   <div class="leaderboard panel" id="leaderboardPanel">
-    <div class="section-head" style="margin-top:0"><div><span class="eyebrow">Top performers</span><h2>Weekly rankings</h2></div><span class="badge">Top 50</span></div>
-    <div class="leaderboard-tabs" role="tablist" aria-label="Leaderboard period">
-      <button class="active" id="leaderboardWeeklyTab" type="button" aria-selected="true" onclick="loadLeaderboard('weekly')">This week</button>
-      <button id="leaderboardAllTab" type="button" aria-selected="false" onclick="loadLeaderboard('all_time')">All time</button>
+    <div class="section-head" style="margin-top:0"><div><span class="eyebrow">Community rankings</span><h2 id="leaderboardHeading">Top Referrers</h2></div><span class="badge">Top 50</span></div>
+    <div class="leaderboard-tabs" role="tablist" aria-label="Ranking category">
+      <button class="active" type="button" id="lbReferralsTab" onclick="loadLeaderboard(currentLeaderboardPeriod,'referrals')">Referrals</button>
+      <button type="button" id="lbEarningsTab" onclick="loadLeaderboard(currentLeaderboardPeriod,'earnings')">Earnings</button>
+      <button type="button" id="lbCampaignsTab" onclick="loadLeaderboard(currentLeaderboardPeriod,'campaigns')">Campaigns</button>
+    </div>
+    <div class="leaderboard-tabs" role="tablist" aria-label="Ranking period">
+      <button class="active" id="leaderboardWeeklyTab" type="button" aria-selected="true" onclick="loadLeaderboard('weekly',currentLeaderboardCategory)">Weekly</button>
+      <button id="leaderboardMonthlyTab" type="button" aria-selected="false" onclick="loadLeaderboard('monthly',currentLeaderboardCategory)">Monthly</button>
+      <button id="leaderboardAllTab" type="button" aria-selected="false" onclick="loadLeaderboard('all_time',currentLeaderboardCategory)">All time</button>
     </div>
     <div class="leaderboard-self" id="leaderboardSelf"><span>Your rank</span><strong>Loading…</strong></div>
-    <div id="leaderboardList"><div class="empty">Loading weekly rankings…</div></div>
-    <p class="note">Admin adjustments and refunds do not count. Weekly rankings reset every Monday (UTC).</p>
+    <div id="leaderboardList"><div class="empty">Loading rankings…</div></div>
+    <p class="note" id="leaderboardFootnote">Only valid, rewarded referrals count. Suspicious referrals awaiting review are excluded.</p>
   </div>
 </section>
 
@@ -1171,7 +1183,17 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <p class="note">Automatic checks flag repeated screenshots and suspicious report patterns. Review the screenshot before approving. An approved violation automatically pauses that provider and credits 100 points once per screenshot.</p>
       <div id="adminAdSafetyQueue"><p class="note">Loading reports…</p></div>
     </div>
-    <div class="panel" id="referralReviewPanel">
+<div class="panel" id="giveawayAdminPanel">
+      <h3>VIP Giveaway Management</h3>
+      <p class="note">Create free-entry VIP giveaways. Entries are tied to the authenticated Telegram account. Draws are available only after the end time and grant VIP automatically.</p>
+      <label for="giveawayTitle">Giveaway title</label><input id="giveawayTitle" maxlength="120" placeholder="Win 365 Days VIP">
+      <label for="giveawayDescription">Description</label><textarea id="giveawayDescription" rows="2" maxlength="1000" placeholder="Join for a chance to win VIP."></textarea>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label for="giveawayDays">VIP days per winner</label><input id="giveawayDays" type="number" min="1" max="3650" value="365"></div><div><label for="giveawayWinners">Number of winners</label><input id="giveawayWinners" type="number" min="1" max="100" value="3"></div></div>
+      <label for="giveawayEnd">Giveaway end date &amp; time</label><input id="giveawayEnd" type="datetime-local">
+      <button class="btn" type="button" onclick="createGiveaway()">Create Giveaway</button>
+      <div id="giveawayAdminList"><p class="note">Loading giveaways…</p></div>
+    </div>
+        <div class="panel" id="referralReviewPanel">
       <h3>Referral bonuses awaiting review</h3>
       <p class="note">Automatic rewards are limited to 10 per UTC day and 50 per UTC week per referrer. Excess referrals are held here for manual review.</p>
       <div id="referralReviewQueue"><p class="note">Loading…</p></div>
@@ -1306,17 +1328,12 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
 </div>
 
 <nav class="nav" aria-label="Main">
-  <button class="nav-btn" data-page="profile" data-theme="obsidian" type="button" onclick="navigate('profile')">
-    <svg class="mark mark-obsidian" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.2"/><path d="M6.2 19.2c1.2-2.5 3.2-3.7 5.8-3.7s4.6 1.2 5.8 3.7"/></svg>
-    <svg class="mark mark-imperial" viewBox="0 0 24 24"><path d="M5 10.5 7.2 6l2.3 3L12 4.5l2.5 4.5 2.3-3 2.2 4.5"/><path d="M5.5 10.5h13v2.2H5.5z"/><circle cx="12" cy="17.2" r="2.4"/><path d="M8.2 20.5c.7-1.5 2-2.2 3.8-2.2s3.1.7 3.8 2.2"/></svg>
-    <svg class="mark mark-jade" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="2.7"/><path d="M7.2 18.8c.9-2.2 2.6-3.3 4.8-3.3s3.9 1.1 4.8 3.3"/><circle cx="17.2" cy="6.2" r="2.1"/></svg>
-    <span id="profileNavLabel">Obsidian</span>
-  </button>
   <button class="nav-btn active" data-page="home" type="button" onclick="navigate('home')"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
   <button class="nav-btn" data-page="tasks" type="button" onclick="navigate('tasks')"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg><span>Earn</span></button>
-  <button class="nav-btn" data-page="campaigns" type="button" onclick="navigate('campaigns')"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 16 0"/><path d="M7 13a5 5 0 0 1 10 0"/><path d="M10 16a2 2 0 0 1 4 0"/><path d="M12 16v4"/></svg><span>Campaigns</span></button>
+  <button class="nav-btn" data-page="campaigns" type="button" onclick="navigate('campaigns')"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 16 0"/><path d="M7 13a5 5 0 0 1 10 0"/><path d="M10 16a2 2 0 0 1 4 0"/><path d="M12 16v4"/></svg><span>Campaign</span></button>
   <button class="nav-btn" data-page="leaderboard" type="button" onclick="navigate('leaderboard')"><svg viewBox="0 0 24 24"><path d="m12 3 2.2 5 5.4.5-4.1 3.6 1.2 5.3-4.7-2.8-4.7 2.8-4.7-2.8 1.2-5.3-4.1-3.6 5.4-.5z"/></svg><span>Leaderboard</span></button>
   <button class="nav-btn" data-page="wallet" type="button" onclick="navigate('wallet')"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1"/></svg><span>Wallet</span></button>
+  <button class="nav-btn vip-nav" data-page="profile" type="button" onclick="navigate('profile')"><svg viewBox="0 0 24 24"><path d="m3 18 2-11 5 4 2-7 2 7 5-4 2 11z"/><path d="M4 21h16"/></svg><span>VIP</span></button>
 </nav>
 <span id="profileNavGlyph" hidden></span>
 
@@ -1576,9 +1593,10 @@ function navigate(page){
   if (page === "profile") { loadVipMembership(); loadProfileThemes(); }
   if (page === "notifications") loadNotifications();
   if (page === "activity") loadHistory();
-  if (page === "leaderboard") { loadLeaderboard("weekly"); loadLeaderboardRewardStatus(); }
-  if (page === "admin") { loadAdminSummary(); loadAdminList(); loadAdminVipOverview();loadAdminVipTestAccess(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); loadLeaderboardRewardAdmin(); }
-  if (page === "home") { loadNotificationCount(); }
+  if (page === "leaderboard") { loadLeaderboard("weekly","referrals"); loadLeaderboardRewardStatus(); }
+  if (page === "admin") { loadGiveawayAdmin(); loadAdminSummary(); loadAdminList(); loadAdminVipOverview();loadAdminVipTestAccess(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); loadLeaderboardRewardAdmin(); }
+  if (page === "home") { loadNotificationCount(); loadGiveaways(); }
+  if (page === "giveaways") loadGiveaways();
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
 }
 function openAdsSheet(){ refreshAdUi(); openSheet("adsSheet"); }
@@ -2254,34 +2272,70 @@ async function distributeLeaderboardReward(){
   try{const d=await api("/api/admin/leaderboard/rewards/distribute",{method:"POST",body:JSON.stringify({})});toast(d.message||(d.already_distributed?"This week's reward was already distributed.":"1,000 Points awarded to the weekly winner."));await loadLeaderboardRewardAdmin();}
   catch(e){toast(e.message||"Could not distribute reward.",true);await loadLeaderboardRewardAdmin();}
 }
-async function loadLeaderboard(period){
-  const selected = period === "all_time" ? "all_time" : "weekly";
-  const weeklyTab = el("leaderboardWeeklyTab"), allTab = el("leaderboardAllTab");
-  if (weeklyTab) { weeklyTab.classList.toggle("active", selected === "weekly"); weeklyTab.setAttribute("aria-selected", selected === "weekly" ? "true" : "false"); }
-  if (allTab) { allTab.classList.toggle("active", selected === "all_time"); allTab.setAttribute("aria-selected", selected === "all_time" ? "true" : "false"); }
-  const box = el("leaderboardList"), self = el("leaderboardSelf");
-  if (!box || !self) return;
-  if (!tg || !tg.initData) { showError("leaderboardList", "Leaderboard unavailable", "Open EarnWave from Telegram to view live rankings."); return; }
-  box.innerHTML = skeleton();
-  try {
-    const d = await api("/api/leaderboard?period=" + selected);
-    self.innerHTML = '<span>Your ' + (selected === "weekly" ? "weekly" : "all-time") + ' rank</span><strong>' +
-      (d.my_rank ? "#" + Number(d.my_rank).toLocaleString() + " · " + Number(d.my_points).toLocaleString() + " pts" : "Not ranked yet") + '</strong>';
-    if (!d.leaderboard || !d.leaderboard.length) {
-      return showError("leaderboardList", "No rankings yet", "Earn verified points to appear on the leaderboard.");
-    }
-    box.innerHTML = d.leaderboard.map(item => {
-      const rank = Number(item.rank);
-      const tone = rank === 1 ? "gold" : rank === 2 ? "silver" : rank === 3 ? "bronze" : "";
-      return '<div class="leaderboard-row ' + (item.is_me ? "me" : "") + '">' +
-        '<span class="leaderboard-rank ' + tone + '">' + rank + '</span>' +
-        '<div class="leaderboard-person">' + esc(item.label) + (item.is_me ? '<small>You</small>' : '') + '</div>' +
-        '<strong class="leaderboard-points">' + Number(item.points).toLocaleString("en-US") + ' pts</strong></div>';
+let currentLeaderboardPeriod="weekly";
+let currentLeaderboardCategory="referrals";
+async function loadLeaderboard(period,category){
+  currentLeaderboardPeriod=period||currentLeaderboardPeriod;
+  currentLeaderboardCategory=category||currentLeaderboardCategory;
+  const selected=currentLeaderboardPeriod,cat=currentLeaderboardCategory;
+  ["weekly","monthly","all_time"].forEach(p=>{const b=el(p==="weekly"?"leaderboardWeeklyTab":p==="monthly"?"leaderboardMonthlyTab":"leaderboardAllTab");if(b){b.classList.toggle("active",p===selected);b.setAttribute("aria-selected",p===selected?"true":"false");}});
+  ["referrals","earnings","campaigns"].forEach(c=>{const b=el(c==="referrals"?"lbReferralsTab":c==="earnings"?"lbEarningsTab":"lbCampaignsTab");if(b)b.classList.toggle("active",c===cat);});
+  const heading=el("leaderboardHeading");if(heading)heading.textContent=cat==="referrals"?"Top Referrers":cat==="campaigns"?"Top Campaign Participants":"Top Earners";
+  const foot=el("leaderboardFootnote");if(foot)foot.textContent=cat==="referrals"?"Only valid, rewarded referrals count. Pending or suspicious referrals are excluded.":cat==="campaigns"?"Only approved campaign completions count.":"Only verified platform earnings count; admin adjustments and refunds are excluded.";
+  const box=el("leaderboardList"),self=el("leaderboardSelf");if(!box||!self)return;
+  if(!tg||!tg.initData){showError("leaderboardList","Leaderboard unavailable","Open EarnWave from Telegram to view live rankings.");return;}
+  box.innerHTML=skeleton();
+  try{
+    const d=await api("/api/leaderboard?period="+selected+"&category="+cat);
+    const unit=d.unit||"points";
+    self.innerHTML='<span>Your '+selected.replace("_"," ")+' rank</span><strong>'+(d.my_rank?"#"+Number(d.my_rank).toLocaleString()+" · "+Number(d.my_score||0).toLocaleString()+" "+unit:"Not ranked yet")+'</strong>';
+    if(!d.leaderboard||!d.leaderboard.length)return showError("leaderboardList","No rankings yet",cat==="referrals"?"Invite genuine new members who complete valid activity.":"Complete verified EarnWave activities to appear here.");
+    box.innerHTML=d.leaderboard.map(item=>{
+      const rank=Number(item.rank),tone=rank===1?"gold":rank===2?"silver":rank===3?"bronze":"";
+      return '<div class="leaderboard-row '+(item.is_me?"me":"")+'"><span class="leaderboard-rank '+tone+'">'+rank+'</span><div class="leaderboard-person">'+esc(item.label)+(item.is_me?'<small>You</small>':"")+'</div><strong class="leaderboard-points">'+Number(item.score||0).toLocaleString("en-US")+' '+unit+'</strong></div>';
     }).join("");
-  } catch (e) {
-    showError("leaderboardList", "Could not load leaderboard", e.message);
-    self.innerHTML = '<span>Your rank</span><strong>Unavailable</strong>';
-  }
+  }catch(e){showError("leaderboardList","Could not load leaderboard",e.message);self.innerHTML='<span>Your rank</span><strong>Unavailable</strong>';}
+}
+async function loadGiveaways(){
+  const box=el("giveawayList");
+  try{
+    const d=await api("/api/giveaways"),items=d.giveaways||[];
+    const active=items.find(g=>g.can_join)||items.find(g=>g.status==="active");
+    if(el("homeGiveawayTitle"))el("homeGiveawayTitle").textContent=active?active.title:"VIP Giveaway";
+    if(el("homeGiveawayMeta"))el("homeGiveawayMeta").textContent=active?(active.prize_days+" VIP days · "+active.winner_count+" winners · "+active.entries+" entries"):"No active giveaway right now. Check back soon.";
+    if(el("homeGiveawayStatus"))el("homeGiveawayStatus").textContent=active?"LIVE":"SOON";
+    if(!box)return;
+    box.innerHTML=!items.length?'<div class="panel"><h3>No active giveaway</h3><p class="note">New VIP giveaways will appear here when announced.</p></div>':items.map(g=>{
+      const winners=(g.winners||[]).length?'<div class="note">Winners: '+g.winners.map(w=>'#'+w.position+' · '+esc(String(w.user_id))+' ('+w.vip_days+' days)').join(' · ')+'</div>':"";
+      const action=g.can_join?(g.joined?'<button class="btn secondary" disabled>Entry confirmed ✓</button>':'<button class="btn" type="button" onclick="joinGiveaway('+g.id+')">🎁 Join Giveaway</button>'):'<button class="btn secondary" disabled>'+(g.status==="ended"?"Giveaway ended":"Entry closed")+'</button>';
+      return '<article class="panel" style="margin-bottom:14px;border-color:rgba(170,115,255,.28);background:linear-gradient(120deg,rgba(85,40,150,.18),rgba(255,255,255,.025))"><div class="row"><span class="eyebrow">🎁 VIP GIVEAWAY</span><span class="badge '+(g.can_join?"green":"")+'">'+(g.can_join?"LIVE":esc(g.status.toUpperCase()))+'</span></div><h2>'+esc(g.title)+'</h2><p class="note">'+esc(g.description||"Join free for a chance to win.")+'</p><div class="group"><div class="cell"><span>Prize per winner</span><strong>'+g.prize_days+' Days VIP</strong></div><div class="cell"><span>Winners</span><strong>'+g.winner_count+'</strong></div><div class="cell"><span>Entries</span><strong>'+g.entries+'</strong></div><div class="cell"><span>Ends</span><strong>'+new Date(g.ends_at).toLocaleString()+'</strong></div></div>'+action+'<p class="note">Free entry · No points required · One entry per Telegram account</p>'+winners+'</article>';
+    }).join("");
+  }catch(e){if(box)box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+async function joinGiveaway(id){
+  try{const d=await api("/api/giveaways/"+id+"/join",{method:"POST",body:JSON.stringify({})});toast(d.message||"Entry confirmed.");await loadGiveaways();}
+  catch(e){toast(e.message,true);}
+}
+async function createGiveaway(){
+  const title=(el("giveawayTitle")?.value||"").trim(),description=(el("giveawayDescription")?.value||"").trim();
+  const days=Number(el("giveawayDays")?.value||365),winner_count=Number(el("giveawayWinners")?.value||1),end=el("giveawayEnd")?.value;
+  if(!title||!end)return toast("Enter a title and end date.",true);
+  try{
+    const d=await api("/api/admin/giveaways",{method:"POST",body:JSON.stringify({title,description,prize_days:days,winner_count,ends_at:new Date(end).toISOString()})});
+    toast("Giveaway created.");
+    ["giveawayTitle","giveawayDescription","giveawayEnd"].forEach(id=>{if(el(id))el(id).value="";});
+    await loadGiveawayAdmin();await loadGiveaways();
+  }catch(e){toast(e.message,true);}
+}
+async function loadGiveawayAdmin(){
+  if(!isAdmin)return;const box=el("giveawayAdminList");if(!box)return;
+  try{const d=await api("/api/admin/giveaways");box.innerHTML=!(d.items||[]).length?'<p class="note">No giveaways created yet.</p>':d.items.map(g=>'<div class="cell" style="display:block"><strong>'+esc(g.title)+'</strong><p class="note">'+esc(g.status)+' · '+g.entries+' entries · '+g.prize_days+' VIP days · '+g.winner_count+' winners · ends '+new Date(g.ends_at).toLocaleString()+'</p>'+(g.status==="active"&&new Date(g.ends_at)<=new Date()?'<button class="btn" type="button" onclick="drawGiveaway('+g.id+')">Select random winners & grant VIP</button>':"")+(g.winners||[]).map(w=>'<p class="note">#'+w.position+' · User '+w.user_id+' · '+w.vip_days+' VIP days</p>').join("")+'</div>').join("");}
+  catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function drawGiveaway(id){
+  if(!confirm("Select random winners and automatically grant VIP? This cannot be undone."))return;
+  try{const d=await api("/api/admin/giveaways/"+id+"/draw",{method:"POST",body:JSON.stringify({})});toast(d.message||"Winners selected and VIP granted.");await loadGiveawayAdmin();await loadGiveaways();}
+  catch(e){toast(e.message,true);}
 }
 
 async function loadSponsorAdminQueue(){
