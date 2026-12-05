@@ -1163,7 +1163,7 @@ function updateDepositAddress(){
 }
 function showProfileTab(tab){
   const cosmetics = tab === "cosmetics";
-  [["profilePaneCosmetics","profileTabCosmetics"],["profilePaneStyle","profileTabStyle"]].forEach((pair, index) => {
+  [["profilePaneCosmetics","profileTabCosmetics"],["profilePaneStyle","profileTabStyle"],["profilePaneMembership","profileTabMembership"]].forEach((pair, index) => {
     const on = cosmetics ? index === 0 : index === 1;
     const pane = el(pair[0]), button = el(pair[1]);
     if (pane) pane.classList.toggle("active", on);
@@ -1192,8 +1192,9 @@ function navigate(page){
   if (page === "wallet") refreshWallet();
   if (page === "tasks") { loadTasks(); loadAdStatus(); }
   if (page === "campaigns") loadCampaigns();
-  if (page === "admin") { loadAdminSummary(); loadAdminList(); }
+  if (page === "admin") { loadAdminSummary(); loadAdminList(); loadAdminVipPlans(); }
   if (page === "home") loadHomeHistory();
+  if (page === "profile") loadVipMembership();
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
 }
 function openAdsSheet(){ refreshAdUi(); openSheet("adsSheet"); }
@@ -1320,6 +1321,53 @@ function showError(id, title, message){
   if (node) node.innerHTML = '<div class="empty"><strong>' + esc(title) + "</strong>" + esc(message || "") + "</div>";
 }
 function paintPoints(id, points){ animateValue(el(id), points); }
+
+
+async function loadVipMembership(){
+  if(!tg||!tg.initData){showError("vipPlanList","Membership preview","Open EarnWave from Telegram to view membership plans.");return;}
+  try{
+    const d=await api("/api/membership"), c=d.current;
+    setText("vipStatusBadge",c?c.badge_label:"STANDARD MEMBER");
+    setText("vipCardBadge",c?c.badge_label:"MEMBER");
+    setText("vipCardName",c?c.name:"Standard Member");
+    setText("vipCardCode",c?c.code.toUpperCase():"STANDARD");
+    setText("vipCardExpiry",c?"Active until "+when(c.expires_at):"No active VIP plan. Explore the available tiers.");
+    const benefits=el("vipCurrentBenefits");
+    if(benefits) benefits.innerHTML=c&&c.benefits.length?c.benefits.map(x=>'<div class="cell"><span>✦</span><strong>'+esc(x)+'</strong></div>').join(""):'<div class="cell"><span>Status</span><strong>'+(c?"Active":"Standard member")+'</strong></div>';
+    const plans=el("vipPlanList");
+    if(plans) plans.innerHTML=(d.plans||[]).length?d.plans.map(p=>{
+      const list=p.benefits.length?'<ul>'+p.benefits.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>':'<p class="note">Benefits will be announced by EarnWave.</p>';
+      const price=(Number(p.price_usdt)>0?money(p.price_usdt,2)+" USDT":"")+(Number(p.price_usdt)>0&&Number(p.price_points)>0?" · ":"")+(Number(p.price_points)>0?Number(p.price_points).toLocaleString()+" pts":"");
+      return '<div class="vip-plan-card" data-accent="'+esc(p.accent)+'"><div class="row"><h3>'+esc(p.name)+'</h3><span class="badge">'+esc(p.badge_label)+'</span></div><div class="vip-plan-meta"><span>'+Number(p.duration_days)+' days</span><strong>'+(price||"Price coming soon")+'</strong></div>'+list+'<button class="btn secondary" type="button" disabled>Purchases opening soon</button></div>';
+    }).join(""):'<div class="empty">No membership plans are currently available.</div>';
+    const history=el("vipHistoryList");
+    if(history) history.innerHTML=(d.history||[]).length?d.history.map(x=>'<div class="vip-history-item"><div class="row"><strong>'+esc(x.name)+'</strong><span class="badge">'+esc(chipLabel(x.status))+'</span></div><p class="note">Started '+esc(when(x.started_at))+' · Expires '+esc(when(x.expires_at))+' · Record #'+Number(x.id)+'</p></div>').join(""):'<div class="empty">Your membership history will appear here.</div>';
+  }catch(e){showError("vipPlanList","Could not load memberships",e.message);}
+}
+async function loadAdminVipPlans(){
+  if(!isAdmin)return;
+  try{
+    const d=await api("/api/admin/vip-plans"), list=el("adminVipPlanList"), select=el("vipGrantPlan");
+    if(select)select.innerHTML=(d.plans||[]).filter(p=>p.is_active).map(p=>'<option value="'+esc(p.code)+'">'+esc(p.name)+'</option>').join("")||'<option value="">No active plans</option>';
+    if(list)list.innerHTML=(d.plans||[]).map(p=>'<div class="cell"><div style="flex:1"><strong>'+esc(p.name)+'</strong><div class="sub">'+esc(p.code)+' · '+Number(p.duration_days)+' days · '+(Number(p.price_usdt)>0?money(p.price_usdt,2)+' USDT':'No USDT price')+' · '+(Number(p.price_points)>0?Number(p.price_points).toLocaleString()+' pts':'No points price')+'</div></div><span class="badge">'+(p.is_active?'Active':'Hidden')+'</span></div>').join("");
+  }catch(e){showError("adminVipPlanList","Could not load VIP plans",e.message);}
+}
+async function saveVipPlan(){
+  const data={code:(el("vipPlanCode").value||"").trim().toLowerCase(),name:(el("vipPlanName").value||"").trim(),badge_label:el("vipPlanBadge").value||"VIP",accent:el("vipPlanAccent").value,duration_days:Number(el("vipPlanDays").value),price_usdt:el("vipPlanUsdt").value||"0",price_points:Number(el("vipPlanPoints").value||0),benefits:(el("vipPlanBenefits").value||"").split("\\n").map(x=>x.trim()).filter(Boolean),sort_order:Number(el("vipPlanOrder").value||0),is_active:!!el("vipPlanActive").checked};
+  try{await api("/api/admin/vip-plans",{method:"POST",body:JSON.stringify(data)});toast("VIP plan saved.");await loadAdminVipPlans();await loadVipMembership();}catch(e){toast(e.message,true);}
+}
+async function grantVipMembership(){
+  const user_id=Number(el("vipGrantUser").value),plan_code=el("vipGrantPlan").value;
+  if(!Number.isSafeInteger(user_id)||user_id<=0||!plan_code)return toast("Enter a valid user ID and plan.",true);
+  if(!confirm("Grant "+plan_code+" membership to user "+user_id+"?"))return;
+  try{const d=await api("/api/admin/vip-membership",{method:"POST",body:JSON.stringify({action:"grant",user_id,plan_code})});toast("Membership granted. Record #"+d.membership_id);await loadAdminVipPlans();}catch(e){toast(e.message,true);}
+}
+async function revokeVipMembership(){
+  const user_id=Number(el("vipGrantUser").value),membership_id=Number(el("vipRevokeId").value);
+  if(!Number.isSafeInteger(user_id)||user_id<=0||!Number.isSafeInteger(membership_id)||membership_id<=0)return toast("Enter user ID and membership record ID.",true);
+  if(!confirm("Revoke membership record #"+membership_id+"?"))return;
+  try{await api("/api/admin/vip-membership",{method:"POST",body:JSON.stringify({action:"revoke",user_id,membership_id})});toast("Membership revoked.");await loadVipMembership();}catch(e){toast(e.message,true);}
+}
 
 async function loadMe(){
   const d = await api("/api/me");
@@ -1923,7 +1971,7 @@ async function startApp(){
   if (!tg || !tg.initData) { paintPreview(); return; }
   try {
     await loadMe();
-    await Promise.all([loadTasks(), loadCampaigns(), refreshWallet(), loadHomeHistory(), loadAdStatus()]);
+    await Promise.all([loadTasks(), loadCampaigns(), refreshWallet(), loadHomeHistory(), loadAdStatus(), loadVipMembership()]);
   } catch (e) {
     setConnection("Offline", "bad");
     toast(e.message, true);
