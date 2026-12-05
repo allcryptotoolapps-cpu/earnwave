@@ -1424,7 +1424,8 @@ async function reviewVipPayment(id,action){
 async function loadVipMembership(){
   if(!tg||!tg.initData){showError("vipPlanList","Membership preview","Open EarnWave from Telegram to view membership plans.");return;}
   try{
-    const d=await api("/api/membership"), c=d.current;\n    vipMembershipData=d;
+    const d=await api("/api/membership"), c=d.current;
+    vipMembershipData=d;
     setText("vipStatusBadge",c?c.badge_label:"STANDARD MEMBER");
     setText("vipCardBadge",c?c.badge_label:"MEMBER");
     setText("vipCardName",c?c.name:"Standard Member");
