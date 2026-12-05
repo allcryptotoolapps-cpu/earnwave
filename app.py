@@ -868,9 +868,9 @@ async def admin_action(request):
                 await add_notification(c, r["user_id"], "withdrawal", "Withdrawal paid", "Your withdrawal has been marked as paid. Check your wallet for the transfer.", f"user-withdrawal:{item_id}:paid")
             elif action in ("approve-campaign","reject-campaign"):
                 if action=="approve-campaign":
-                    r=await c.fetchrow("UPDATE campaigns SET status='active',updated_at=NOW() WHERE campaign_id=$1 AND status='pending_payment' AND is_test=FALSE RETURNING campaign_id",item_id)
+                    r=await c.fetchrow("UPDATE campaigns SET status='active',updated_at=NOW() WHERE campaign_id=$1 AND status='pending_payment' AND is_test=FALSE RETURNING campaign_id,advertiser_id",item_id)
                     if not r: raise web.HTTPNotFound(text="Pending campaign not found")
-                    await add_notification(c, (await c.fetchval("SELECT advertiser_id FROM campaigns WHERE campaign_id=$1", item_id)), "campaign", "Campaign approved", "Your campaign is approved and is now active.", f"campaign:{item_id}:approved")
+                    await add_notification(c, r["advertiser_id"], "campaign", "Campaign approved", "Your campaign is approved and is now active.", f"campaign:{item_id}:approved")
                 else:
                     r=await c.fetchrow("SELECT advertiser_id,total_budget,budget_reserved FROM campaigns WHERE campaign_id=$1 AND status IN ('pending_payment','pending_review') FOR UPDATE",item_id)
                     if not r: raise web.HTTPNotFound(text="Pending campaign not found")
