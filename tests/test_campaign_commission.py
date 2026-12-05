@@ -24,6 +24,10 @@ class CampaignCommissionTests(unittest.TestCase):
     def setUpClass(cls):
         cls.calculate = load_budget_helper()
 
+    def test_campaign_modules_parse(self):
+        for filename in ("main.py", "app.py", "campaign_discovery.py"):
+            ast.parse((ROOT / filename).read_text(encoding="utf-8"), filename=filename)
+
     def test_one_dollar_reward_pool_requires_one_twenty_five_gross(self):
         gross, reward_pool, commission = self.calculate(Decimal("0.01"), 100, Decimal("20"))
         self.assertEqual(gross, Decimal("1.25000000"))
