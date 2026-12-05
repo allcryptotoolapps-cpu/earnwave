@@ -1038,7 +1038,7 @@ async def admin_vip_plans(request):
             """SELECT plan_id,code,name,badge_label,accent,duration_days,
                       price_stars,allow_stars,vip_badge_enabled,
                       priority_support_enabled,early_access_enabled,benefits,is_active,sort_order
-               FROM vip_plans ORDER BY sort_order,plan_id"""
+               FROM vip_plans WHERE is_active=TRUE ORDER BY sort_order,plan_id"""
         )
     return json_response({"plans":[{"id":int(x["plan_id"]),"code":x["code"],"name":x["name"],
         "badge_label":x["badge_label"],"accent":x["accent"],"duration_days":int(x["duration_days"]),
@@ -1054,46 +1054,25 @@ async def admin_vip_plan_save(request):
     await require_admin(request)
     data = await body_json(request)
     code = str(data.get("code","")).strip().lower()
-    name = " ".join(str(data.get("name","")).split())
-    badge = " ".join(str(data.get("badge_label","VIP")).split())[:40] or "VIP"
-    accent = str(data.get("accent","gold")).strip().lower()
-    if not re.fullmatch(r"[a-z0-9_]{2,24}", code):
-        raise web.HTTPBadRequest(text="Plan code must be 2-24 lowercase letters, numbers or underscores.")
-    if not name or len(name)>50:
-        raise web.HTTPBadRequest(text="Enter a plan name (max 50 characters).")
-    if accent not in ("bronze","silver","gold","diamond","violet","jade"):
-        raise web.HTTPBadRequest(text="Choose a supported accent.")
-    try:
-        days=int(data.get("duration_days",30))
-        stars=int(data.get("price_stars",0))
-        sort_order=int(data.get("sort_order",0))
-    except (ValueError,TypeError):
-        raise web.HTTPBadRequest(text="Invalid duration or Stars price.")
-    if days<1 or days>3650 or stars<0 or stars>100000 or sort_order<0:
-        raise web.HTTPBadRequest(text="Duration, Stars price or display order is out of range.")
-    benefits=data.get("benefits",[])
-    if not isinstance(benefits,list) or len(benefits)>10:
-        raise web.HTTPBadRequest(text="Benefits must be a list of up to 10 items.")
-    benefits=[" ".join(str(x).split())[:100] for x in benefits if str(x).strip()]
-    active=bool(data.get("is_active",True))
+    if code != "vip_experience":
+        raise web.HTTPBadRequest(text="EarnWave has one fixed VIP Experience plan.")
     async with core.db_pool.acquire() as c:
-        row=await c.fetchrow(
-            """INSERT INTO vip_plans(code,name,badge_label,accent,duration_days,price_stars,allow_stars,
-                       vip_badge_enabled,priority_support_enabled,early_access_enabled,benefits,is_active,sort_order,updated_at)
-               VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,NOW())
-               ON CONFLICT(code) DO UPDATE SET name=EXCLUDED.name,badge_label=EXCLUDED.badge_label,
-                 accent=EXCLUDED.accent,duration_days=EXCLUDED.duration_days,
-                 price_stars=EXCLUDED.price_stars,allow_stars=EXCLUDED.allow_stars,
-                 vip_badge_enabled=EXCLUDED.vip_badge_enabled,
-                 priority_support_enabled=EXCLUDED.priority_support_enabled,
-                 early_access_enabled=EXCLUDED.early_access_enabled,benefits=EXCLUDED.benefits,
-                 is_active=EXCLUDED.is_active,sort_order=EXCLUDED.sort_order,updated_at=NOW()
-               RETURNING plan_id""",
-            code,name,badge,accent,days,stars,bool(data.get("allow_stars",True)),
-            bool(data.get("vip_badge_enabled",True)),bool(data.get("priority_support_enabled",False)),
-            bool(data.get("early_access_enabled",False)),benefits,active,sort_order
+        row = await c.fetchrow(
+            """UPDATE vip_plans SET
+                 name='VIP Experience',badge_label='VIP MEMBER',accent='gold',
+                 duration_days=365,price_stars=59,allow_stars=TRUE,
+                 allow_usdt=FALSE,allow_points=FALSE,price_usdt=0,price_points=0,
+                 vip_badge_enabled=TRUE,priority_support_enabled=FALSE,
+                 early_access_enabled=FALSE,
+                 benefits=ARRAY['App-wide live effects','Exclusive profile themes','VIP badge',
+                               'Animated profile frame','Advanced profile customization'],
+                 is_active=TRUE,sort_order=1,updated_at=NOW()
+               WHERE code='vip_experience' RETURNING plan_id"""
         )
-    return json_response({"ok":True,"id":int(row["plan_id"])})
+        await c.execute("UPDATE vip_plans SET is_active=FALSE WHERE code<>'vip_experience'")
+    if not row:
+        raise web.HTTPNotFound(text="VIP Experience plan is not initialized.")
+    return json_response({"ok":True,"id":int(row["plan_id"]),"message":"The single VIP Experience plan is fixed at 365 days and 59 Stars."})
 
 
 async def admin_vip_membership_action(request):
@@ -1108,7 +1087,9 @@ async def admin_vip_membership_action(request):
         async with c.transaction():
             if action=="grant":
                 code=str(data.get("plan_code","")).strip().lower()
-                plan=await c.fetchrow("SELECT code,duration_days FROM vip_plans WHERE code=$1 AND is_active=TRUE",code)
+                if code != "vip_experience":
+                    raise web.HTTPBadRequest(text="Only the VIP Experience plan can be granted.")
+                plan=await c.fetchrow("SELECT code,duration_days FROM vip_plans WHERE code='vip_experience' AND is_active=TRUE")
                 if not plan: raise web.HTTPNotFound(text="Active VIP plan not found.")
                 exists=await c.fetchval("SELECT 1 FROM users WHERE user_id=$1",uid)
                 if not exists: raise web.HTTPNotFound(text="EarnWave user not found.")
