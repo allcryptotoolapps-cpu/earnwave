@@ -1307,8 +1307,6 @@ async def main():
             reviewed_by BIGINT
         )""")
         await c.execute("""ALTER TABLE vip_purchase_orders ADD COLUMN IF NOT EXISTS duration_days INTEGER NOT NULL DEFAULT 30""")
-        await c.execute("""UPDATE vip_purchase_orders o SET duration_days=p.duration_days
-            FROM vip_plans p WHERE p.code=o.plan_code AND o.duration_days=30""")
         await c.execute("""CREATE UNIQUE INDEX IF NOT EXISTS vip_purchase_unique_txid
             ON vip_purchase_orders(network,LOWER(txid)) WHERE txid IS NOT NULL""")
         await c.execute("""CREATE INDEX IF NOT EXISTS vip_purchase_user_created_idx
