@@ -1692,8 +1692,8 @@ async def admin_finance(request):
     issued = {name: {"today": 0, "total": 0} for name in sources}
     for row in issued_rows:
         issued[row["reason"]] = {"today": int(row["today_points"]), "total": int(row["total_points"])}
-    provider_revenue = {"monetag": {"usdt": "0.00", "impressions": 0},
-                        "adsun": {"usdt": "0.00", "impressions": 0}}
+    provider_revenue = {"monetag": {"usdt": "0.00", "impressions": 0, "cpm_usdt": "0.000000"},
+                        "adsun": {"usdt": "0.00", "impressions": 0, "cpm_usdt": "0.000000"}}
     for row in provider_rows:
         revenue_value = Decimal(row["revenue"] or 0)
         impression_value = int(row["impressions"] or 0)
