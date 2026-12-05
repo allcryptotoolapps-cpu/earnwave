@@ -305,6 +305,85 @@ async def api_me(request):
     })
 
 
+async def api_leaderboard(request):
+    uid = request["tg_user"]["id"]
+    period = request.query.get("period", "weekly").strip().lower()
+    if period not in ("weekly", "all_time"):
+        raise web.HTTPBadRequest(text="Unknown leaderboard period")
+
+    # Only points earned through platform activities count. Admin adjustments,
+    # refunds, withdrawals and other balance corrections are intentionally excluded.
+    earning_reasons = [
+        "task", "campaign", "referral", "ad_monetag", "ad_adsun",
+        "daily_checkin",
+    ]
+    excluded_admins = list(core.ADMIN_IDS)
+    since = None
+    if period == "weekly":
+        since = await core.db_pool.fetchval(
+            "SELECT date_trunc('week', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'"
+        )
+
+    async with core.db_pool.acquire() as c:
+        rows = await c.fetch(
+            """WITH earned AS (
+                 SELECT pl.user_id, SUM(pl.delta)::BIGINT AS points
+                 FROM points_ledger pl
+                 JOIN users u ON u.user_id=pl.user_id
+                 WHERE pl.delta > 0
+                   AND pl.reason = ANY($1::text[])
+                   AND ($2::timestamptz IS NULL OR pl.created_at >= $2)
+                   AND u.is_banned=FALSE
+                   AND NOT (pl.user_id = ANY($3::bigint[]))
+                 GROUP BY pl.user_id
+               ), ranked AS (
+                 SELECT user_id, points,
+                        RANK() OVER (ORDER BY points DESC) AS rank
+                 FROM earned
+               )
+               SELECT user_id, points, rank
+               FROM ranked
+               ORDER BY points DESC, user_id ASC
+               LIMIT 50""",
+            earning_reasons, since, excluded_admins,
+        )
+        my_row = await c.fetchrow(
+            """WITH earned AS (
+                 SELECT pl.user_id, SUM(pl.delta)::BIGINT AS points
+                 FROM points_ledger pl
+                 JOIN users u ON u.user_id=pl.user_id
+                 WHERE pl.delta > 0
+                   AND pl.reason = ANY($1::text[])
+                   AND ($2::timestamptz IS NULL OR pl.created_at >= $2)
+                   AND u.is_banned=FALSE
+                   AND NOT (pl.user_id = ANY($3::bigint[]))
+                 GROUP BY pl.user_id
+               ), ranked AS (
+                 SELECT user_id, points,
+                        RANK() OVER (ORDER BY points DESC) AS rank
+                 FROM earned
+               )
+               SELECT points, rank FROM ranked WHERE user_id=$4""",
+            earning_reasons, since, excluded_admins, uid,
+        )
+
+    def member_label(user_id):
+        return "Member •" + str(user_id)[-4:]
+
+    return json_response({
+        "period": period,
+        "week_start": since.isoformat() if since else None,
+        "my_rank": int(my_row["rank"]) if my_row else None,
+        "my_points": int(my_row["points"]) if my_row else 0,
+        "leaderboard": [
+            {"rank": int(row["rank"]), "label": member_label(row["user_id"]),
+             "points": int(row["points"]), "is_me": int(row["user_id"]) == uid}
+            for row in rows
+        ],
+    })
+
+
+
 async def api_tasks(request):
     uid = request["tg_user"]["id"]
     async with core.db_pool.acquire() as c:
@@ -947,6 +1026,7 @@ async def create_web_app():
     app.router.add_get("/health", lambda r: web.Response(text="EarnWave Mini App is running"))
     app.router.add_get("/api/me", api_me)
     app.router.add_get("/api/tasks", api_tasks)
+    app.router.add_get("/api/leaderboard", api_leaderboard)
     app.router.add_post("/api/tasks/submit", api_submit_task)
     app.router.add_get("/api/campaigns", api_campaigns)
     app.router.add_get("/api/my-campaigns", api_my_campaigns)
