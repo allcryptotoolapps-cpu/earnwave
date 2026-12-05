@@ -2709,51 +2709,50 @@ async function downloadDatabaseBackup(){
   } catch (e) { toast(e.message, true); }
 }
 async function loadAdminFinance(){
-  const box = el("financeBody");
-  if (!box || !isAdmin) return;
-  box.innerHTML = skeleton();
-  try {
-    const d = await api("/api/admin/finance");
-    const issued = d.issued || {};
-    const names = [
-      ["ad_monetag", "Ads, Monetag"],
-      ["ad_adsun", "Ads, AdSun"],
-      ["task", "Tasks"],
-      ["campaign", "Campaigns"],
-      ["referral", "Friends"],
-      ["admin", "Adjustments"]
+  const box=el("financeBody");
+  if(!box||!isAdmin)return;
+  box.innerHTML=skeleton();
+  try{
+    const d=await api("/api/admin/finance");
+    const issued=d.issued||{};
+    const names=[
+      ["ad_monetag","Ads, Monetag"],["ad_adsun","Ads, AdSun"],
+      ["task","Tasks"],["campaign","Campaigns"],["referral","Friends"],
+      ["admin","Adjustments"],["official_task","Official Tasks"],
+      ["daily_checkin","Daily check-in"],["daily_knowledge","Daily Knowledge"],
+      ["skill_challenge","Skill Challenges"],["community_job","Community Jobs"],
+      ["sponsor_challenge","Sponsor Challenges"],["community_contribution","Community Contributions"]
     ];
-    const money = value => Number(value || 0).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
-    const queue = row => {
-      const count = Number(row && row.count || 0);
-      if (!count) return "None";
-      return count.toLocaleString() + " · " + money(row.usdt) + " USDT";
+    const money=value=>Number(value||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+    const queue=row=>{
+      const count=Number(row&&row.count||0);
+      return count?count.toLocaleString()+" · "+money(row.usdt)+" USDT":"None";
     };
-    const rows = names.map(pair => {
-      const row = issued[pair[0]] || {today:0, total:0};
-      const today = Number(row.today || 0);
-      const all = Number(row.total || 0);
-      const text = !today && !all ? "None" : today.toLocaleString("en-US") + " today · " + all.toLocaleString("en-US") + " all time";
-      return '<div class="cell"><span>' + pair[1] + '</span><strong>' + text + '</strong></div>';
+    const rows=names.map(pair=>{
+      const row=issued[pair[0]]||{today:0,total:0};
+      const today=Number(row.today||0),all=Number(row.total||0);
+      const value=!today&&!all?"None":today.toLocaleString("en-US")+" today · "+all.toLocaleString("en-US")+" all time";
+      return '<div class="cell"><span>'+pair[1]+'</span><strong>'+value+'</strong></div>';
     }).join("");
     const providerRevenue=d.provider_revenue||{};
     const providerRows=["monetag","adsun"].map(key=>{
       const p=providerRevenue[key]||{};
-      return '<div class="cell"><span>'+key.toUpperCase()+' · recorded revenue</span><strong>'+money(p.usdt)+' USDT · '+Number(p.impressions||0).toLocaleString("en-US")+' impressions · CPM     const earnings = Number(d.platform_revenue_usdt || 0) === 0 ? "None" : money(d.platform_revenue_usdt);
-    box.innerHTML = '<div class="stats">'
-      + '<div class="stat"><small>OWED TO USERS</small><strong>' + money(d.user_liability_usdt) + '</strong><em>USDT · ' + Number(d.user_points || 0).toLocaleString("en-US") + ' points</em></div>'
-      + '<div class="stat"><small>RECORDED AD REVENUE</small><strong>' + earnings + '</strong><em>USDT from provider dashboards</em></div>'
-      + '<div class="stat"><small>AD REWARD COST</small><strong>' + money(d.ad_reward_cost_usdt) + '</strong><em>USDT value of points issued</em></div>'
-      + '<div class="stat"><small>AD NET</small><strong>' + money(d.ad_net_usdt) + '</strong><em>Recorded revenue minus ad rewards</em></div>'
-      + '<div class="stat"><small>ADVERTISER BALANCE</small><strong>' + money(d.advertiser_available_usdt) + '</strong><em>USDT ready to use</em></div>'
-      + '<div class="stat"><small>LOCKED IN CAMPAIGNS</small><strong>' + money(d.advertiser_reserved_usdt) + '</strong><em>USDT set aside</em></div>'
-      + '</div><div class="group" style="margin-top:12px">'
-      + '<div class="cell"><span>Deposits waiting</span><strong>' + queue(d.pending_deposits) + '</strong></div>'
-      + '<div class="cell"><span>Withdrawals waiting</span><strong>' + queue(d.pending_withdrawals) + '</strong></div>'
-      + '<div class="cell"><span>Withdrawals approved</span><strong>' + queue(d.approved_withdrawals) + '</strong></div>'
-      + '</div><div class="block"><h2>Provider breakdown</h2></div><div class="group">'+providerRows+'</div>'
-      + '<div class="block"><h2>Points given out</h2></div><p class="note">Today starts over at midnight.</p><div class="group">' + rows + '</div>';
-  } catch (e) { showError("financeBody", "Could not load this.", e.message); }
+      return '<div class="cell"><span>'+key.toUpperCase()+' · recorded revenue</span><strong>'+money(p.usdt)+' USDT · '+Number(p.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+Number(p.cpm_usdt||0).toFixed(6)+'</strong></div>';
+    }).join("");
+    const earnings=Number(d.platform_revenue_usdt||0)===0?"None":money(d.platform_revenue_usdt);
+    box.innerHTML='<div class="stats">'
+      +'<div class="stat"><small>OWED TO USERS</small><strong>'+money(d.user_liability_usdt)+'</strong><em>USDT · '+Number(d.user_points||0).toLocaleString("en-US")+' points</em></div>'
+      +'<div class="stat"><small>RECORDED AD REVENUE</small><strong>'+earnings+'</strong><em>USDT from provider dashboards</em></div>'
+      +'<div class="stat"><small>AD REWARD COST</small><strong>'+money(d.ad_reward_cost_usdt)+'</strong><em>USDT value of points issued</em></div>'
+      +'<div class="stat"><small>AD NET</small><strong>'+money(d.ad_net_usdt)+'</strong><em>Recorded revenue minus ad rewards</em></div>'
+      +'<div class="stat"><small>ADVERTISER BALANCE</small><strong>'+money(d.advertiser_available_usdt)+'</strong><em>USDT ready to use</em></div>'
+      +'<div class="stat"><small>LOCKED IN CAMPAIGNS</small><strong>'+money(d.advertiser_reserved_usdt)+'</strong><em>USDT set aside</em></div>'
+      +'</div><div class="block"><h2>Provider breakdown</h2></div><div class="group">'+providerRows+'</div>'
+      +'<div class="group" style="margin-top:12px"><div class="cell"><span>Deposits waiting</span><strong>'+queue(d.pending_deposits)+'</strong></div>'
+      +'<div class="cell"><span>Withdrawals waiting</span><strong>'+queue(d.pending_withdrawals)+'</strong></div>'
+      +'<div class="cell"><span>Withdrawals approved</span><strong>'+queue(d.approved_withdrawals)+'</strong></div></div>'
+      +'<div class="block"><h2>Points given out</h2></div><p class="note">Today starts over at midnight UTC.</p><div class="group">'+rows+'</div>';
+  }catch(e){showError("financeBody","Could not load this.",e.message);}
 }
 async function loadDepositReview(){
   const box = el("depositReviewBody");
