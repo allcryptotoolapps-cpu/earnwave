@@ -275,6 +275,86 @@ async def api_ads_status(request):
     })
 
 
+async def api_daily_checkin(request):
+    uid = request["tg_user"]["id"]
+    today = core.utc_day_start().date()
+    base_reward = max(1, int(await core.get_setting("daily_checkin_reward", 10)))
+    weekly_bonus = max(0, int(await core.get_setting("daily_checkin_weekly_bonus", 40)))
+
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            await c.fetchrow("SELECT user_id FROM users WHERE user_id=$1 FOR UPDATE", uid)
+            today_row = await c.fetchrow(
+                """SELECT streak_day,reward_points FROM daily_checkins
+                   WHERE user_id=$1 AND checkin_date=$2""", uid, today)
+            if today_row:
+                last = await c.fetchrow(
+                    """SELECT checkin_date,streak_day FROM daily_checkins
+                       WHERE user_id=$1 ORDER BY checkin_date DESC LIMIT 1""", uid)
+                return json_response({
+                    "claimed": True, "already_claimed": True,
+                    "streak_day": int(today_row["streak_day"]),
+                    "reward_points": int(today_row["reward_points"]),
+                    "base_reward": base_reward, "weekly_bonus": weekly_bonus,
+                    "next_reset": "00:00 UTC",
+                })
+
+            previous = await c.fetchrow(
+                """SELECT checkin_date,streak_day FROM daily_checkins
+                   WHERE user_id=$1 ORDER BY checkin_date DESC LIMIT 1""", uid)
+            if previous and (today - previous["checkin_date"]).days == 1:
+                streak_day = (int(previous["streak_day"]) % 7) + 1
+            else:
+                streak_day = 1
+            reward = base_reward + (weekly_bonus if streak_day == 7 else 0)
+            row = await c.fetchrow(
+                """INSERT INTO daily_checkins(user_id,checkin_date,streak_day,reward_points)
+                   VALUES($1,$2,$3,$4)
+                   ON CONFLICT(user_id,checkin_date) DO NOTHING
+                   RETURNING checkin_id""", uid, today, streak_day, reward)
+            if not row:
+                raise web.HTTPConflict(text="Today's check-in has already been claimed.")
+            await core.apply_points(
+                c, uid, reward, "daily_checkin", "daily_checkin",
+                str(row["checkin_id"]), f"daily_checkin:{uid}:{today.isoformat()}")
+            balance = await c.fetchval("SELECT points FROM users WHERE user_id=$1", uid)
+
+    return json_response({
+        "claimed": True, "already_claimed": False,
+        "streak_day": streak_day, "reward_points": reward,
+        "base_reward": base_reward, "weekly_bonus": weekly_bonus,
+        "balance": int(balance), "next_reset": "00:00 UTC",
+    })
+
+
+async def api_daily_checkin_status(request):
+    uid = request["tg_user"]["id"]
+    today = core.utc_day_start().date()
+    base_reward = max(1, int(await core.get_setting("daily_checkin_reward", 10)))
+    weekly_bonus = max(0, int(await core.get_setting("daily_checkin_weekly_bonus", 40)))
+    async with core.db_pool.acquire() as c:
+        today_row = await c.fetchrow(
+            "SELECT streak_day,reward_points FROM daily_checkins WHERE user_id=$1 AND checkin_date=$2",
+            uid, today)
+        last = await c.fetchrow(
+            """SELECT checkin_date,streak_day FROM daily_checkins
+               WHERE user_id=$1 ORDER BY checkin_date DESC LIMIT 1""", uid)
+    if today_row:
+        streak = int(today_row["streak_day"])
+        claimed = True
+        reward = int(today_row["reward_points"])
+    else:
+        claimed = False
+        reward = base_reward
+        streak = ((int(last["streak_day"]) % 7) + 1
+                  if last and (today - last["checkin_date"]).days == 1 else 1)
+    return json_response({
+        "claimed": claimed, "streak_day": streak,
+        "reward_points": reward, "base_reward": base_reward,
+        "weekly_bonus": weekly_bonus, "next_reset": "00:00 UTC",
+    })
+
+
 async def api_me(request):
     u = request["tg_user"]
     uid = u["id"]
@@ -945,6 +1025,8 @@ async def create_web_app():
     app.router.add_get("/terms.html", terms_page)
     app.router.add_static("/assets/", WEB_DIR, show_index=False)
     app.router.add_get("/health", lambda r: web.Response(text="EarnWave Mini App is running"))
+    app.router.add_get("/api/daily-checkin", api_daily_checkin_status)
+    app.router.add_post("/api/daily-checkin/claim", api_daily_checkin)
     app.router.add_get("/api/me", api_me)
     app.router.add_get("/api/tasks", api_tasks)
     app.router.add_post("/api/tasks/submit", api_submit_task)
