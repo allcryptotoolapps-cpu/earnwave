@@ -1600,7 +1600,7 @@ async def api_verify_campaign(request):
 async def api_wallet(request):
     uid=request["tg_user"]["id"]; w=await core.ensure_wallet(uid)
     return json_response({"available":f"{w['available']:.2f}","reserved":f"{w['reserved']:.2f}",
-      "min_withdraw":str(await core.get_setting("adv_min_withdraw","5")),
+      "min_withdraw":str(await core.get_setting("adv_min_withdraw","10")),
       "trc20":str(await core.get_setting("deposit_address_TRC20",core.USDT_TRC20_ADDRESS) or ""),
       "bep20":str(await core.get_setting("deposit_address_BEP20",core.USDT_BEP20_ADDRESS) or "")})
 
@@ -1681,7 +1681,7 @@ async def api_advwithdraw(request):
     uid=request["tg_user"]["id"]; data=await body_json(request)
     amount=parse_amount(data.get("amount")); network=str(data.get("network","")).upper(); wallet=str(data.get("wallet","")).strip()
     if network not in {"TRC20","BEP20"} or not core.valid_wallet(network,wallet): raise web.HTTPBadRequest(text="Invalid network or wallet address")
-    minimum=Decimal(str(await core.get_setting("adv_min_withdraw","5")))
+    minimum=Decimal(str(await core.get_setting("adv_min_withdraw","10")))
     if amount<minimum: raise web.HTTPBadRequest(text=f"Minimum advertiser withdrawal is {minimum} USDT")
     if network=="TRC20" and amount!=amount.quantize(Decimal("0.000001")):
         raise web.HTTPBadRequest(text="TRC20 USDT withdrawals support up to 6 decimal places.")
