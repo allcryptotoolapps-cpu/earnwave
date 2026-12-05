@@ -720,44 +720,56 @@ body.vip-effect-aurora #vipLiveEffect::after{inset:-35%;filter:blur(32px);backgr
 #profile[data-theme] .vip-membership-card{background:radial-gradient(100% 120% at 100% 0%,var(--profile-accent-soft),transparent 62%),linear-gradient(150deg,rgba(18,22,31,.98),rgba(5,7,12,.98))}
 #profile[data-theme] .vip-card-top,#profile[data-theme] .vip-card-foot{color:var(--profile-accent)}
 #profile[data-theme] .profile-pane .section-head h2{color:var(--profile-accent)}
-#profile .vip .avatar[data-frame="crown"]{overflow:visible}
-#profile .vip .avatar[data-frame="monolith"] img{border-radius:18px}
 #profile[data-theme] .section-head .eyebrow,#profile[data-theme] .profile-pane>.lede{color:var(--profile-accent)}
 #profile[data-theme] .segment button.active{box-shadow:0 0 18px var(--profile-glow)}
+#profile[data-theme] .vip .identity .kicker,#profile[data-theme] .vip .identity>p{color:var(--profile-accent);opacity:.9}
+#profile[data-theme] .vip .vip-tier-chip{border-color:var(--profile-accent);color:var(--profile-accent);background:var(--profile-accent-soft)}
+#profile[data-theme] .group .cell strong[data-accent]{color:var(--profile-accent)}
 body[data-vip-active="true"] .topbar{border-bottom:1px solid var(--app-vip-accent-soft);box-shadow:0 5px 22px var(--app-vip-glow)}
 body[data-vip-active="true"] .nav-btn[data-page="profile"]{filter:drop-shadow(0 0 8px var(--app-vip-glow))}
 body[data-profile-theme="obsidian"]{--app-vip-accent:#cbd5e1;--app-vip-accent-soft:rgba(203,213,225,.22);--app-vip-glow:rgba(203,213,225,.12)}
 body[data-profile-theme="imperial"]{--app-vip-accent:#e4c88a;--app-vip-accent-soft:rgba(228,200,138,.24);--app-vip-glow:rgba(228,200,138,.14)}
 body[data-profile-theme="jade"]{--app-vip-accent:#7ddeb4;--app-vip-accent-soft:rgba(125,222,180,.22);--app-vip-glow:rgba(125,222,180,.12)}
-body[data-profile-theme="aurora"]{--app-vip-accent:#55d8ec;--app-vip-accent-soft:rgba(85,216,236,.24);--app-vip-glow:rgba(85,216,236,.13)}
+body[data-profile-theme="aurora"]{--app-vip-accent:#55d8ec;--app-vip-accent-soft:rgba(85,216,235,.24);--app-vip-glow:rgba(85,216,235,.13)}
 body[data-profile-theme="crimson"]{--app-vip-accent:#f06b86;--app-vip-accent-soft:rgba(240,107,134,.23);--app-vip-glow:rgba(240,107,134,.12)}
 body[data-profile-theme="celestial"]{--app-vip-accent:#b28aff;--app-vip-accent-soft:rgba(178,138,255,.24);--app-vip-glow:rgba(178,138,255,.13)}
 body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-soft:rgba(150,210,255,.24);--app-vip-glow:rgba(150,210,255,.13)}
-#profile .vip .avatar[data-frame="halo"]{box-shadow:0 0 0 4px var(--profile-accent-soft),0 0 24px var(--profile-glow)}
-#profile .vip .avatar[data-frame="filigree"]{border:2px solid var(--profile-accent);box-shadow:0 0 0 3px var(--profile-accent-soft),inset 0 0 0 2px rgba(0,0,0,.35)}
-#profile .vip .avatar[data-frame="crown"]{border:2px solid var(--profile-accent);box-shadow:0 0 0 3px var(--profile-accent-soft),0 0 18px var(--profile-glow);position:relative}
-#profile .vip .avatar[data-frame="crown"]::after{content:"♛";position:absolute;right:-8px;top:-13px;color:var(--profile-accent);font-size:18px;text-shadow:0 2px 8px #000}
-#profile .vip .avatar[data-frame="monolith"]{border-radius:22px;border:2px solid var(--profile-accent);box-shadow:0 0 22px var(--profile-glow)}
+#profile .vip .avatar[data-frame]:not([data-frame="none"]){position:relative;isolation:isolate;overflow:visible;background:transparent!important;box-shadow:none}
+#profile .vip .avatar[data-frame] img,#profile .vip .avatar[data-frame] span{position:relative;z-index:1;border-radius:50%}
+#profile .vip .avatar[data-frame="halo"]::before{content:"";position:absolute;inset:-7px;border-radius:50%;padding:3px;background:conic-gradient(from 0deg,#fff 0deg,var(--profile-accent) 85deg,#fff 155deg,var(--profile-accent) 245deg,#fff 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;filter:drop-shadow(0 0 8px var(--profile-glow));animation:ew-vip-orbit 5s linear infinite;z-index:0}
+#profile .vip .avatar[data-frame="filigree"]{outline:2px solid var(--profile-accent);outline-offset:4px}
+#profile .vip .avatar[data-frame="filigree"]::before{content:"";position:absolute;inset:-8px;border:1px solid var(--profile-accent-soft);border-radius:50%;box-shadow:0 0 14px var(--profile-glow);z-index:0}
+#profile .vip .avatar[data-frame="crown"]{outline:2px solid var(--profile-accent);outline-offset:3px}
+#profile .vip .avatar[data-frame="crown"]::after{content:"♛";position:absolute;z-index:3;right:-10px;top:-17px;width:27px;height:27px;display:grid;place-items:center;border:1px solid var(--profile-accent);border-radius:50%;background:linear-gradient(145deg,#292116,#080706);color:var(--profile-accent);font-size:17px;text-shadow:0 0 10px var(--profile-glow);box-shadow:0 3px 12px #0009;animation:ew-vip-crown 3s ease-in-out infinite}
+#profile .vip .avatar[data-frame="monolith"]{border-radius:22px;outline:2px solid var(--profile-accent);outline-offset:4px;box-shadow:0 0 22px var(--profile-glow)}
+#profile .vip .avatar[data-frame="monolith"] img{border-radius:17px}
+#profile .vip .avatar[data-frame="monolith"] span{border-radius:17px}
 #profile .vip .avatar[data-frame="halo"]{animation:ew-vip-halo 3.8s ease-in-out infinite}
-#profile .vip .avatar[data-frame="filigree"]{animation:ew-vip-filigree 6s ease-in-out infinite}
-#profile .vip .avatar[data-frame="crown"]::after{animation:ew-vip-crown 2.8s ease-in-out infinite}
 #profile .vip .avatar[data-frame="monolith"]{animation:ew-vip-monolith 5s ease-in-out infinite}
-@keyframes ew-vip-halo{0%,100%{box-shadow:0 0 0 4px var(--profile-accent-soft),0 0 16px var(--profile-glow)}50%{box-shadow:0 0 0 5px var(--profile-accent-soft),0 0 30px var(--profile-glow)}}
-@keyframes ew-vip-filigree{0%,100%{border-color:var(--profile-accent)}50%{border-color:rgba(255,255,255,.82)}}
+@keyframes ew-vip-orbit{to{transform:rotate(360deg)}}
+@keyframes ew-vip-halo{0%,100%{filter:drop-shadow(0 0 5px var(--profile-glow))}50%{filter:drop-shadow(0 0 13px var(--profile-glow))}}
 @keyframes ew-vip-crown{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-@keyframes ew-vip-monolith{0%,100%{box-shadow:0 0 14px var(--profile-glow)}50%{box-shadow:0 0 28px var(--profile-glow)}}
-@media(prefers-reduced-motion:reduce){#profile .vip .avatar[data-frame]{animation:none!important}#profile .vip .avatar[data-frame="crown"]::after{animation:none!important}}
-#profile .identity h2[data-accent="silver"]{color:#e2e8f0}
-#profile .identity h2[data-accent="gold"]{color:#e4c88a;text-shadow:0 0 18px rgba(228,200,138,.28)}
-#profile .identity h2[data-accent="jade"]{color:#7ddeb4;text-shadow:0 0 18px rgba(125,222,180,.24)}
-#profile .identity h2[data-accent="aurora"]{color:#55d8ec;text-shadow:0 0 18px rgba(85,216,236,.25)}
-#profile .identity h2[data-accent="crimson"]{color:#f06b86;text-shadow:0 0 18px rgba(240,107,134,.24)}
-#profile .identity h2[data-accent="violet"]{color:#b28aff;text-shadow:0 0 18px rgba(178,138,255,.25)}
+@keyframes ew-vip-monolith{0%,100%{box-shadow:0 0 12px var(--profile-glow)}50%{box-shadow:0 0 26px var(--profile-glow)}}
+@media(prefers-reduced-motion:reduce){#profile .vip .avatar[data-frame]{animation:none!important}#profile .vip .avatar[data-frame="crown"]::after,#profile .vip .avatar[data-frame="halo"]::before{animation:none!important}}
+#profile .identity h2[data-accent="silver"],#profile #profileName[data-accent="silver"]{color:#e2e8f0;text-shadow:0 0 14px rgba(226,232,240,.18)}
+#profile .identity h2[data-accent="gold"],#profile #profileName[data-accent="gold"]{color:#e4c88a;text-shadow:0 0 18px rgba(228,200,138,.38)}
+#profile .identity h2[data-accent="jade"],#profile #profileName[data-accent="jade"]{color:#7ddeb4;text-shadow:0 0 18px rgba(125,222,180,.34)}
+#profile .identity h2[data-accent="aurora"],#profile #profileName[data-accent="aurora"]{color:#55d8ec;text-shadow:0 0 18px rgba(85,216,235,.36)}
+#profile .identity h2[data-accent="crimson"],#profile #profileName[data-accent="crimson"]{color:#f06b86;text-shadow:0 0 18px rgba(240,107,134,.34)}
+#profile .identity h2[data-accent="violet"],#profile #profileName[data-accent="violet"]{color:#b28aff;text-shadow:0 0 18px rgba(178,138,255,.36)}
 .vip-visual-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .vip-visual-option{border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--text);border-radius:13px;padding:12px;text-align:left;min-height:54px}
 .vip-visual-option.selected{border-color:var(--profile-accent);box-shadow:0 0 16px var(--profile-glow);background:var(--profile-accent-soft)}
 .vip-visual-option small{display:block;color:var(--muted);margin-top:3px}
 .vip-visual-option:disabled{opacity:.42;cursor:not-allowed}
+.frame-option{display:flex;align-items:center;gap:12px;min-height:76px}
+.frame-sample{width:40px;height:40px;flex:0 0 40px;display:block;position:relative;border-radius:50%;background:linear-gradient(145deg,#f4f4f5,#555b66);box-shadow:inset 0 0 0 5px #17191e}
+.frame-sample i{position:absolute;inset:7px;border-radius:50%;background:linear-gradient(145deg,#aeb7c5,#343943);border:1px solid rgba(255,255,255,.35)}
+.frame-sample-halo{outline:3px solid #a9c9ff;outline-offset:2px;box-shadow:0 0 13px #8bbcff}
+.frame-sample-filigree{outline:2px double #e4c88a;outline-offset:3px}
+.frame-sample-crown:after{content:"♛";position:absolute;right:-5px;top:-8px;color:#f3d28c;font-size:15px;text-shadow:0 2px 5px #000}
+.frame-sample-monolith{border-radius:13px;outline:2px solid #7fd6c0;outline-offset:3px}
+.frame-sample-monolith i{border-radius:8px}
 .vip-visual-lock{color:var(--muted);font-size:12px;margin-top:8px}
 </style>
 </head>
@@ -1056,11 +1068,11 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
         <div class="section-head" style="margin-top:0"><div><span class="eyebrow">Member identity</span><h2>Advanced profile customization</h2></div><span class="badge">VIP</span></div>
         <h3>Avatar frame</h3>
         <div class="vip-visual-controls" id="vipFrameChoices">
-          <button class="vip-visual-option" type="button" data-frame="none" onclick="selectVipFrame('none')">Classic<small>No extra frame</small></button>
-          <button class="vip-visual-option" type="button" data-frame="halo" onclick="selectVipFrame('halo')">Halo<small>Soft outer glow</small></button>
-          <button class="vip-visual-option" type="button" data-frame="filigree" onclick="selectVipFrame('filigree')">Filigree<small>Fine metallic ring</small></button>
-          <button class="vip-visual-option" type="button" data-frame="crown" onclick="selectVipFrame('crown')">Crown<small>Signature crown detail</small></button>
-          <button class="vip-visual-option" type="button" data-frame="monolith" onclick="selectVipFrame('monolith')">Monolith<small>Architectural frame</small></button>
+          <button class="vip-visual-option frame-option" type="button" data-frame="none" onclick="selectVipFrame('none')"><span class="frame-sample frame-sample-none"><i></i></span><span>Classic<small>Clean profile photo</small></span></button>
+          <button class="vip-visual-option frame-option" type="button" data-frame="halo" onclick="selectVipFrame('halo')"><span class="frame-sample frame-sample-halo"><i></i></span><span>Halo<small>Animated luminous ring</small></span></button>
+          <button class="vip-visual-option frame-option" type="button" data-frame="filigree" onclick="selectVipFrame('filigree')"><span class="frame-sample frame-sample-filigree"><i></i></span><span>Filigree<small>Double metallic trim</small></span></button>
+          <button class="vip-visual-option frame-option" type="button" data-frame="crown" onclick="selectVipFrame('crown')"><span class="frame-sample frame-sample-crown"><i></i></span><span>Crown<small>Signature crown crest</small></span></button>
+          <button class="vip-visual-option frame-option" type="button" data-frame="monolith" onclick="selectVipFrame('monolith')"><span class="frame-sample frame-sample-monolith"><i></i></span><span>Monolith<small>Precision square frame</small></span></button>
         </div>
         <h3 style="margin-top:16px">Name accent</h3>
         <div class="vip-visual-controls" id="vipAccentChoices">
@@ -1832,6 +1844,7 @@ function applyProfileTheme(theme){
   document.body.dataset.profileTheme=theme;
   const nav=document.querySelector('.nav-btn[data-page="profile"]');
   if(nav)nav.dataset.theme=theme;
+  document.querySelectorAll('.nav-btn[data-page="profile"]').forEach(button=>{button.dataset.theme=theme;});
   setText("profileNavLabel",THEMES[theme]);
   document.querySelectorAll(".profile-theme-choice").forEach(choice=>{
     const on=choice.dataset.themeChoice===theme;
@@ -1861,10 +1874,16 @@ function renderVipVisualControls(){
     button.classList.toggle("selected",on);
     button.disabled=!vipActive;
   });
+  const frame=vipActive?(settings.avatar_frame||"none"):"none";
+  const accent=vipActive?(settings.name_accent||"silver"):"silver";
   const avatar=el("profile")?.querySelector(".vip .avatar");
-  if(avatar)avatar.dataset.frame=vipActive?(settings.avatar_frame||"none"):"none";
+  if(avatar)avatar.dataset.frame=frame;
   const name=el("vipHeroName");
-  if(name)name.dataset.accent=vipActive?(settings.name_accent||"silver"):"silver";
+  if(name)name.dataset.accent=accent;
+  const profileName=el("profileName");
+  if(profileName)profileName.dataset.accent=accent;
+  const profile=el("profile");
+  if(profile)profile.dataset.vipActive=vipActive?"true":"false";
   const effectLock=el("vipEffectLock");
   if(effectLock)effectLock.textContent=vipActive?"VIP active · Your selected atmosphere appears across EarnWave.":"Live atmosphere is included with the 365-day VIP Experience.";
   const customLock=el("vipCustomizationLock");
@@ -1896,14 +1915,15 @@ async function loadVipVisualSettings(){
   }
 }
 async function saveVipVisualSettings(changes={}){
+  const previous={...(vipVisualSettings||{})};
   const currentTheme=el("profile")?.dataset.theme||"obsidian";
   const payload={profile_theme:changes.profile_theme||currentTheme};
   if(vipActive){
-    payload.live_effect=changes.live_effect??vipVisualSettings?.live_effect??"none";
-    payload.avatar_frame=changes.avatar_frame??vipVisualSettings?.avatar_frame??"none";
-    payload.name_accent=changes.name_accent??vipVisualSettings?.name_accent??"silver";
-  }else if(changes.live_effect&&changes.live_effect!=="none"){
-    return toast("Live effects require active VIP.",true);
+    payload.live_effect=changes.live_effect??previous.live_effect??"none";
+    payload.avatar_frame=changes.avatar_frame??previous.avatar_frame??"none";
+    payload.name_accent=changes.name_accent??previous.name_accent??"silver";
+  }else if((changes.live_effect&&changes.live_effect!=="none")||(changes.avatar_frame&&changes.avatar_frame!=="none")||(changes.name_accent&&changes.name_accent!=="silver")){
+    return toast("This customization requires active VIP.",true);
   }
   try{
     const d=await api("/api/vip/visual-settings",{method:"POST",body:JSON.stringify(payload)});
@@ -1911,7 +1931,14 @@ async function saveVipVisualSettings(changes={}){
     applyProfileTheme(d.profile_theme||"obsidian");
     applyLiveEffect(d.live_effect||"none");
     renderVipVisualControls();
-  }catch(e){toast(e.message,true);}
+    if(changes.profile_theme||changes.avatar_frame||changes.name_accent)haptic("success");
+  }catch(e){
+    vipVisualSettings=previous;
+    applyProfileTheme(previous.profile_theme||"obsidian");
+    applyLiveEffect(previous.live_effect||"none");
+    renderVipVisualControls();
+    toast(e.message,true);
+  }
 }
 async function selectVipEffect(effect){
   if(!["none","rain","snow","galaxy","aurora"].includes(effect))return;
