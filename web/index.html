@@ -1155,10 +1155,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
         <button type="button" class="theme-choice profile-theme-choice premium-theme-choice" data-theme-choice="celestial" aria-pressed="false" onclick="selectProfileTheme('celestial', this)"><span class="preview celestial"></span><span><strong>Celestial</strong><small>Premium · Violet</small></span></button>
         <button type="button" class="theme-choice profile-theme-choice premium-theme-choice" data-theme-choice="glacier" aria-pressed="false" onclick="selectProfileTheme('glacier', this)"><span class="preview glacier"></span><span><strong>Glacier</strong><small>Premium · Ice blue</small></span></button>
       </div>
-      <div class="section-head" style="margin-top:22px"><div><span class="eyebrow">Milestones</span><h2>Your achievements</h2></div><span class="badge" id="achievementCount">0 / 8</span></div>
-      <p class="lede">Milestones are earned through real activity. They do not change your points balance.</p>
-      <div id="achievementList"><div class="empty">Your achievements will appear here.</div></div>
-      <div class="group" style="margin-top:16px">
+            <div class="group" style="margin-top:16px">
         <div class="cell"><span>Name</span><strong id="profileName">—</strong></div>
         <div class="cell"><span>Username</span><strong id="profileUsername">—</strong></div>
         <div class="cell"><span>Telegram ID</span><strong id="profileId">—</strong></div>
@@ -1958,8 +1955,6 @@ async function loadVipMembership(){
     setText("vipCardExpiry",c?(Number(c.days_remaining)<=3?"Expires soon · ":"Active until ")+when(c.expires_at)+" · "+Number(c.days_remaining)+" day"+(Number(c.days_remaining)===1?"":"s")+" remaining":"Unlock the 365-day VIP Experience.");
     const heroBadge=el("vipHeroBadge");
     if(heroBadge){heroBadge.hidden=!(c&&c.vip_badge_enabled);heroBadge.textContent=c?c.badge_label:"VIP MEMBER";}
-    const priorityBox=el("vipPrioritySupport");
-    if(priorityBox)priorityBox.classList.toggle("hidden",!(c&&c.priority_support_enabled));
     const entitlementBox=el("vipEntitlementPanel");
     if(entitlementBox){
       entitlementBox.classList.toggle("hidden",!c);
@@ -1981,16 +1976,6 @@ async function loadVipMembership(){
     if(payments)payments.innerHTML=(d.payment_history||[]).length?d.payment_history.map(x=>'<div class="vip-history-item"><div class="row"><strong>Order #'+Number(x.id)+' · '+esc(x.plan_code)+'</strong><span class="badge">'+esc(chipLabel(x.status))+'</span></div><p class="note">'+(x.method==="stars"?Number(x.amount).toLocaleString()+" ⭐ Telegram Stars":x.method==="legacy_usdt"?money(x.amount,8)+" USDT (legacy)":Number(x.amount).toLocaleString()+" points (legacy)")+' · '+esc(when(x.created_at))+'</p></div>').join(""):'<div class="empty">No membership purchases yet.</div>';
   await loadVipVisualSettings();
   }catch(e){showError("vipPlanList","Could not load memberships",e.message);}
-}
-async function submitVipSupport(){
-  const subject=(el("vipSupportSubject").value||"").trim();
-  const message=(el("vipSupportMessage").value||"").trim();
-  if(subject.length<4||message.length<10)return toast("Add a subject and a message with at least 10 characters.",true);
-  try{
-    const d=await api("/api/vip-support",{method:"POST",body:JSON.stringify({subject,message})});
-    el("vipSupportSubject").value="";el("vipSupportMessage").value="";
-    toast(d.message||"Priority request sent.");await loadVipMembership();
-  }catch(e){toast(e.message,true);}
 }
 async function loadAdminVipOverview(){
   if(!isAdmin)return;
