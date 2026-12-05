@@ -21,6 +21,7 @@ from aiogram.types import (
 )
 
 import main as core
+import stars_store
 
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
@@ -971,6 +972,7 @@ async def create_web_app():
     app.router.add_post("/api/monetag/session", api_monetag_session)
     app.router.add_get("/monetag/postback", monetag_postback)
     app.router.add_get("/adsun/reward", adsun_reward)
+    stars_store.register_routes(app, core)
     return app
 
 
@@ -979,6 +981,9 @@ async def main():
         raise RuntimeError("Set MINI_APP_URL to the public HTTPS URL of this Render service")
 
     await core.setup_database()
+
+    await stars_store.init_db(core)
+    stars_store.register_handlers(core.dp, core)
 
     async with core.db_pool.acquire() as c:
         await c.execute("""CREATE TABLE IF NOT EXISTS monetag_ad_sessions(
