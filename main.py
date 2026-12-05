@@ -1316,7 +1316,7 @@ async def add_task(message: Message):
 @dp.message(Command("tasklist"))
 async def task_list(message: Message):
     if not await is_admin(message.from_user.id): return
-    async with db_pool.acquire() as c: rows=await c.fetch("SELECT task_id,title,reward,active FROM tasks ORDER BY task_id DESC")
+    async with db_pool.acquire() as c: rows=await c.fetch("SELECT task_id,title,reward,active FROM tasks WHERE title NOT ILIKE '%test%' ORDER BY task_id DESC")
     await message.answer("\n\n".join(f"#{r['task_id']} {r['title']} | {r['reward']} points | {'Active' if r['active'] else 'Deleted'}" for r in rows) or "No tasks.")
 
 
