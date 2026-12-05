@@ -16,5 +16,18 @@ jobs:
           python-version: "3.12"
       - name: Compile application modules
         run: python -m py_compile app.py main.py restore_backup.py
+      - name: Check inline Mini App JavaScript
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("web/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script>", html, re.IGNORECASE)
+          inline = [script.strip() for script in scripts if script.strip()]
+          if not inline:
+              raise SystemExit("No inline Mini App JavaScript found")
+          Path("/tmp/earnwave-inline.js").write_text("\\n".join(inline), encoding="utf-8")
+          PY
+          node --check /tmp/earnwave-inline.js
       - name: Run backup contract tests
         run: python -m unittest discover -s tests -v
