@@ -337,7 +337,9 @@ async def submit_campaign(request, core):
                 await _approve_locked(c,core,locked,sid,uid)
     if initial_status=="approved":
         points=int((camp["reward_usdt"]*core.POINTS_PER_USDT).to_integral_value(rounding=ROUND_DOWN))
-        return _json({"ok":True,"status":"approved","points_awarded":points,"message":f"Verified! +{points:,} points."})
+        return _json({"ok":True,"status":"approved","points_awarded":points,
+            "reward_usdt":str(camp["reward_usdt"]),
+            "message":f"Verified! +{points:,} Points (" + str(camp["reward_usdt"]) + " USDT)."})
     return _json({"ok":True,"status":"pending","message":"Proof submitted. Reward will be added after review."})
 
 
@@ -405,7 +407,12 @@ async def admin_review(request, core, require_admin):
                 await _approve_locked(c,core,row,sid,row["user_id"])
             else:
                 await c.execute("UPDATE discovery_campaign_submissions SET status='rejected',reviewed_at=NOW() WHERE submission_id=$1",sid)
-    return _json({"ok":True,"message":"Submission approved and points credited." if action=="approve" else "Submission rejected."})
+    if action=="approve":
+        awarded=int((row["reward_usdt"]*core.POINTS_PER_USDT).to_integral_value(rounding=ROUND_DOWN))
+        message=f"Approved: +{awarded:,} Points (" + str(row["reward_usdt"]) + " USDT)."
+    else:
+        message="Submission rejected."
+    return _json({"ok":True,"message":message})
 
 
 

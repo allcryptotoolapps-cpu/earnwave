@@ -3090,7 +3090,7 @@ function syncCampaignTaskTypes(){
 }
 function updateCampaignEstimate(){
   const target=Number(el("campaignTargetCount")?.value||0),reward=Number(el("campaignRewardUsdt")?.value||0);
-  const rate=Math.max(0,Math.min(50,Number(campaignCommissionRate)||20)),poolRatio=(100-rate)/100;
+  const rate=Math.max(0,Math.min(50,Number.isFinite(Number(campaignCommissionRate))?Number(campaignCommissionRate):20)),poolRatio=(100-rate)/100;
   const requestedPool=Math.max(0,target*reward),gross=Math.max(1,Math.ceil((requestedPool/poolRatio)*1e8)/1e8);
   setText("campaignEstimate","Total budget: "+money(gross,4)+" USDT · EarnWave "+rate+"%: "+money(gross*rate/100,4)+" · User reward pool "+(100-rate)+"%: "+money(gross*poolRatio,4));
 }
@@ -3116,7 +3116,7 @@ async function createDiscoveryCampaign(){
   const reward_usdt=(el("campaignRewardUsdt")?.value||"").trim();
   if(!title||!description||!/^https:\/\//i.test(target_url))return toast("Enter a title, instructions and HTTPS destination link.",true);
   if(!Number.isInteger(target_count)||target_count<1||target_count>100000||!reward_usdt||!Number.isFinite(Number(reward_usdt))||Number(reward_usdt)<0.01)return toast("Minimum reward per completion is 0.01 USDT.",true);
-  const rate=Math.max(0,Math.min(50,Number(campaignCommissionRate)||20)),poolRatio=(100-rate)/100;
+  const rate=Math.max(0,Math.min(50,Number.isFinite(Number(campaignCommissionRate))?Number(campaignCommissionRate):20)),poolRatio=(100-rate)/100;
   const requestedPool=target_count*Number(reward_usdt),gross=Math.max(1,Math.ceil((requestedPool/poolRatio)*1e8)/1e8);
   if(!confirm("Total charge: "+money(gross,4)+" USDT\nEarnWave commission ("+rate+"%): "+money(gross*rate/100,4)+" USDT\nUser reward pool ("+(100-rate)+"%): "+money(gross*poolRatio,4)+" USDT\nContinue?"))return;
   const button=document.querySelector('button[onclick="createDiscoveryCampaign()"]');if(button){button.disabled=true;button.textContent="Uploading and submitting…";}
