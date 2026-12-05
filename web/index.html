@@ -1161,6 +1161,9 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <div class="cell"><span>Total</span><strong id="refTotal">0</strong></div>
       <div class="cell"><span>Paid</span><strong id="paidRefTotal">0</strong></div>
     </div>
+    <div class="panel"><h3>Referral quality</h3><p class="note">Your invite progress and referrals waiting for manual review.</p>
+      <div class="group"><div class="cell"><span>Pending review</span><strong id="refPendingReview">0</strong></div><div class="cell"><span>Not qualified</span><strong id="refNotQualified">0</strong></div><div class="cell"><span>Rewarded</span><strong id="refRewardedQuality">0</strong></div></div>
+    </div>
     <label for="refLink">Your link</label>
     <input id="refLink" readonly>
     <button class="btn" type="button" onclick="copyReferral()">Copy link</button>
@@ -1597,6 +1600,10 @@ function openPage(url){
   if (tg && tg.openLink) tg.openLink(url);
   else window.open(url, "_blank");
 }
+async function loadReferralQuality(){
+ try{const d=await api("/api/referral/quality");setText("refTotal",Number(d.total||0));setText("paidRefTotal",Number(d.rewarded||0));setText("refPendingReview",Number(d.pending_review||0));setText("refNotQualified",Number(d.not_qualified||0));setText("refRewardedQuality",Number(d.rewarded||0));}
+ catch(e){toast(e.message,true);}
+}
 function navigate(page){
   const note = el("toast");
   if (note) note.className = "toast";
@@ -1616,6 +1623,7 @@ function navigate(page){
   if (page === "profile") { loadVipMembership(); loadProfileThemes(); }
   if (page === "notifications") loadNotifications();
   if (page === "activity") loadHistory();
+  if (page === "referral") loadReferralQuality();
   if (page === "leaderboard") { loadLeaderboard("weekly","referrals"); }
   if (page === "admin") { loadGiveawayAdmin(); loadAdminSummary(); loadAdminList(); loadAdminVipOverview();loadAdminVipTestAccess(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); }
   if (page === "home") { loadNotificationCount(); loadGiveaways(); }
