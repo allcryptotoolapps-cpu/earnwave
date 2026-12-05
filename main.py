@@ -323,8 +323,12 @@ async def setup_database():
     await c.execute("""
       INSERT INTO payout_txid_registry(txid,kind,record_id,network)
       SELECT LOWER(REGEXP_REPLACE(txid,'^0x','')), 'user_withdrawal', withdrawal_id,
-             SPLIT_PART(wallet,'|',1)
+             CASE WHEN wallet LIKE 'TRC20|%' THEN 'TRC20'
+                  WHEN wallet LIKE 'BEP20|%' THEN 'BEP20'
+                  WHEN wallet LIKE 'T%' THEN 'TRC20'
+                  WHEN wallet LIKE '0x%' THEN 'BEP20' END
       FROM withdrawals WHERE status='paid' AND txid IS NOT NULL AND txid<>''
+        AND (wallet LIKE 'TRC20|%' OR wallet LIKE 'BEP20|%' OR wallet LIKE 'T%' OR wallet LIKE '0x%')
       ON CONFLICT(txid) DO NOTHING
     """)
     await c.execute("""
@@ -846,7 +850,7 @@ async def register_payout_txid(conn,txid,kind,record_id,network):
         raise RuntimeError("This transaction hash has already been used for a deposit.")
     vip_used=await conn.fetchval(
         """SELECT 1 FROM vip_purchase_orders
-           WHERE LOWER(REPLACE(txid,'0x',''))=$1 AND status IN ('pending','approved') LIMIT 1""",
+           WHERE LOWER(REPLACE(LOWER(txid),'0x',''))=$1 AND status IN ('pending','approved') LIMIT 1""",
         raw
     )
     if vip_used:
@@ -1563,10 +1567,37 @@ async def mark_paid(message: Message):
         if not valid_txid(txid): raise ValueError
         txid=txid.lower().removeprefix("0x")
         async with db_pool.acquire() as c:
-            r=await c.fetchrow("UPDATE withdrawals SET status='paid',txid=$2 WHERE withdrawal_id=$1 AND status='approved' RETURNING user_id,amount",wid,txid)
-        if not r: await message.answer("Approved withdrawal not found, already paid, or TXID already used."); return
-        await message.answer(f"Withdrawal #{wid} marked paid. TXID: {txid}")
-        try: await bot.send_message(r["user_id"],f"Withdrawal paid: ${r['amount']/1000:.2f} USDT\nTXID: {txid}")
+            payout=await c.fetchrow(
+                "SELECT user_id,amount,wallet FROM withdrawals WHERE withdrawal_id=$1 AND status='approved'",
+                wid
+            )
+        if not payout:
+            await message.answer("Approved withdrawal not found or already processed."); return
+        try:
+            network,destination=payout["wallet"].split("|",1)
+            verified=await verify_payout_on_blockchain(network,txid,Decimal(payout["amount"])/Decimal(1000),destination)
+        except Exception as exc:
+            print("User payout TXID verification error:",repr(exc))
+            await message.answer("Blockchain verification is unavailable. Withdrawal remains approved and unpaid."); return
+        if not verified.get("ok"):
+            await message.answer("Payout not marked paid: "+str(verified.get("reason") or "TXID verification failed")+"."); return
+        async with db_pool.acquire() as c:
+            async with c.transaction():
+                current=await c.fetchrow(
+                    "SELECT user_id,amount,wallet FROM withdrawals WHERE withdrawal_id=$1 AND status='approved' FOR UPDATE",
+                    wid
+                )
+                if not current:
+                    await message.answer("Withdrawal was already processed."); return
+                await register_payout_txid(c,txid,"user_withdrawal",wid,network)
+                r=await c.fetchrow(
+                    "UPDATE withdrawals SET status='paid',txid=$1 WHERE withdrawal_id=$2 AND status='approved' RETURNING user_id,amount",
+                    txid,wid
+                )
+                if not r:
+                    await message.answer("Withdrawal was already processed."); return
+        await message.answer(f"Withdrawal #{wid} verified on-chain and marked paid. TXID: {txid}")
+        try: await bot.send_message(r["user_id"],f"Withdrawal paid: ${r['amount']/1000:.2f} USDT\nVerified TXID: {txid}")
         except Exception: pass
     except (ValueError,IndexError): await message.answer("Use: /markpaid ID 64_CHARACTER_TXID")
 
@@ -1858,12 +1889,37 @@ async def mark_advpaid(message: Message):
         if not valid_txid(txid): raise ValueError
         txid=txid.lower().removeprefix("0x")
         async with db_pool.acquire() as c:
-            r=await c.fetchrow("UPDATE advertiser_withdrawals SET status='paid',txid=$2 WHERE withdrawal_id=$1 AND status='approved' RETURNING user_id,amount",wid,txid)
-        if not r: await message.answer("Approved withdrawal not found, already paid, or TXID used."); return
+            payout=await c.fetchrow(
+                "SELECT user_id,amount,network,wallet FROM advertiser_withdrawals WHERE withdrawal_id=$1 AND status='approved'",
+                wid
+            )
+        if not payout:
+            await message.answer("Approved advertiser withdrawal not found or already processed."); return
+        try:
+            verified=await verify_payout_on_blockchain(payout["network"],txid,payout["amount"],payout["wallet"])
+        except Exception as exc:
+            print("Advertiser payout TXID verification error:",repr(exc))
+            await message.answer("Blockchain verification is unavailable. Withdrawal remains approved and unpaid."); return
+        if not verified.get("ok"):
+            await message.answer("Payout not marked paid: "+str(verified.get("reason") or "TXID verification failed")+"."); return
         async with db_pool.acquire() as c:
-            await c.execute("UPDATE advertiser_transactions SET status='paid' WHERE note=$1",f"Withdrawal request #{wid}")
-        await message.answer(f"Advertiser withdrawal #{wid} marked paid.")
-        try: await bot.send_message(r["user_id"],f"Advertiser withdrawal paid: {r['amount']} USDT. TXID: {txid}")
+            async with c.transaction():
+                current=await c.fetchrow(
+                    "SELECT user_id,amount,network,wallet FROM advertiser_withdrawals WHERE withdrawal_id=$1 AND status='approved' FOR UPDATE",
+                    wid
+                )
+                if not current:
+                    await message.answer("Advertiser withdrawal was already processed."); return
+                await register_payout_txid(c,txid,"advertiser_withdrawal",wid,payout["network"])
+                r=await c.fetchrow(
+                    "UPDATE advertiser_withdrawals SET status='paid',txid=$1 WHERE withdrawal_id=$2 AND status='approved' RETURNING user_id,amount",
+                    txid,wid
+                )
+                if not r:
+                    await message.answer("Advertiser withdrawal was already processed."); return
+                await c.execute("UPDATE advertiser_transactions SET status='paid' WHERE note=$1",f"Withdrawal request #{wid}")
+        await message.answer(f"Advertiser withdrawal #{wid} verified on-chain and marked paid. TXID: {txid}")
+        try: await bot.send_message(r["user_id"],f"Advertiser withdrawal paid: {r['amount']} USDT. Verified TXID: {txid}")
         except Exception: pass
     except (ValueError,IndexError): await message.answer("Use: /markadvpaid ID TXID")
 
