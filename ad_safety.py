@@ -8,7 +8,7 @@ from aiohttp import web
 MAX_IMAGE_BYTES = 1024 * 1024
 ALLOWED_MIME = {"image/jpeg", "image/png", "image/webp"}
 DEFAULT_REWARD_POINTS = 100
-VALID_PROVIDERS = {"monetag", "adsun"}
+VALID_PROVIDERS = {"monetag", "adsun", "other"}
 VALID_CATEGORIES = {"adult", "sexual", "gambling", "betting", "casino", "other"}
 
 
@@ -32,7 +32,7 @@ async def setup_database(core):
         CREATE TABLE IF NOT EXISTS ad_safety_reports (
           report_id BIGSERIAL PRIMARY KEY,
           user_id BIGINT NOT NULL,
-          provider TEXT NOT NULL CHECK(provider IN ('monetag','adsun')),
+          provider TEXT NOT NULL CHECK(provider IN ('monetag','adsun','other')),
           category TEXT NOT NULL CHECK(category IN ('adult','sexual','gambling','betting','casino','other')),
           description TEXT NOT NULL DEFAULT '',
           image_mime TEXT NOT NULL,
@@ -48,6 +48,16 @@ async def setup_database(core):
           reviewed_at TIMESTAMPTZ,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
+        """)
+        # Upgrade existing databases to accept reports about third-party advertisers.
+        await c.execute("""
+        ALTER TABLE ad_safety_reports
+          DROP CONSTRAINT IF EXISTS ad_safety_reports_provider_check
+        """)
+        await c.execute("""
+        ALTER TABLE ad_safety_reports
+          ADD CONSTRAINT ad_safety_reports_provider_check
+          CHECK(provider IN ('monetag','adsun','other'))
         """)
         await c.execute("""CREATE INDEX IF NOT EXISTS ad_safety_reports_queue
             ON ad_safety_reports(status, created_at DESC)""")
@@ -230,14 +240,15 @@ async def admin_review(request):
 
             # A verified policy violation pauses that source until an admin
             # checks the publisher-side category filters and deliberately re-enables it.
-            enabled_key = f"ads_{row['provider']}_enabled"
-            policy_key = f"ads_{row['provider']}_policy_confirmed"
-            await c.execute(
-                """INSERT INTO settings(key,value) VALUES($1,'0')
-                   ON CONFLICT(key) DO UPDATE SET value='0'""", enabled_key)
-            await c.execute(
-                """INSERT INTO settings(key,value) VALUES($1,'0')
-                   ON CONFLICT(key) DO UPDATE SET value='0'""", policy_key)
+            if row["provider"] in {"monetag", "adsun"}:
+                enabled_key = f"ads_{row['provider']}_enabled"
+                policy_key = f"ads_{row['provider']}_policy_confirmed"
+                await c.execute(
+                    """INSERT INTO settings(key,value) VALUES($1,'0')
+                       ON CONFLICT(key) DO UPDATE SET value='0'""", enabled_key)
+                await c.execute(
+                    """INSERT INTO settings(key,value) VALUES($1,'0')
+                       ON CONFLICT(key) DO UPDATE SET value='0'""", policy_key)
 
     return _json({
         "ok": True, "status": "approved", "reward_points": points,
