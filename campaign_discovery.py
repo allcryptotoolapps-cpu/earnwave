@@ -16,7 +16,7 @@ from aiohttp import web
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
 ALLOWED_IMAGES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 CATEGORIES = {"telegram", "youtube", "facebook", "instagram", "website", "apps", "other"}
-AUTO_TELEGRAM = {"telegram_channel"}
+AUTO_TELEGRAM = {"telegram_channel", "telegram_group"}
 TASK_TYPES = {
     "telegram_channel": "Telegram Channel Join",
     "telegram_group": "Telegram Group Join",
@@ -239,6 +239,10 @@ async def submit_campaign(request, core):
                 if not username or not re.fullmatch(r"[A-Za-z0-9_]{5,}", username):
                     raise ValueError("Invalid public Telegram channel URL")
                 chat=await core.bot.get_chat("@" + username)
+                if task_type=="telegram_channel" and chat.type!="channel":
+                    raise ValueError("This link is not a Telegram channel.")
+                if task_type=="telegram_group" and chat.type not in ("group","supergroup"):
+                    raise ValueError("This link is not a Telegram group.")
                 member=await core.bot.get_chat_member(chat.id,uid)
                 is_member=member.status in ("member","administrator","creator") or (member.status=="restricted" and getattr(member,"is_member",False))
             except Exception:
