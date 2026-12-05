@@ -565,6 +565,33 @@ details.fold summary{min-height:49px;font-size:14px}
 }
 
 
+.stars-store-panel{margin-top:14px}
+.stars-store-panel .store-perks{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.stars-store-panel .store-perks span{padding:6px 9px;border-radius:999px;background:rgba(124,140,255,.1);border:1px solid rgba(154,168,255,.18);font-size:11px;color:#cbd3ff}
+.stars-product{padding:13px;border:1px solid var(--line);border-radius:17px;background:rgba(255,255,255,.025);margin-top:10px}
+.stars-product-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.stars-product h4{margin:0;font-size:15px}.stars-product p{margin:5px 0 0;color:var(--muted);font-size:13px;line-height:1.4}
+.stars-product .btn{min-height:42px;margin-top:10px;font-size:14px}
+.stars-price{white-space:nowrap;color:#f3d68d;font-weight:750;font-size:14px}
+.stars-history-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 8px}
+.stars-history-head h3{margin:0;font-size:16px}
+.stars-order{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.stars-order small{display:block;color:var(--faint);margin-top:3px}
+.stars-admin-product{padding:10px 0;border-top:1px solid var(--line)}
+.stars-admin-product .actions .btn{min-height:38px;font-size:13px}
+.stars-store-panel form{margin-top:8px}.stars-store-panel .divider{height:1px;background:var(--line);margin:18px 0}
+.profile-theme-choice[data-theme-choice="aurora"] .preview{background:linear-gradient(135deg,#c08cff,#29d8d0,#17102f)}
+.profile-theme-choice[data-theme-choice="sapphire"] .preview{background:linear-gradient(135deg,#72baff,#142b79,#050b22)}
+.profile-theme-choice[data-theme-choice="crimson"] .preview{background:linear-gradient(135deg,#ff9a9a,#9c1838,#210810)}
+.profile-theme-choice[data-theme-choice="royal"] .preview{background:linear-gradient(135deg,#e9c77e,#7b55b8,#180d2c)}
+#profile[data-theme="aurora"] .vip{background:radial-gradient(90% 80% at 100% 0%,rgba(41,216,208,.35),transparent 48%),linear-gradient(150deg,#302044,#080a15 75%);border:1px solid rgba(192,140,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 18px 40px rgba(0,0,0,.5)}
+#profile[data-theme="aurora"] .avatar{background:linear-gradient(145deg,#d7a8ff,#27c8c1)}
+#profile[data-theme="sapphire"] .vip{background:radial-gradient(90% 80% at 100% 0%,rgba(68,143,255,.4),transparent 48%),linear-gradient(150deg,#152e62,#050914 75%);border:1px solid rgba(114,186,255,.5)}
+#profile[data-theme="sapphire"] .avatar{background:linear-gradient(145deg,#9bd4ff,#214d9d)}
+#profile[data-theme="crimson"] .vip{background:radial-gradient(90% 80% at 100% 0%,rgba(255,90,110,.35),transparent 48%),linear-gradient(150deg,#4b1729,#0d060b 75%);border:1px solid rgba(255,154,154,.5)}
+#profile[data-theme="crimson"] .avatar{background:linear-gradient(145deg,#ffc0c0,#a51e43)}
+#profile[data-theme="royal"] .vip{background:radial-gradient(90% 80% at 100% 0%,rgba(233,199,126,.35),transparent 48%),linear-gradient(150deg,#33204f,#090610 75%);border:1px solid rgba(233,199,126,.55)}
+#profile[data-theme="royal"] .avatar{background:linear-gradient(145deg,#f1d59a,#8159bb)}
 </style>
 </head>
 <body>
@@ -769,18 +796,43 @@ details.fold summary{min-height:49px;font-size:14px}
           <span class="badge">Preview</span>
         </div>
       </div>
-      <div class="panel">
-        <span class="eyebrow">VIP store</span>
-        <h3>Build a signature profile</h3>
-        <p>Frames, name styles, and profile themes will be sold here later. Nothing can be bought yet.</p>
-        <div class="store-perks"><span>Exclusive visual identity</span><span>Personal profile styling</span></div>
-        <button class="btn secondary" type="button" disabled>Store not open</button>
+      <div class="panel stars-store-panel">
+        <span class="eyebrow">Telegram Stars store</span>
+        <h3>Premium profile themes</h3>
+        <p>Buy a visual theme with Telegram Stars. It unlocks after Telegram confirms payment.</p>
+        <div class="store-perks"><span>Instant unlock</span><span>One-time purchase</span><span>Separate from USDT and Points</span></div>
+        <div id="starsStoreProducts"><div class="empty"><strong>Loading store…</strong></div></div>
+        <div class="stars-history-head"><h3>Your purchases</h3><button class="quiet-link" type="button" onclick="loadStarsPurchaseHistory()">Refresh</button></div>
+        <div id="starsPurchaseHistory"><p class="note">Your Stars purchase history appears here.</p></div>
+        <div id="starsAdminTools" hidden>
+          <div class="divider"></div><span class="eyebrow">Store management</span><h3>Manage premium themes</h3>
+          <form id="starsProductForm" onsubmit="saveStarsProduct(event)">
+            <input type="hidden" id="starsProductId">
+            <label for="starsProductTitle">Theme name</label><input id="starsProductTitle" maxlength="60" required placeholder="e.g. Aurora Veil">
+            <label for="starsProductDescription">Description</label><textarea id="starsProductDescription" maxlength="250" placeholder="Describe the visual style"></textarea>
+            <label for="starsProductTheme">Theme design</label>
+            <select id="starsProductTheme" required>
+              <option value="aurora">Aurora — violet / cyan</option>
+              <option value="sapphire">Sapphire — deep blue</option>
+              <option value="crimson">Crimson — ruby red</option>
+              <option value="royal">Royal — purple / gold</option>
+            </select>
+            <label for="starsProductPrice">Price (Telegram Stars)</label><input id="starsProductPrice" type="number" min="1" max="100000" step="1" required placeholder="Set your price">
+            <label for="starsProductSort">Display order</label><input id="starsProductSort" type="number" step="1" value="0">
+            <button class="btn" type="submit">Save store product</button>
+            <button class="btn secondary" type="button" onclick="resetStarsProductForm()">Clear form</button>
+          </form>
+          <div class="stars-history-head"><h3>Products</h3><button class="quiet-link" type="button" onclick="loadStarsAdminProducts()">Refresh</button></div>
+          <div id="starsAdminProducts"></div>
+          <div class="stars-history-head"><h3>Payment orders</h3><button class="quiet-link" type="button" onclick="loadStarsAdminOrders()">Refresh</button></div>
+          <div id="starsAdminOrders"></div>
+        </div>
       </div>
     </div>
     <div id="profilePaneStyle" class="profile-pane">
       <div class="section-head" style="margin-top:0"><div><span class="eyebrow">My style</span><h2>Choose a theme</h2></div></div>
       <p class="lede">Themes change Profile and its tab only. The rest of EarnWave stays the same.</p>
-      <div class="themes">
+      <div class="themes" id="profileThemeChoices">
         <button type="button" class="theme-choice profile-theme-choice selected" data-theme-choice="obsidian" aria-pressed="true" onclick="selectProfileTheme('obsidian', this)"><span class="preview obsidian"></span><span><strong>Obsidian</strong><small>Black and silver</small></span></button>
         <button type="button" class="theme-choice profile-theme-choice" data-theme-choice="imperial" aria-pressed="false" onclick="selectProfileTheme('imperial', this)"><span class="preview imperial"></span><span><strong>Imperial</strong><small>Black and champagne gold</small></span></button>
         <button type="button" class="theme-choice profile-theme-choice" data-theme-choice="jade" aria-pressed="false" onclick="selectProfileTheme('jade', this)"><span class="preview jade"></span><span><strong>Jade</strong><small>Deep green</small></span></button>
@@ -983,7 +1035,7 @@ let me = null, walletData = null, isAdmin = false, toastTimer = null, adBusy = f
 let adStatus = {monetag:{configured:false}, adsun:{configured:false}};
 let adCap = {cap_reached:false, rewarded_today:0, daily_cap:20};
 let campaignCache = [], selectedCampaign = null, lastSheetFocus = null;
-const THEMES = {obsidian:"Obsidian", imperial:"Imperial", jade:"Jade"};
+const THEMES = {obsidian:"Obsidian", imperial:"Imperial", jade:"Jade", aurora:"Aurora", sapphire:"Sapphire", crimson:"Crimson", royal:"Royal"};
 
 function el(id){ return document.getElementById(id); }
 function setText(id, value){ const n = el(id); if (n) n.textContent = value == null ? "" : String(value); }
@@ -1156,6 +1208,7 @@ function navigate(page){
   if (page === "campaigns") loadCampaigns();
   if (page === "admin") { loadAdminSummary(); loadAdminList(); }
   if (page === "home") loadHomeHistory();
+  if (page === "profile") { loadProfileThemes(); loadStarsStore(); loadStarsPurchaseHistory(); if (isAdmin) { el("starsAdminTools").hidden = false; loadStarsAdminProducts(); loadStarsAdminOrders(); } }
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
 }
 function openAdsSheet(){ refreshAdUi(); openSheet("adsSheet"); }
@@ -1473,20 +1526,23 @@ async function runCampaignPrimaryAction(){
     toast(d.message || "Join the channel, then come back to verify.");
   } catch (e) { toast(e.message, true); }
 }
-function selectProfileTheme(theme, button){
+async function selectProfileTheme(theme, button){
   if (!THEMES[theme]) return;
-  const profile = el("profile");
-  if (profile) profile.dataset.theme = theme;
-  document.querySelectorAll(".profile-theme-choice").forEach(choice => {
-    const on = choice.dataset.themeChoice === theme;
-    choice.classList.toggle("selected", on);
-    choice.setAttribute("aria-pressed", on ? "true" : "false");
-  });
-  const nav = document.querySelector('.nav-btn[data-page="profile"]');
-  if (nav) nav.dataset.theme = theme;
-  setText("profileNavLabel", THEMES[theme]);
-  try { localStorage.setItem("earnwave_profile_theme_preview", theme); } catch (e) {}
-  if (button) haptic("select");
+  try {
+    await api("/api/stars/themes/select", {method:"POST", body:JSON.stringify({theme_key:theme})});
+    const profile = el("profile");
+    if (profile) profile.dataset.theme = theme;
+    document.querySelectorAll(".profile-theme-choice").forEach(choice => {
+      const on = choice.dataset.themeChoice === theme;
+      choice.classList.toggle("selected", on);
+      choice.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    const nav = document.querySelector('.nav-btn[data-page="profile"]');
+    if (nav) nav.dataset.theme = theme;
+    setText("profileNavLabel", THEMES[theme]);
+    try { localStorage.setItem("earnwave_profile_theme_preview", theme); } catch (e) {}
+    if (button) haptic("select");
+  } catch (e) { toast(e.message, true); }
 }
 async function loadMyCampaigns(){
   const box = el("myCampaignList");
@@ -1904,6 +1960,83 @@ document.addEventListener("keydown", event => {
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
 });
 startApp();
+
+async function loadProfileThemes(){
+  try {
+    const d=await api("/api/stars/themes"),host=el("profileThemeChoices");
+    if(!host)return;
+    const themes=d.themes||["obsidian","imperial","jade"],active=d.active_theme||"obsidian";
+    const desc={obsidian:"Black and silver",imperial:"Black and champagne gold",jade:"Deep green",aurora:"Violet and cyan",sapphire:"Deep sapphire blue",crimson:"Ruby red",royal:"Royal purple and gold"};
+    host.innerHTML=themes.map(theme=>'<button type="button" class="theme-choice profile-theme-choice '+(theme===active?'selected':'')+'" data-theme-choice="'+esc(theme)+'" aria-pressed="'+(theme===active?'true':'false')+'" onclick="selectProfileTheme(\''+esc(theme)+'\',this)"><span class="preview '+esc(theme)+'"></span><span><strong>'+esc(THEMES[theme]||theme)+'</strong><small>'+esc(desc[theme]||"Unlocked profile theme")+'</small></span><span class="badge">Unlocked</span></button>').join("");
+    const profile=el("profile");if(profile)profile.dataset.theme=active;
+    const nav=document.querySelector('.nav-btn[data-page="profile"]');if(nav)nav.dataset.theme=active;
+    setText("profileNavLabel",THEMES[active]||"Profile");
+  }catch(e){console.warn("Profile themes unavailable:",e);}
+}
+async function loadStarsStore(){
+  const host=el("starsStoreProducts");if(!host)return;host.innerHTML=skeleton();
+  try{
+    const d=await api("/api/stars/store");
+    if(!d.products||!d.products.length){host.innerHTML='<div class="empty"><strong>Store is being prepared</strong>Premium themes will appear here when published.</div>';return;}
+    host.innerHTML=d.products.map(p=>'<div class="stars-product"><div class="stars-product-top"><div><h4>'+esc(p.title)+'</h4><p>'+esc(p.description||"Premium profile theme")+'</p></div><span class="stars-price">★ '+Number(p.price_stars).toLocaleString("en-US")+'</span></div>'+(p.owned?'<span class="badge green">Owned</span>':'<button class="btn" type="button" onclick="buyStarsTheme('+Number(p.product_id)+')">Buy with Telegram Stars</button>')+'</div>').join("");
+  }catch(e){host.innerHTML='<div class="empty"><strong>Store unavailable</strong>'+esc(e.message)+'</div>';}
+}
+async function buyStarsTheme(productId){
+  try{
+    const d=await api("/api/stars/invoice",{method:"POST",body:JSON.stringify({product_id:productId})});
+    if(!tg||typeof tg.openInvoice!=="function"){toast("Open EarnWave inside Telegram to pay with Stars.",true);return;}
+    tg.openInvoice(d.invoice_link,async status=>{
+      if(status==="paid"){toast("Payment confirmed. Your theme is unlocking.");await Promise.all([loadStarsStore(),loadStarsPurchaseHistory(),loadProfileThemes()]);}
+      else if(status==="failed")toast("Telegram payment failed. No theme was unlocked.",true);
+      else if(status==="cancelled")toast("Payment cancelled. No Stars were charged.");
+    });
+  }catch(e){toast(e.message,true);}
+}
+async function loadStarsPurchaseHistory(){
+  const host=el("starsPurchaseHistory");if(!host)return;
+  try{
+    const d=await api("/api/stars/purchases");
+    if(!d.purchases||!d.purchases.length){host.innerHTML='<p class="note">No Stars purchases yet.</p>';return;}
+    host.innerHTML=d.purchases.map(p=>'<div class="stars-order"><div><strong>'+esc(p.product_title)+'</strong><small>#'+Number(p.order_id)+' · '+esc(when(p.created_at))+'</small></div><div style="text-align:right"><strong>★ '+Number(p.stars_amount)+'</strong><small>'+esc(p.status)+'</small></div></div>').join("");
+  }catch(e){host.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+function setStarsField(id,value){const n=el(id);if(n)n.value=value==null?"":String(value);}
+function resetStarsProductForm(){const f=el("starsProductForm");if(f)f.reset();setStarsField("starsProductId","");}
+async function saveStarsProduct(event){
+  event.preventDefault();
+  const body={product_id:Number(el("starsProductId").value||0),title:el("starsProductTitle").value,description:el("starsProductDescription").value,theme_key:el("starsProductTheme").value,price_stars:Number(el("starsProductPrice").value),sort_order:Number(el("starsProductSort").value||0)};
+  try{await api("/api/admin/stars/products/save",{method:"POST",body:JSON.stringify(body)});toast("Stars store product saved.");resetStarsProductForm();await Promise.all([loadStarsAdminProducts(),loadStarsStore()]);}
+  catch(e){toast(e.message,true);}
+}
+async function loadStarsAdminProducts(){
+  const host=el("starsAdminProducts");if(!host||!isAdmin)return;
+  try{
+    const d=await api("/api/admin/stars/products");window.starsAdminProductCache=d.products||[];
+    host.innerHTML=!d.products.length?'<p class="note">No products created yet.</p>':d.products.map(p=>'<div class="stars-admin-product"><div class="row"><strong>'+esc(p.title)+'</strong><span class="badge '+(p.active?'green':'')+'">'+(p.active?'Active':'Hidden')+'</span></div><p class="note">'+esc(p.theme_key)+' · ★ '+Number(p.price_stars)+'</p><div class="actions"><button class="btn secondary" type="button" onclick="editStarsProduct('+Number(p.product_id)+')">Edit</button><button class="btn secondary" type="button" onclick="toggleStarsProduct('+Number(p.product_id)+','+(!p.active)+')">'+(p.active?'Hide':'Publish')+'</button></div></div>').join("");
+  }catch(e){host.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+function editStarsProduct(id){
+  const p=(window.starsAdminProductCache||[]).find(x=>Number(x.product_id)===Number(id));if(!p)return;
+  setStarsField("starsProductId",p.product_id);setStarsField("starsProductTitle",p.title);setStarsField("starsProductDescription",p.description);setStarsField("starsProductTheme",p.theme_key);setStarsField("starsProductPrice",p.price_stars);setStarsField("starsProductSort",p.sort_order);
+  el("starsProductTitle").scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function toggleStarsProduct(id,active){
+  try{await api("/api/admin/stars/products/"+id+"/status",{method:"POST",body:JSON.stringify({active})});await Promise.all([loadStarsAdminProducts(),loadStarsStore()]);toast("Product visibility updated.");}
+  catch(e){toast(e.message,true);}
+}
+async function loadStarsAdminOrders(){
+  const host=el("starsAdminOrders");if(!host||!isAdmin)return;
+  try{
+    const d=await api("/api/admin/stars/orders");
+    host.innerHTML=!d.orders.length?'<p class="note">No Stars orders yet.</p>':d.orders.map(o=>'<div class="stars-admin-product"><div class="row"><strong>#'+Number(o.order_id)+' · '+esc(o.product_title)+'</strong><span class="badge '+(o.status==='paid'?'green':o.status==='refunded'?'red':'')+'">'+esc(o.status)+'</span></div><p class="note">User '+Number(o.user_id)+' · ★ '+Number(o.stars_amount)+' · '+esc(when(o.created_at))+'</p>'+(o.status==='paid'?'<button class="btn danger smallbtn" type="button" onclick="refundStarsOrder('+Number(o.order_id)+')">Refund Stars & revoke theme</button>':'')+'</div>').join("");
+  }catch(e){host.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function refundStarsOrder(id){
+  if(!confirm("Refund this Telegram Stars payment and revoke the theme?"))return;
+  try{await api("/api/admin/stars/refund",{method:"POST",body:JSON.stringify({order_id:id})});toast("Telegram Stars refund completed.");await Promise.all([loadStarsAdminOrders(),loadStarsAdminProducts()]);}
+  catch(e){toast(e.message,true);}
+}
+
 </script>
 </body>
 </html>
