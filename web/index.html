@@ -813,10 +813,15 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
     <input id="campaignTarget" type="hidden" value="100">
     <input id="campaignReward" type="hidden" value="0.01">
     <div class="intro">
-      <span class="eyebrow">EarnWave Discovery Marketplace</span>
-      <h1>Discover campaigns</h1>
-      <p class="lede">Explore sponsored opportunities. Complete tasks, get verified and earn Points.</p>
+      <span class="eyebrow">EarnWave Marketplace</span>
+      <h1>Campaigns</h1>
+      <p class="lede">Discover sponsored tasks or manage campaigns you advertise.</p>
     </div>
+    <div class="campaign-mode-tabs" role="tablist" aria-label="Campaign workspace">
+      <button class="chip-action active" id="campaignDiscoverTab" type="button" onclick="setCampaignMode('discover')">Discover</button>
+      <button class="chip-action" id="campaignAdvertiseTab" type="button" onclick="setCampaignMode('advertise')">Advertise</button>
+    </div>
+    <div id="campaignDiscoverPane">
     <div class="campaign-toolbar">
       <input id="campaignSearch" type="search" placeholder="Search campaigns…" oninput="filterCampaigns()">
       <div class="campaign-categories" id="campaignCategories">
@@ -831,7 +836,9 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       </div>
     </div>
     <div id="campaignList" class="discovery-feed"><div class="empty">Loading opportunities…</div></div>
+    </div>
 
+    <div id="campaignAdvertisePane" hidden>
     <div class="panel campaign-advertiser-panel">
       <span class="eyebrow">For advertisers</span>
       <h2>Promote your channel, page or product.</h2>
@@ -880,9 +887,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
 
     <div class="section-head"><div><span class="eyebrow">Advertiser workspace</span><h2>My campaigns</h2></div></div>
     <div id="myCampaignList"><p class="note">Your campaign history will appear here.</p></div>
-
-    
-    
+    </div>
   </section>
 
   <section id="notifications" class="section" aria-label="Notifications">
@@ -3083,6 +3088,17 @@ async function loadCampaigns(){
     await loadMyCampaigns();
     if(isAdmin)await loadDiscoveryAdmin();
   }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+function setCampaignMode(mode){
+  const discover=mode!=="advertise";
+  const discoverPane=el("campaignDiscoverPane"),advertisePane=el("campaignAdvertisePane");
+  if(discoverPane)discoverPane.hidden=!discover;
+  if(advertisePane)advertisePane.hidden=discover;
+  const discoverTab=el("campaignDiscoverTab"),advertiseTab=el("campaignAdvertiseTab");
+  if(discoverTab)discoverTab.classList.toggle("active",discover);
+  if(advertiseTab)advertiseTab.classList.toggle("active",!discover);
+  if(!discover){loadMyCampaigns();refreshWallet();}
+  haptic("select");
 }
 function filterCampaigns(){loadCampaigns();}
 function openDiscoveryDestination(id){
