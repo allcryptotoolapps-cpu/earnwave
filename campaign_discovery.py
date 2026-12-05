@@ -237,6 +237,9 @@ async def submit_campaign(request, core):
     async with core.db_pool.acquire() as c:
         camp=await c.fetchrow("SELECT * FROM discovery_campaigns WHERE campaign_id=$1 AND status='active'",cid)
         if not camp: raise web.HTTPNotFound(text="Campaign not found.")
+        if camp["advertiser_id"]==uid: raise web.HTTPForbidden(text="Advertisers cannot earn from their own campaigns.")
+        if await c.fetchval("SELECT is_banned FROM users WHERE user_id=$1",uid):
+            raise web.HTTPForbidden(text="This account cannot submit campaign tasks.")
         if camp["completed_count"]>=camp["target_count"]: raise web.HTTPConflict(text="Campaign is complete.")
         task_type=camp["task_type"]
         if task_type in AUTO_TELEGRAM:
@@ -379,9 +382,11 @@ async def admin_campaign_review(request, core, require_admin):
                 await c.execute("UPDATE discovery_campaigns SET status='rejected',updated_at=NOW() WHERE campaign_id=$1",cid)
                 remaining=row["total_budget"]-row["spent_usdt"]
                 if remaining>0:
-                    await c.execute("""UPDATE advertiser_wallets SET available=available+$1,
+                    changed=await c.execute("""UPDATE advertiser_wallets SET available=available+$1,
                         reserved=reserved-$1,updated_at=NOW() WHERE user_id=$2 AND reserved >= $1""",
                         remaining,row["advertiser_id"])
+                    if changed!="UPDATE 1":
+                        raise web.HTTPConflict(text="Reserved budget mismatch; campaign rejection was not applied.")
     return _json({"ok":True,"message":"Campaign published." if action=="approve" else "Campaign rejected and reserved budget released."})
 
 
