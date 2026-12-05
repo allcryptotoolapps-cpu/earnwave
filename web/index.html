@@ -1927,8 +1927,9 @@ async function saveVipVisualSettings(changes={}){
   }catch(e){toast(e.message,true);}
 }
 async function selectVipEffect(effect){
-  if(!vipActive)return toast("Live atmosphere is a VIP feature.",true);
   if(!["none","rain","snow","galaxy","aurora"].includes(effect))return;
+  if(!vipActive&&effect!=="none")return toast("Live atmosphere is a VIP feature.",true);
+  if(!vipActive&&effect==="none"){applyLiveEffect("none");renderVipVisualControls();return;}
   vipVisualSettings={...(vipVisualSettings||{}),live_effect:effect};
   applyLiveEffect(effect);renderVipVisualControls();
   await saveVipVisualSettings({live_effect:effect});
