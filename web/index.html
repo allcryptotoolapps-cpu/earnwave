@@ -1162,9 +1162,9 @@ function updateDepositAddress(){
   if (copy) copy.disabled = !address;
 }
 function showProfileTab(tab){
-  const cosmetics = tab === "cosmetics";
+  const activeTab = tab === "membership" ? 2 : tab === "style" ? 1 : 0;
   [["profilePaneCosmetics","profileTabCosmetics"],["profilePaneStyle","profileTabStyle"],["profilePaneMembership","profileTabMembership"]].forEach((pair, index) => {
-    const on = cosmetics ? index === 0 : index === 1;
+    const on = index === activeTab;
     const pane = el(pair[0]), button = el(pair[1]);
     if (pane) pane.classList.toggle("active", on);
     if (button) { button.classList.toggle("active", on); button.setAttribute("aria-selected", on ? "true" : "false"); }
