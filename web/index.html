@@ -2857,7 +2857,8 @@ function historyHTML(items){
     const icon = activityIcon(item.type);
     const incoming = icon !== "withdraw";
     const meta = [item.network, item.created_at ? when(item.created_at) : ""].filter(Boolean).map(esc).join(" · ");
-    return '<div class="cell"><span class="tile ' + (incoming ? "green" : "gold") + '">' + svgIcon(icon) + '</span><div style="flex:1"><div class="title">' + esc(item.type) + '</div><div class="sub">' + meta + '</div></div><div class="end">' + esc(item.amount) + '<div><span class="badge ' + statusTone(item.status) + '">' + esc(statusLabel(item.status)) + "</span></div></div></div>";
+    const reason = item.type === "Withdrawal" && item.rejection_reason ? '<div class="sub">Rejection reason: ' + esc(item.rejection_reason) + '</div>' : '';
+    return '<div class="cell"><span class="tile ' + (incoming ? "green" : "gold") + '">' + svgIcon(icon) + '</span><div style="flex:1"><div class="title">' + esc(item.type) + '</div><div class="sub">' + meta + '</div>' + reason + '</div><div class="end">' + esc(item.amount) + '<div><span class="badge ' + statusTone(item.status) + '">' + esc(statusLabel(item.status)) + "</span></div></div></div>";
   }).join("") + "</div>";
 }
 function svgIcon(name){
