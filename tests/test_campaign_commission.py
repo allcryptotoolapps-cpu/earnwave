@@ -22,7 +22,7 @@ def load_budget_helper():
 class CampaignCommissionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.calculate = load_budget_helper()
+        cls.calculate = staticmethod(load_budget_helper())
 
     def test_campaign_modules_parse(self):
         for filename in ("main.py", "app.py", "campaign_discovery.py"):
