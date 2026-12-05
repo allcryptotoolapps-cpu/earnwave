@@ -634,17 +634,40 @@ VIP_ENTITLEMENT_COLUMNS = {
 
 
 async def get_active_vip_membership(conn, user_id):
-    """Return the user's current active VIP tier and server-side entitlements."""
-    return await conn.fetchrow(
+    """Return paid VIP first, otherwise temporary admin-only test access."""
+    current = await conn.fetchrow(
         """SELECT m.membership_id,m.plan_code,m.started_at,m.expires_at,
                   GREATEST(0,CEIL(EXTRACT(EPOCH FROM (m.expires_at-NOW()))/86400))::int AS days_remaining,
                   p.code AS code,p.name,p.badge_label,p.accent,p.vip_badge_enabled,
-                  p.priority_support_enabled,p.early_access_enabled,p.benefits
+                  p.priority_support_enabled,p.early_access_enabled,p.benefits,
+                  FALSE AS is_test_access
            FROM vip_memberships m JOIN vip_plans p ON p.code=m.plan_code
            WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW()
-           ORDER BY m.expires_at DESC LIMIT 1""",
-        user_id,
-    )
+           ORDER BY m.expires_at DESC LIMIT 1""", user_id)
+    if current:
+        return current
+    return await conn.fetchrow(
+        """SELECT 0::bigint AS membership_id,'vip_experience'::text AS plan_code,
+                  t.created_at AS started_at,t.expires_at,
+                  GREATEST(0,CEIL(EXTRACT(EPOCH FROM (t.expires_at-NOW()))/86400))::int AS days_remaining,
+                  p.code AS code,p.name,p.badge_label,p.accent,p.vip_badge_enabled,
+                  p.priority_support_enabled,p.early_access_enabled,p.benefits,
+                  TRUE AS is_test_access
+           FROM vip_test_access t JOIN vip_plans p ON p.code='vip_experience'
+           WHERE t.user_id=$1 AND t.expires_at>NOW()""", user_id)
+
+
+async def user_has_vip_entitlement(conn, user_id, entitlement):
+    """Check paid membership or active admin test access."""
+    column = VIP_ENTITLEMENT_COLUMNS.get(str(entitlement))
+    if not column:
+        raise ValueError("Unknown VIP entitlement.")
+    return bool(await conn.fetchval(
+        f"""SELECT
+              EXISTS(SELECT 1 FROM vip_memberships m JOIN vip_plans p ON p.code=m.plan_code
+                     WHERE m.user_id=$1 AND m.status='active' AND m.expires_at>NOW() AND p.{column})
+              OR EXISTS(SELECT 1 FROM vip_test_access t JOIN vip_plans p ON p.code='vip_experience'
+                        WHERE t.user_id=$1 AND t.expires_at>NOW() AND p.{column})""", user_id))
 
 
 async def user_has_vip_entitlement(conn, user_id, entitlement):
@@ -1230,6 +1253,49 @@ async def admin_vip_plan_save(request):
     if not row:
         raise web.HTTPNotFound(text="VIP Experience plan is not initialized.")
     return json_response({"ok":True,"id":int(row["plan_id"]),"message":"The single VIP Experience plan is fixed at 365 days and 59 Stars."})
+
+
+async def admin_vip_test_access_get(request):
+    admin_id = await require_admin(request)
+    async with core.db_pool.acquire() as c:
+        row = await c.fetchrow(
+            "SELECT expires_at FROM vip_test_access WHERE user_id=$1 AND expires_at>NOW()",
+            admin_id)
+    return json_response({"enabled": bool(row), "expires_at": row["expires_at"] if row else None})
+
+
+async def admin_vip_test_access_set(request):
+    admin_id = await require_admin(request)
+    data = await body_json(request)
+    action = str(data.get("action", "")).strip().lower()
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            if action == "enable":
+                try:
+                    days = int(data.get("days", 1))
+                except (TypeError, ValueError):
+                    raise web.HTTPBadRequest(text="Choose 1 or 7 days.")
+                if days not in (1, 7):
+                    raise web.HTTPBadRequest(text="Test access can be enabled for 1 or 7 days.")
+                exists = await c.fetchval("SELECT 1 FROM users WHERE user_id=$1", admin_id)
+                plan = await c.fetchval("SELECT 1 FROM vip_plans WHERE code='vip_experience' AND is_active=TRUE")
+                if not exists or not plan:
+                    raise web.HTTPConflict(text="Admin account or active VIP Experience plan is missing.")
+                row = await c.fetchrow(
+                    """INSERT INTO vip_test_access(user_id,expires_at,granted_by)
+                       VALUES($1,NOW()+($2::int*INTERVAL '1 day'),$1)
+                       ON CONFLICT(user_id) DO UPDATE
+                         SET expires_at=EXCLUDED.expires_at,granted_by=EXCLUDED.granted_by,created_at=NOW()
+                       RETURNING expires_at""", admin_id, days)
+                result = {"ok": True, "enabled": True, "expires_at": row["expires_at"],
+                          "message": f"VIP test access enabled for {days} day(s). No Stars charged and no sale recorded."}
+            elif action == "disable":
+                await c.execute("DELETE FROM vip_test_access WHERE user_id=$1", admin_id)
+                result = {"ok": True, "enabled": False, "expires_at": None,
+                          "message": "VIP test access disabled. Paid membership, if any, is unchanged."}
+            else:
+                raise web.HTTPBadRequest(text="Choose enable or disable.")
+    return json_response(result)
 
 
 async def admin_vip_membership_action(request):
@@ -2437,6 +2503,8 @@ async def create_web_app():
     app.router.add_get("/api/admin/vip-stars-orders", admin_vip_stars_orders)
     app.router.add_post("/api/admin/vip-stars-refund", admin_vip_stars_refund)
     app.router.add_get("/api/admin/vip-overview", admin_vip_overview)
+    app.router.add_get("/api/admin/vip-test-access", admin_vip_test_access_get)
+    app.router.add_post("/api/admin/vip-test-access", admin_vip_test_access_set)
     app.router.add_get("/api/admin/vip-plans", admin_vip_plans)
     app.router.add_post("/api/admin/vip-plans", admin_vip_plan_save)
     app.router.add_post("/api/admin/vip-membership", admin_vip_membership_action)
@@ -2560,6 +2628,12 @@ async def main():
             started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             expires_at TIMESTAMPTZ NOT NULL,
             granted_by BIGINT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )""")
+        await c.execute("""CREATE TABLE IF NOT EXISTS vip_test_access(
+            user_id BIGINT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+            expires_at TIMESTAMPTZ NOT NULL,
+            granted_by BIGINT NOT NULL,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )""")
         await c.execute("""CREATE TABLE IF NOT EXISTS user_vip_visual_settings(
