@@ -565,6 +565,25 @@ details.fold summary{min-height:49px;font-size:14px}
 }
 
 
+
+#home .leaderboard{margin-top:18px;background:#0d0d10;border-color:rgba(255,255,255,.1)}
+.leaderboard-tabs{display:flex;gap:7px;padding:4px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:#08080a;margin:12px 0}
+.leaderboard-tabs button{flex:1;border:0;border-radius:9px;padding:10px 8px;background:transparent;color:#92929d;font:inherit;font-size:12px;font-weight:700}
+.leaderboard-tabs button.active{background:#20202a;color:#fff}
+.leaderboard-self{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;margin-bottom:10px;border:1px solid rgba(157,170,255,.2);border-radius:13px;background:rgba(108,126,255,.08)}
+.leaderboard-self span{font-size:12px;color:#a7a7b2}
+.leaderboard-self strong{font-size:13px;color:#dce0ff}
+.leaderboard-row{display:flex;align-items:center;gap:11px;padding:12px 10px;border-bottom:1px solid rgba(255,255,255,.06)}
+.leaderboard-row:last-child{border-bottom:0}
+.leaderboard-rank{width:27px;height:27px;display:grid;place-items:center;border-radius:9px;background:#1b1b22;color:#bcbcc8;font-size:12px;font-weight:800;flex:none}
+.leaderboard-rank.gold{background:rgba(220,181,91,.16);color:#e7c77f}
+.leaderboard-rank.silver{background:rgba(190,198,215,.13);color:#cbd0dc}
+.leaderboard-rank.bronze{background:rgba(190,125,83,.14);color:#dba17c}
+.leaderboard-person{flex:1;min-width:0;font-size:13px;color:#e7e7ed}
+.leaderboard-person small{display:block;color:#858590;font-size:10px;margin-top:3px}
+.leaderboard-points{font-size:12px;font-weight:750;color:#d9d9e3;white-space:nowrap}
+.leaderboard-row.me{background:rgba(108,126,255,.08);border-radius:10px}
+
 </style>
 </head>
 <body>
@@ -605,6 +624,19 @@ details.fold summary{min-height:49px;font-size:14px}
       <div class="stat"><small>Paid referrals</small><strong id="paidRefCount">0</strong><em id="refBonus">0 points bonus</em></div>
       <div class="stat"><small>Available tasks</small><strong id="taskCount">0</strong><em>Ready to do</em></div>
       <div class="stat"><small>Active campaigns</small><strong id="campaignCount">0</strong><em>Open now</em></div>
+    </div>
+    <div class="leaderboard panel" id="leaderboardPanel">
+      <div class="section-head" style="margin-top:0">
+        <div><span class="eyebrow">EarnWave community</span><h2>Leaderboard</h2></div>
+        <span class="badge">Top 50</span>
+      </div>
+      <div class="leaderboard-tabs" role="tablist" aria-label="Leaderboard period">
+        <button class="active" id="leaderboardWeeklyTab" type="button" aria-selected="true" onclick="loadLeaderboard('weekly')">This week</button>
+        <button id="leaderboardAllTab" type="button" aria-selected="false" onclick="loadLeaderboard('all_time')">All time</button>
+      </div>
+      <div class="leaderboard-self" id="leaderboardSelf"><span>Your rank</span><strong>Loading…</strong></div>
+      <div id="leaderboardList"><div class="group"><div class="cell"><div style="flex:1"><span class="skel w80"></span><span class="skel w40"></span></div></div></div></div>
+      <p class="note">Rankings count verified points earned from platform activities. Admin adjustments and refunds do not count. Weekly rankings reset every Monday (UTC).</p>
     </div>
     <button class="earn-center" type="button" onclick="openTasks()">
       <span class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg></span>
@@ -1179,7 +1211,7 @@ function navigate(page){
   if (page === "campaigns") loadCampaigns();
   if (page === "profile") { loadAchievements(); loadNotifications(); }
   if (page === "admin") { loadAdminSummary(); loadAdminList(); }
-  if (page === "home") loadHomeHistory();
+  if (page === "home") { loadHomeHistory(); loadLeaderboard("weekly"); }
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
 }
 function openAdsSheet(){ refreshAdUi(); openSheet("adsSheet"); }
@@ -1487,6 +1519,37 @@ async function claimDailyCheckin(){
     await loadDailyCheckin();
   }
 }
+
+async function loadLeaderboard(period){
+  const selected = period === "all_time" ? "all_time" : "weekly";
+  const weeklyTab = el("leaderboardWeeklyTab"), allTab = el("leaderboardAllTab");
+  if (weeklyTab) { weeklyTab.classList.toggle("active", selected === "weekly"); weeklyTab.setAttribute("aria-selected", selected === "weekly" ? "true" : "false"); }
+  if (allTab) { allTab.classList.toggle("active", selected === "all_time"); allTab.setAttribute("aria-selected", selected === "all_time" ? "true" : "false"); }
+  const box = el("leaderboardList"), self = el("leaderboardSelf");
+  if (!box || !self) return;
+  if (!tg || !tg.initData) { showError("leaderboardList", "Leaderboard unavailable", "Open EarnWave from Telegram to view live rankings."); return; }
+  box.innerHTML = skeleton();
+  try {
+    const d = await api("/api/leaderboard?period=" + selected);
+    self.innerHTML = '<span>Your ' + (selected === "weekly" ? "weekly" : "all-time") + ' rank</span><strong>' +
+      (d.my_rank ? "#" + Number(d.my_rank).toLocaleString() + " · " + Number(d.my_points).toLocaleString() + " pts" : "Not ranked yet") + '</strong>';
+    if (!d.leaderboard || !d.leaderboard.length) {
+      return showError("leaderboardList", "No rankings yet", "Earn verified points to appear on the leaderboard.");
+    }
+    box.innerHTML = d.leaderboard.map(item => {
+      const rank = Number(item.rank);
+      const tone = rank === 1 ? "gold" : rank === 2 ? "silver" : rank === 3 ? "bronze" : "";
+      return '<div class="leaderboard-row ' + (item.is_me ? "me" : "") + '">' +
+        '<span class="leaderboard-rank ' + tone + '">' + rank + '</span>' +
+        '<div class="leaderboard-person">' + esc(item.label) + (item.is_me ? '<small>You</small>' : '') + '</div>' +
+        '<strong class="leaderboard-points">' + Number(item.points).toLocaleString("en-US") + ' pts</strong></div>';
+    }).join("");
+  } catch (e) {
+    showError("leaderboardList", "Could not load leaderboard", e.message);
+    self.innerHTML = '<span>Your rank</span><strong>Unavailable</strong>';
+  }
+}
+
 async function loadTasks(){
   const box = el("taskList");
   if (!box) return;
@@ -2054,7 +2117,7 @@ async function startApp(){
   if (!tg || !tg.initData) { paintPreview(); return; }
   try {
     await loadMe();
-    await Promise.all([loadTasks(), loadCampaigns(), refreshWallet(), loadHomeHistory(), loadAdStatus()]);
+    await Promise.all([loadTasks(), loadCampaigns(), refreshWallet(), loadHomeHistory(), loadAdStatus(), loadLeaderboard("weekly")]);
   } catch (e) {
     setConnection("Offline", "bad");
     toast(e.message, true);
