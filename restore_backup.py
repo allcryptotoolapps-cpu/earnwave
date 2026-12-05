@@ -50,7 +50,8 @@ CREATE TABLE IF NOT EXISTS points_ledger(
 
 RESTORE_ORDER = [
     "users", "settings", "tasks", "advertiser_wallets",
-    "advertiser_transactions", "withdrawals", "campaigns",
+    "advertiser_transactions", "deposit_invoices", "deposit_txid_registry",
+    "unmatched_deposits", "admin_audit_log", "withdrawals", "campaigns",
     "campaign_joins", "submissions", "advertiser_withdrawals",
     "monetag_ad_sessions", "adsun_reward_events",
     "admin_point_adjustments", "points_ledger",

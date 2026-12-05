@@ -634,6 +634,11 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
       <p class="note">Only admins can see this.</p>
       <div id="financeBody"></div>
     </div>
+    <div class="panel" id="depositReviewPanel">
+      <h3>Deposit review</h3>
+      <p class="note">An exact amount attributes the payment to the person it was reserved for. It does not prove who controls the sending wallet.</p>
+      <div id="depositReviewBody"><div class="empty">No late or unmatched deposits.</div></div>
+    </div>
     <div class="panel">
       <h3>Database backup</h3>
       <p>A read-only archive. Save it somewhere private.</p>
@@ -684,14 +689,17 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="depositSheetTitle" onclick="event.stopPropagation()">
     <div class="handle"></div>
     <div class="sheet-head"><h2 id="depositSheetTitle">Deposit USDT</h2><button class="sheet-close" type="button" aria-label="Close" onclick="closeSheet('depositSheet')">×</button></div>
-    <p class="lede">Send USDT on the network you choose, then paste the transaction hash. Credit happens only after the on-chain check.</p>
+    <p class="lede">Reserve an exact amount, send that figure, then paste the transaction hash. Credit happens only after the on-chain check.</p>
+    <p class="note">An exact amount attributes the payment to the person it was reserved for. It does not prove who controls the sending wallet.</p>
     <label for="depositNetwork">Network</label>
     <select id="depositNetwork" onchange="updateDepositAddress()"><option value="TRC20">USDT · TRC20</option><option value="BEP20">USDT · BEP20</option></select>
     <label>Deposit address</label>
     <div class="address"><span id="depositAddress">Not configured</span><button id="depositCopyButton" class="btn smallbtn secondary" type="button" onclick="copyText('depositAddress')" disabled>Copy</button></div>
     <p class="note">Send only USDT on that network. A wrong asset or network can be lost.</p>
-    <label for="depositAmount">Amount (USDT)</label>
-    <input id="depositAmount" type="number" min="0.00000001" step="0.00000001" inputmode="decimal" placeholder="0.00">
+    <label for="depositAmount">Amount you want to send (USDT)</label>
+    <input id="depositAmount" type="number" min="0.000001" step="0.000001" inputmode="decimal" placeholder="10.00">
+    <button class="btn secondary" type="button" onclick="reserveDepositAmount()">Reserve exact amount</button>
+    <p class="note" id="depositExact">Reserve an amount first. You must send that exact figure.</p>
     <label for="depositTxid">Transaction hash</label>
     <input id="depositTxid" autocomplete="off" placeholder="64 hex characters">
     <button class="btn" type="button" onclick="submitDeposit()">Submit proof</button>
@@ -1323,17 +1331,31 @@ async function submitPointsWithdrawal(){
     await loadHistory();
   } catch (e) { toast(e.message, true); }
 }
-async function submitDeposit(){
+let depositInvoice = null;
+async function reserveDepositAmount(){
   const amount = ((el("depositAmount") && el("depositAmount").value) || "").trim();
   const network = (el("depositNetwork") && el("depositNetwork").value) || "";
-  const txid = ((el("depositTxid") && el("depositTxid").value) || "").trim();
-  if (!amount || !Number.isFinite(Number(amount)) || Number(amount) <= 0) return toast("Enter a deposit amount.", true);
-  if (!/^(0x)?[0-9a-fA-F]{64}$/.test(txid)) return toast("The hash should be 64 hex characters.", true);
+  if (!amount || !Number.isFinite(Number(amount)) || Number(amount) <= 0) return toast("Enter the amount you want to send.", true);
   if (!walletData || (network === "TRC20" ? !walletData.trc20 : !walletData.bep20)) return toast("That deposit address is not set up yet.", true);
-  if (!confirm("Submit this " + network + " deposit of " + amount + " USDT for review?")) return;
   try {
-    const d = await api("/api/deposit-proof", {method:"POST", body:JSON.stringify({amount, network, txid})});
-    toast(d.message || "Deposit submitted.");
+    const reserved = await api("/api/deposits/invoice", {method:"POST", body:JSON.stringify({amount, network})});
+    depositInvoice = reserved;
+    setText("depositExact", "Send exactly " + reserved.exact_amount + " USDT. " + (reserved.note || ""));
+    toast("Exact amount reserved.");
+  } catch (e) { toast(e.message, true); }
+}
+async function submitDeposit(){
+  const network = (depositInvoice && depositInvoice.network) || ((el("depositNetwork") && el("depositNetwork").value) || "");
+  const txid = ((el("depositTxid") && el("depositTxid").value) || "").trim();
+  if (!depositInvoice || !depositInvoice.exact_amount) return toast("Reserve an exact amount first.", true);
+  if (!/^(0x)?[0-9a-fA-F]{64}$/.test(txid)) return toast("The hash should be 64 hex characters.", true);
+  if (!confirm("Submit this " + network + " payment of exactly " + depositInvoice.exact_amount + " USDT for review?")) return;
+  try {
+    const d = await api("/api/deposit-proof", {method:"POST", body:JSON.stringify({network, txid})});
+    const status = d.status || "submitted";
+    toast(status === "submitted" ? "Deposit submitted." : "Saved for review. The payment was not lost.");
+    depositInvoice = null;
+    setText("depositExact", "Reserve an amount first. You must send that exact figure.");
     if (el("depositAmount")) el("depositAmount").value = "";
     if (el("depositTxid")) el("depositTxid").value = "";
     closeSheet("depositSheet");
@@ -1500,9 +1522,37 @@ async function loadAdminFinance(){
       + '</div><div class="block"><h2>Points given out</h2></div><p class="note">Today starts over at midnight.</p><div class="group">' + rows + '</div>';
   } catch (e) { showError("financeBody", "Could not load this.", e.message); }
 }
+async function loadDepositReview(){
+  const box = el("depositReviewBody");
+  if (!box || !isAdmin) return;
+  try {
+    const d = await api("/api/admin/deposits/review");
+    const items = d.items || [];
+    if (!items.length) {
+      box.innerHTML = '<div class="empty">No late or unmatched deposits.</div>';
+      return;
+    }
+    box.innerHTML = '<div class="group">' + items.map(item => {
+      const action = item.kind === "late_review"
+        ? '<button class="btn smallbtn" type="button" onclick="creditLateDeposit(' + Number(item.record_id) + ')">Credit</button>'
+        : "";
+      return '<div class="cell"><div style="flex:1"><div class="title">' + esc(item.kind) + " · " + esc(item.exact_amount) + " " + esc(item.network) + '</div><div class="sub">User ' + esc(item.user_id || "none") + " · " + esc(item.txid) + "</div></div>" + action + "</div>";
+    }).join("") + "</div>";
+  } catch (e) { showError("depositReviewBody", "Could not load this.", e.message); }
+}
+async function creditLateDeposit(id){
+  if (!confirm("Credit this late deposit to the user who reserved that exact amount?")) return;
+  try {
+    const d = await api("/api/admin/deposits/credit", {method:"POST", body:JSON.stringify({id})});
+    toast(d.message || "Credited.");
+    loadDepositReview();
+    loadAdminSummary();
+  } catch (e) { toast(e.message, true); }
+}
 async function loadAdminSummary(){
   if (!isAdmin) return;
   await loadAdminFinance();
+  await loadDepositReview();
   try {
     const d = await api("/api/admin/summary");
     setText("adminUsers", Number(d.users || 0).toLocaleString());

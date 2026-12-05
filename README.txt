@@ -27,3 +27,7 @@ IMPORTANT
 - This is an initial integration build. Before accepting real deposits/withdrawals at scale, complete the final security and end-to-end review.
 - Rewarded ads play in the Mini App and are credited only by the server callbacks. Set MONETAG_POSTBACK_SECRET and ADSUN_REWARD_SECRET. Monetag must post to https://YOUR-HOST/monetag/postback with secret, ymid, zone_id=12401546, event_type=impression, and reward_event_type=valued. AdSun must call https://YOUR-HOST/adsun/reward?secret=ADSUN_REWARD_SECRET&userid=TELEGRAM_ID&block=50410&timestamp=UNIX_SECONDS. The same user, block, and timestamp is credited once.
 - Admin identity is inherited from ADMIN_IDS in main.py.
+
+DEPOSITS
+An exact amount attributes the payment to the person it was reserved for. It does not prove who controls the sending wallet.
+The Mini App reserves an exact USDT amount for 60 minutes (DEPOSIT_INVOICE_TTL_SECONDS, default 3600). That amount stays reserved for 7 more days (DEPOSIT_INVOICE_GRACE_SECONDS, default 604800) so a late payment is not given to someone else and is not silently dropped. Late and unmatched payments are listed for an admin at /depositreview and GET /api/admin/deposits/review. An admin can credit a late payment only when the chain check passes and the exact amount matches an invoice that belonged to that user. TRC20 payments are looked up by transaction id. Old deposit proofs that have no invoice still use the previous amount check.
