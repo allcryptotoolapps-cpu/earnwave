@@ -3,11 +3,11 @@ import re
 
 _BLOCKED = (
     ("adult or sexual content", re.compile(
-        r"\b(?:adult|18\+|porn(?:ography)?|xxx|nude|naked|sex(?:ual)?|escort|dating|hookup|prostitut(?:e|ion))\b",
+        r"(?:\b(?:adult|porn(?:ography)?|xxx|nude|naked|sex(?:ual)?|escort|dating|hookup|prostitut(?:e|ion))\b|18\+)",
         re.IGNORECASE,
     )),
     ("gambling or betting", re.compile(
-        r"\b(?:casino|gambling|bet(?:ting)?|sportsbook|lottery|wager|roulette|slots?|poker|bingo)\b",
+        r"\b(?:casino|gambling|bets?|betting|sportsbook|lottery|wager|roulette|slots?|poker|bingo)\b",
         re.IGNORECASE,
     )),
 )
