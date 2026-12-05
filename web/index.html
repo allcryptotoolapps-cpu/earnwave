@@ -1445,8 +1445,8 @@ async function loadVipMembership(){
   try{
     const d=await api("/api/membership"), c=d.current;
     vipMembershipData=d;
-    setText("vipStatusBadge",c?c.badge_label:"STANDARD MEMBER");
-    setText("vipCardBadge",c?c.badge_label:"MEMBER");
+    setText("vipStatusBadge",c&&c.vip_badge_enabled?c.badge_label:"STANDARD MEMBER");
+    setText("vipCardBadge",c&&c.vip_badge_enabled?c.badge_label:"MEMBER");
     setText("vipCardName",c?c.name:"Standard Member");
     setText("vipCardCode",c?c.code.toUpperCase():"STANDARD");
     setText("vipCardExpiry",c?"Active until "+when(c.expires_at):"No active VIP plan. Explore the available tiers.");
