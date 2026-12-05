@@ -395,9 +395,14 @@ async def cancel_campaign(request, core):
                 """UPDATE discovery_campaign_submissions SET status='rejected',reviewed_at=NOW()
                    WHERE campaign_id=$1 AND status IN ('pending','started')""",cid
             )
-            await core.add_notification(c,uid,"campaign","Campaign cancelled",
+            await c.execute(
+                """INSERT INTO user_notifications(user_id,kind,title,message,dedupe_key)
+                   VALUES($1,'campaign','Campaign cancelled',$2,$3)
+                   ON CONFLICT(dedupe_key) DO NOTHING""",
+                uid,
                 f"Campaign #{cid} was cancelled. {remaining:.8f} USDT of unused budget was returned. Rewards already earned by users were not changed.",
-                f"discovery-campaign:{cid}:cancelled")
+                f"discovery-campaign:{cid}:cancelled"
+            )
     return _json({"ok":True,"message":f"Campaign cancelled. {remaining:.3f} USDT unused budget returned; user rewards already earned are unchanged."})
 
 
@@ -444,12 +449,15 @@ async def admin_review(request, core, require_admin):
     if action not in {"approve","reject"}: raise web.HTTPBadRequest(text="Choose approve or reject.")
     async with core.db_pool.acquire() as c:
         async with c.transaction():
-            row=await c.fetchrow("""SELECT s.*,d.* FROM discovery_campaign_submissions s
+            row=await c.fetchrow("""SELECT s.*,d.*,u.referred_by,u.is_banned FROM discovery_campaign_submissions s
                 JOIN discovery_campaigns d USING(campaign_id)
-                WHERE s.submission_id=$1 FOR UPDATE OF s,d""",sid)
+                JOIN users u ON u.user_id=s.user_id
+                WHERE s.submission_id=$1 FOR UPDATE OF s,d,u""",sid)
             if not row or row["status"]!="pending": raise web.HTTPConflict(text="Submission already reviewed.")
             if action=="approve":
                 if row["completed_count"]>=row["target_count"]: raise web.HTTPConflict(text="Campaign target already reached.")
+                if row["is_banned"] or row["advertiser_id"]==row["user_id"] or int(row["referred_by"] or 0)==int(row["advertiser_id"]):
+                    raise web.HTTPForbidden(text="This account is not eligible for this campaign reward.")
                 await _approve_locked(c,core,row,sid,row["user_id"])
             else:
                 await c.execute("UPDATE discovery_campaign_submissions SET status='rejected',reviewed_at=NOW() WHERE submission_id=$1",sid)
