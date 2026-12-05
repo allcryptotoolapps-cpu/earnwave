@@ -2386,6 +2386,12 @@ async def main():
             ON vip_stars_orders(user_id,plan_code) WHERE status='pending'""")
         await c.execute("""CREATE INDEX IF NOT EXISTS vip_stars_user_created_idx
             ON vip_stars_orders(user_id,created_at DESC)""")
+        # Old pending invoices for retired VIP tiers/prices cannot pass the fixed
+        # 365-day, 59-Star pre-checkout validation. Cancel them so users can create
+        # a fresh invoice instead of being trapped by the one-pending-order index.
+        await c.execute("""UPDATE vip_stars_orders SET status='cancelled'
+            WHERE status='pending'
+              AND (plan_code<>'vip_experience' OR duration_days<>365 OR amount_stars<>59)""")
 
         await c.execute("""CREATE TABLE IF NOT EXISTS monetag_ad_sessions(
             ymid TEXT PRIMARY KEY,
