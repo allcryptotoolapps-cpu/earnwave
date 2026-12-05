@@ -3141,6 +3141,9 @@ async function startApp(){
   if (!tg || !tg.initData) { paintPreview(); return; }
   try {
     await loadMe();
+    // Restore saved VIP entitlement and app-wide atmosphere during boot, not only
+    // when the user opens the VIP/Profile screen.
+    await loadVipVisualSettings();
     await loadProfileThemes();
     await loadNotificationCount();
   } catch (e) {
@@ -3161,6 +3164,16 @@ document.addEventListener("keydown", event => {
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
 });
 startApp();
+
+// Telegram Mini Apps may be suspended while the user switches apps or returns
+// from a Telegram page. Re-apply the saved VIP atmosphere whenever EarnWave
+// becomes visible again, without requiring a visit to the VIP/Profile screen.
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"&&tg&&tg.initData){
+    if(vipVisualSettings)applyLiveEffect(vipVisualSettings.live_effect||"none");
+    loadVipVisualSettings();
+  }
+});
 
 let discoveryCategory="";
 let discoveryImageUrl="";
