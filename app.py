@@ -1939,7 +1939,7 @@ async def admin_finance(request):
     start = core.utc_day_start()
     sources = ("ad_monetag", "ad_adsun", "task", "campaign", "referral", "admin",
                "daily_checkin", "daily_knowledge", "skill_challenge", "community_job",
-               "sponsor_challenge", "community_contribution", "official_task")
+               "sponsor_challenge", "community_contribution", "official_task", "ad_safety_report")
     async with core.db_pool.acquire() as c:
         points = int(await c.fetchval("SELECT COALESCE(SUM(points),0) FROM users") or 0)
         available = await c.fetchval("SELECT COALESCE(SUM(available),0) FROM advertiser_wallets")
