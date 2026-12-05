@@ -1984,7 +1984,7 @@ async function setVipAdminTestAccess(action){
   try{
     const d=await api("/api/admin/vip-test-access",{method:"POST",body:JSON.stringify({action,days})});
     toast(d.message||"VIP test access updated.");
-    await loadVipAdminTestAccess();
+    await loadAdminVipTestAccess();
     await loadVipMembership();
   }catch(e){toast(e.message,true);}
 }
