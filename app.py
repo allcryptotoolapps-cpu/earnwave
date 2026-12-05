@@ -509,13 +509,13 @@ async def vip_stars_pre_checkout(query):
         async with core.db_pool.acquire() as c:
             async with c.transaction():
                 row=await c.fetchrow(
-                    """SELECT o.user_id,o.plan_code,o.amount_stars,o.invoice_payload,o.status,p.is_active
+                    """SELECT o.user_id,o.plan_code,o.amount_stars,o.invoice_payload,o.status,p.is_active,p.allow_stars
                        FROM vip_stars_orders o JOIN vip_plans p ON p.code=o.plan_code
                        WHERE o.order_id=$1 FOR UPDATE OF o""",
                     order_id
                 )
                 banned=await c.fetchval("SELECT is_banned FROM users WHERE user_id=$1",uid)
-                valid=bool(row and row["status"]=="pending" and row["is_active"] and not banned
+                valid=bool(row and row["status"]=="pending" and row["is_active"] and row["allow_stars"] and not banned
                     and int(row["user_id"])==uid and row["invoice_payload"]==query.invoice_payload
                     and int(row["amount_stars"])==int(query.total_amount))
         if not valid:
