@@ -9,6 +9,7 @@ import json
 import os
 import re
 import time
+from datetime import date
 import secrets
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -1649,7 +1650,7 @@ async def admin_database_backup(request):
 
 
 async def admin_finance(request):
-    """Read-only picture of liabilities and points issued. Platform revenue is 0 until a fee exists."""
+    """Read-only finance view using recorded provider revenue and the points ledger."""
     await require_admin(request)
     start = core.utc_day_start()
     sources = ("ad_monetag", "ad_adsun", "task", "campaign", "referral", "admin")
@@ -1681,20 +1682,41 @@ async def admin_finance(request):
                GROUP BY reason""",
             start, list(sources),
         )
+        provider_rows = await c.fetch(
+            """SELECT provider,COALESCE(SUM(revenue_usdt),0) AS revenue,
+                      COALESCE(SUM(impressions),0) AS impressions
+               FROM provider_revenue_entries GROUP BY provider""")
+        ad_points = await c.fetchval(
+            """SELECT COALESCE(SUM(delta),0) FROM points_ledger
+               WHERE reason = ANY($1::text[]) AND delta > 0""",
+            ["ad_monetag", "ad_adsun"],
+        )
     issued = {name: {"today": 0, "total": 0} for name in sources}
     for row in issued_rows:
         issued[row["reason"]] = {"today": int(row["today_points"]), "total": int(row["total_points"])}
+    provider_revenue = {"monetag": {"usdt": "0.00", "impressions": 0},
+                        "adsun": {"usdt": "0.00", "impressions": 0}}
+    for row in provider_rows:
+        provider_revenue[row["provider"]] = {
+            "usdt": f"{Decimal(row['revenue'] or 0):.8f}",
+            "impressions": int(row["impressions"] or 0),
+        }
     def usdt_points(value):
         return f"{(Decimal(int(value)) / Decimal(1000)):.2f}"
     def usdt_amount(value):
         return f"{Decimal(value or 0):.2f}"
+    total_revenue = sum((Decimal(v["usdt"]) for v in provider_revenue.values()), Decimal("0"))
+    ad_reward_cost = Decimal(int(ad_points or 0)) / Decimal(1000)
     return json_response({
         "day_boundary": "UTC",
         "user_points": points,
         "user_liability_usdt": usdt_points(points),
         "advertiser_available_usdt": usdt_amount(available),
         "advertiser_reserved_usdt": usdt_amount(reserved),
-        "platform_revenue_usdt": "0.00",
+        "platform_revenue_usdt": usdt_amount(total_revenue),
+        "ad_reward_cost_usdt": usdt_amount(ad_reward_cost),
+        "ad_net_usdt": usdt_amount(total_revenue - ad_reward_cost),
+        "provider_revenue": provider_revenue,
         "pending_deposits": {"count": int(pending_deposits["count"]), "usdt": usdt_amount(pending_deposits["amount"])},
         "pending_withdrawals": {"count": int(pending_withdrawals["count"]), "points": int(pending_withdrawals["points"]), "usdt": usdt_points(pending_withdrawals["points"])},
         "approved_withdrawals": {"count": int(approved_withdrawals["count"]), "points": int(approved_withdrawals["points"]), "usdt": usdt_points(approved_withdrawals["points"])},
@@ -1702,6 +1724,50 @@ async def admin_finance(request):
         "approved_advertiser_withdrawals": {"count": int(approved_adv["count"]), "usdt": usdt_amount(approved_adv["amount"])},
         "issued": issued,
     })
+
+
+async def admin_ad_revenue_list(request):
+    await require_admin(request)
+    async with core.db_pool.acquire() as c:
+        rows = await c.fetch(
+            """SELECT revenue_id,provider,report_date,impressions,revenue_usdt,note,updated_at
+               FROM provider_revenue_entries ORDER BY report_date DESC,provider LIMIT 90""")
+    return json_response({"items":[
+        {"id":int(r["revenue_id"]),"provider":r["provider"],"date":r["report_date"].isoformat(),
+         "impressions":int(r["impressions"]),"revenue_usdt":str(r["revenue_usdt"]),
+         "note":r["note"],"updated_at":r["updated_at"]}
+        for r in rows
+    ]})
+
+
+async def admin_ad_revenue_save(request):
+    await require_admin(request)
+    data = await body_json(request)
+    provider = str(data.get("provider","")).strip().lower()
+    if provider not in ("monetag","adsun"):
+        raise web.HTTPBadRequest(text="Choose Monetag or AdSun.")
+    try:
+        report_date = date.fromisoformat(str(data.get("date","")))
+        impressions = int(data.get("impressions",0))
+        revenue = Decimal(str(data.get("revenue_usdt","")))
+    except (TypeError,ValueError,InvalidOperation):
+        raise web.HTTPBadRequest(text="Enter a valid report date, impression count and revenue.")
+    if impressions < 0 or impressions > 10**12 or not revenue.is_finite() or revenue < 0 or revenue > Decimal("1000000000"):
+        raise web.HTTPBadRequest(text="Revenue and impressions must be non-negative and within range.")
+    if revenue.as_tuple().exponent < -8:
+        raise web.HTTPBadRequest(text="Revenue supports up to 8 decimal places.")
+    note = " ".join(str(data.get("note","")).split())[:300]
+    async with core.db_pool.acquire() as c:
+        row = await c.fetchrow(
+            """INSERT INTO provider_revenue_entries(provider,report_date,impressions,revenue_usdt,note,recorded_by)
+               VALUES($1,$2,$3,$4,$5,$6)
+               ON CONFLICT(provider,report_date) DO UPDATE SET
+                 impressions=EXCLUDED.impressions,revenue_usdt=EXCLUDED.revenue_usdt,
+                 note=EXCLUDED.note,recorded_by=EXCLUDED.recorded_by,updated_at=NOW()
+               RETURNING revenue_id""",
+            provider,report_date,impressions,revenue,note,request["tg_user"]["id"],
+        )
+    return json_response({"ok":True,"id":int(row["revenue_id"]),"message":"Provider revenue saved from the dashboard report."})
 
 
 async def admin_summary(request):
@@ -2022,6 +2088,8 @@ async def create_web_app():
     app.router.add_post("/api/admin/deposits/credit", admin_deposit_credit_late)
     app.router.add_get("/api/admin/summary", admin_summary)
     app.router.add_get("/api/admin/finance", admin_finance)
+    app.router.add_get("/api/admin/ad-revenue", admin_ad_revenue_list)
+    app.router.add_post("/api/admin/ad-revenue", admin_ad_revenue_save)
     advanced_ads.register_routes(app, core, require_admin)
     app.router.add_get("/api/admin/{kind}", admin_list)
     app.router.add_post("/api/admin/action/{action}", admin_action)
@@ -2061,6 +2129,18 @@ async def main():
         )""")
         await c.execute("""CREATE INDEX IF NOT EXISTS user_notifications_inbox
             ON user_notifications(user_id, notification_id DESC)""")
+        await c.execute("""CREATE TABLE IF NOT EXISTS provider_revenue_entries(
+            revenue_id BIGSERIAL PRIMARY KEY,
+            provider TEXT NOT NULL CHECK(provider IN ('monetag','adsun')),
+            report_date DATE NOT NULL,
+            impressions BIGINT NOT NULL DEFAULT 0 CHECK(impressions>=0),
+            revenue_usdt NUMERIC(20,8) NOT NULL CHECK(revenue_usdt>=0),
+            note TEXT NOT NULL DEFAULT '',
+            recorded_by BIGINT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            UNIQUE(provider,report_date)
+        )""")
 
         await c.execute("""CREATE TABLE IF NOT EXISTS vip_plans(
             plan_id BIGSERIAL PRIMARY KEY,
