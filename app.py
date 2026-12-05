@@ -1757,7 +1757,7 @@ async def admin_ad_revenue_list(request):
         {"id":int(r["revenue_id"]),"provider":r["provider"],"date":r["report_date"].isoformat(),
          "impressions":int(r["impressions"]),"revenue_usdt":str(r["revenue_usdt"]),
          "cpm_usdt":f"{(Decimal(r['revenue_usdt'] or 0)*Decimal(1000)/Decimal(r['impressions'])):.6f}" if int(r["impressions"] or 0) else "0.000000",
-         "note":r["note"],"updated_at":r["updated_at"]}
+         "note":r["note"],"updated_at":r["updated_at"].isoformat() if r["updated_at"] else None}
         for r in rows
     ]})
 
