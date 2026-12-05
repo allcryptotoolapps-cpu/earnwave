@@ -78,6 +78,8 @@ async def setup_database(core):
         );
         CREATE INDEX IF NOT EXISTS discovery_submissions_review
           ON discovery_campaign_submissions(status, created_at DESC);
+        ALTER TABLE discovery_campaign_submissions
+          ADD COLUMN IF NOT EXISTS preexisting_member BOOLEAN NOT NULL DEFAULT FALSE;
         """)
 
 
@@ -217,6 +219,8 @@ async def list_campaigns(request, core):
             LEFT JOIN discovery_campaign_submissions s
               ON s.campaign_id=d.campaign_id AND s.user_id=$1
             WHERE d.status='active' AND d.completed_count<d.target_count
+              AND d.advertiser_id<>$1
+              AND NOT EXISTS (SELECT 1 FROM users u WHERE u.user_id=$1 AND u.referred_by=d.advertiser_id)
               AND ($2='' OR d.category=$2)
               AND ($3='' OR d.title ILIKE '%'||$3||'%' OR d.description ILIKE '%'||$3||'%')
             ORDER BY d.created_at DESC LIMIT 50""",uid,category,search)
@@ -232,6 +236,60 @@ async def list_campaigns(request, core):
     return _json({"campaigns":items})
 
 
+async def start_campaign(request, core):
+    uid=request["tg_user"]["id"]
+    try: cid=int(request.match_info["cid"])
+    except Exception: raise web.HTTPBadRequest(text="Invalid campaign.")
+    async with core.db_pool.acquire() as c:
+        camp=await c.fetchrow("SELECT * FROM discovery_campaigns WHERE campaign_id=$1 AND status='active'",cid)
+        user=await c.fetchrow("SELECT referred_by,is_banned FROM users WHERE user_id=$1",uid)
+    if not camp: raise web.HTTPNotFound(text="Campaign not found.")
+    if camp["advertiser_id"]==uid or int(user["referred_by"] or 0)==int(camp["advertiser_id"]):
+        raise web.HTTPForbidden(text="The advertiser and their referrals cannot earn from this campaign.")
+    if user["is_banned"]: raise web.HTTPForbidden(text="This account cannot submit campaign tasks.")
+    if camp["task_type"] not in AUTO_TELEGRAM:
+        raise web.HTTPBadRequest(text="This campaign does not use Telegram membership verification.")
+    if camp["completed_count"]>=camp["target_count"]:
+        raise web.HTTPConflict(text="Campaign is complete.")
+    try:
+        from urllib.parse import urlparse
+        parsed=urlparse(camp["target_url"])
+        username=parsed.path.strip("/").split("/")[0]
+        if not username or not re.fullmatch(r"[A-Za-z0-9_]{5,}",username):
+            raise ValueError("Invalid public Telegram destination")
+        chat=await core.bot.get_chat("@"+username)
+        if camp["task_type"]=="telegram_channel" and chat.type!="channel":
+            raise ValueError("Destination is not a Telegram channel")
+        if camp["task_type"]=="telegram_group" and chat.type not in ("group","supergroup"):
+            raise ValueError("Destination is not a Telegram group")
+        member=await core.bot.get_chat_member(chat.id,uid)
+        already_member=member.status in ("member","administrator","creator") or (member.status=="restricted" and getattr(member,"is_member",False))
+    except Exception as exc:
+        raise web.HTTPBadGateway(text="Telegram could not verify previous membership. Try again later.")
+    if already_member:
+        raise web.HTTPForbidden(text="You were already a member before starting this campaign, so this task is not eligible.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            locked=await c.fetchrow("SELECT status,completed_count,target_count FROM discovery_campaigns WHERE campaign_id=$1 FOR UPDATE",cid)
+            if not locked or locked["status"]!="active" or locked["completed_count"]>=locked["target_count"]:
+                raise web.HTTPConflict(text="Campaign is no longer available.")
+            existing=await c.fetchrow(
+                "SELECT submission_id,status,preexisting_member FROM discovery_campaign_submissions WHERE campaign_id=$1 AND user_id=$2 FOR UPDATE",
+                cid,uid
+            )
+            if existing:
+                if existing["status"]=="started" and not existing["preexisting_member"]:
+                    return _json({"ok":True,"status":"started","url":camp["target_url"],"message":"Task already started. Join the destination, then verify."})
+                if existing["status"]=="approved":
+                    raise web.HTTPConflict(text="You have already completed this campaign.")
+                raise web.HTTPConflict(text="You have already submitted this campaign.")
+            await c.execute(
+                """INSERT INTO discovery_campaign_submissions(campaign_id,user_id,proof,status,preexisting_member)
+                   VALUES($1,$2,'telegram_membership_started','started',FALSE)""",cid,uid
+            )
+    return _json({"ok":True,"status":"started","url":camp["target_url"],"message":"Task started. Join the destination, return here and verify membership."})
+
+
 async def submit_campaign(request, core):
     uid=request["tg_user"]["id"]
     try: cid=int(request.match_info["cid"])
@@ -240,53 +298,109 @@ async def submit_campaign(request, core):
     proof=str(data.get("proof","")).strip()[:2000]
     async with core.db_pool.acquire() as c:
         camp=await c.fetchrow("SELECT * FROM discovery_campaigns WHERE campaign_id=$1 AND status='active'",cid)
-        if not camp: raise web.HTTPNotFound(text="Campaign not found.")
-        if camp["advertiser_id"]==uid: raise web.HTTPForbidden(text="Advertisers cannot earn from their own campaigns.")
-        if await c.fetchval("SELECT is_banned FROM users WHERE user_id=$1",uid):
-            raise web.HTTPForbidden(text="This account cannot submit campaign tasks.")
-        if camp["completed_count"]>=camp["target_count"]: raise web.HTTPConflict(text="Campaign is complete.")
-        task_type=camp["task_type"]
-        if task_type in AUTO_TELEGRAM:
-            try:
-                from urllib.parse import urlparse
-                parsed=urlparse(camp["target_url"])
-                username=parsed.path.strip("/").split("/")[0]
-                if not username or not re.fullmatch(r"[A-Za-z0-9_]{5,}", username):
-                    raise ValueError("Invalid public Telegram channel URL")
-                chat=await core.bot.get_chat("@" + username)
-                if task_type=="telegram_channel" and chat.type!="channel":
-                    raise ValueError("This link is not a Telegram channel.")
-                if task_type=="telegram_group" and chat.type not in ("group","supergroup"):
-                    raise ValueError("This link is not a Telegram group.")
-                member=await core.bot.get_chat_member(chat.id,uid)
-                is_member=member.status in ("member","administrator","creator") or (member.status=="restricted" and getattr(member,"is_member",False))
-            except Exception:
-                raise web.HTTPBadGateway(text="Telegram could not verify membership. Try again later.")
-            if not is_member:
-                raise web.HTTPForbidden(text="Join the Telegram channel first, then try again.")
-            proof_value="telegram_membership_verified"
-            initial_status="approved"
-        else:
-            if not proof:
-                raise web.HTTPBadRequest(text="Submit a short proof or completion link.")
-            proof_value=proof
-            initial_status="pending"
-        async with c.transaction():
-            locked=await c.fetchrow("SELECT * FROM discovery_campaigns WHERE campaign_id=$1 AND status='active' FOR UPDATE",cid)
-            if not locked or locked["completed_count"]>=locked["target_count"]:
-                raise web.HTTPConflict(text="Campaign is no longer available.")
-            sid=await c.fetchval("""INSERT INTO discovery_campaign_submissions
-                (campaign_id,user_id,proof,status) VALUES($1,$2,$3,$4)
-                ON CONFLICT(campaign_id,user_id) DO NOTHING RETURNING submission_id""",
-                cid,uid,proof_value,initial_status)
-            if not sid:
-                raise web.HTTPConflict(text="You have already submitted this campaign.")
-            if initial_status=="approved":
-                await _approve_locked(c,core,locked,sid,uid)
-    if initial_status=="approved":
+        user=await c.fetchrow("SELECT referred_by,is_banned FROM users WHERE user_id=$1",uid)
+    if not camp: raise web.HTTPNotFound(text="Campaign not found.")
+    if camp["advertiser_id"]==uid or int(user["referred_by"] or 0)==int(camp["advertiser_id"]):
+        raise web.HTTPForbidden(text="The advertiser and their referrals cannot earn from this campaign.")
+    if user["is_banned"]: raise web.HTTPForbidden(text="This account cannot submit campaign tasks.")
+    if camp["completed_count"]>=camp["target_count"]: raise web.HTTPConflict(text="Campaign is complete.")
+    task_type=camp["task_type"]
+    if task_type in AUTO_TELEGRAM:
+        async with core.db_pool.acquire() as c:
+            started=await c.fetchrow(
+                "SELECT submission_id,status,preexisting_member FROM discovery_campaign_submissions WHERE campaign_id=$1 AND user_id=$2",
+                cid,uid
+            )
+        if not started or started["status"]!="started" or started["preexisting_member"]:
+            raise web.HTTPForbidden(text="Tap Start & open link before joining, then verify membership.")
+        try:
+            from urllib.parse import urlparse
+            parsed=urlparse(camp["target_url"])
+            username=parsed.path.strip("/").split("/")[0]
+            if not username or not re.fullmatch(r"[A-Za-z0-9_]{5,}",username):
+                raise ValueError("Invalid public Telegram destination")
+            chat=await core.bot.get_chat("@"+username)
+            if task_type=="telegram_channel" and chat.type!="channel":
+                raise ValueError("Destination is not a Telegram channel")
+            if task_type=="telegram_group" and chat.type not in ("group","supergroup"):
+                raise ValueError("Destination is not a Telegram group")
+            member=await core.bot.get_chat_member(chat.id,uid)
+            is_member=member.status in ("member","administrator","creator") or (member.status=="restricted" and getattr(member,"is_member",False))
+        except Exception:
+            raise web.HTTPBadGateway(text="Telegram could not verify membership. Try again later.")
+        if not is_member: raise web.HTTPForbidden(text="Join the Telegram destination first, then try again.")
+        async with core.db_pool.acquire() as c:
+            async with c.transaction():
+                locked=await c.fetchrow("SELECT * FROM discovery_campaigns WHERE campaign_id=$1 AND status='active' FOR UPDATE",cid)
+                sub=await c.fetchrow(
+                    "SELECT * FROM discovery_campaign_submissions WHERE campaign_id=$1 AND user_id=$2 FOR UPDATE",
+                    cid,uid
+                )
+                current_user=await c.fetchrow("SELECT referred_by,is_banned FROM users WHERE user_id=$1 FOR UPDATE",uid)
+                if not locked or locked["completed_count"]>=locked["target_count"]:
+                    raise web.HTTPConflict(text="Campaign is no longer available.")
+                if not sub or sub["status"]!="started" or sub["preexisting_member"]:
+                    raise web.HTTPConflict(text="Campaign start record is missing or no longer eligible.")
+                if locked["advertiser_id"]==uid or int(current_user["referred_by"] or 0)==int(locked["advertiser_id"]) or current_user["is_banned"]:
+                    raise web.HTTPForbidden(text="This account is not eligible for this campaign reward.")
+                await _approve_locked(c,core,locked,sub["submission_id"],uid)
         points=int((camp["reward_usdt"]*core.POINTS_PER_USDT).to_integral_value(rounding=ROUND_DOWN))
         return _json({"ok":True,"status":"approved","points_awarded":points,"message":f"Verified! +{points:,} points."})
+    if not proof:
+        raise web.HTTPBadRequest(text="Submit a short proof or completion link.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            locked=await c.fetchrow("SELECT * FROM discovery_campaigns WHERE campaign_id=$1 AND status='active' FOR UPDATE",cid)
+            current_user=await c.fetchrow("SELECT referred_by,is_banned FROM users WHERE user_id=$1 FOR UPDATE",uid)
+            if not locked or locked["completed_count"]>=locked["target_count"]:
+                raise web.HTTPConflict(text="Campaign is no longer available.")
+            if locked["advertiser_id"]==uid or int(current_user["referred_by"] or 0)==int(locked["advertiser_id"]) or current_user["is_banned"]:
+                raise web.HTTPForbidden(text="This account is not eligible for this campaign reward.")
+            sid=await c.fetchval("""INSERT INTO discovery_campaign_submissions
+                (campaign_id,user_id,proof,status) VALUES($1,$2,$3,'pending')
+                ON CONFLICT(campaign_id,user_id) DO NOTHING RETURNING submission_id""",
+                cid,uid,proof)
+            if not sid: raise web.HTTPConflict(text="You have already submitted this campaign.")
     return _json({"ok":True,"status":"pending","message":"Proof submitted. Reward will be added after review."})
+
+
+async def cancel_campaign(request, core):
+    uid=request["tg_user"]["id"]
+    try: cid=int(request.match_info["cid"])
+    except Exception: raise web.HTTPBadRequest(text="Invalid campaign.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            campaign=await c.fetchrow(
+                """SELECT campaign_id,title,advertiser_id,total_budget,spent_usdt,status
+                   FROM discovery_campaigns WHERE campaign_id=$1 AND advertiser_id=$2 FOR UPDATE""",
+                cid,uid
+            )
+            if not campaign: raise web.HTTPNotFound(text="Campaign not found.")
+            if campaign["status"] not in ("pending","active"):
+                raise web.HTTPConflict(text="Only pending or active campaigns can be cancelled.")
+            remaining=max(Decimal("0"),campaign["total_budget"]-campaign["spent_usdt"])
+            if remaining>0:
+                wallet=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",uid)
+                if not wallet or wallet["reserved"]<remaining:
+                    raise web.HTTPConflict(text="Reserved campaign balance does not cover the unused budget.")
+                await c.execute(
+                    """UPDATE advertiser_wallets SET available=available+$1,reserved=reserved-$1,
+                       updated_at=NOW() WHERE user_id=$2""",remaining,uid
+                )
+            await c.execute(
+                """UPDATE discovery_campaigns SET status='cancelled',updated_at=NOW()
+                   WHERE campaign_id=$1""",cid
+            )
+            await c.execute(
+                """UPDATE discovery_campaign_submissions SET status='rejected',reviewed_at=NOW()
+                   WHERE campaign_id=$1 AND status IN ('pending','started')""",cid
+            )
+            await core.add_notification(c,uid,"campaign","Campaign cancelled",
+                f"Campaign #{cid} was cancelled. {remaining:.8f} USDT of unused budget was returned. Rewards already earned by users were not changed.",
+                f"discovery-campaign:{cid}:cancelled")
+    return _json({"ok":True,"message":f"Campaign cancelled. {remaining:.3f} USDT unused budget returned; user rewards already earned are unchanged."})
+
+
 
 
 async def _approve_locked(c,core,campaign,submission_id,user_id):
@@ -399,7 +513,9 @@ def register_routes(app,core,require_admin):
     app.router.add_post("/api/discovery/campaigns",lambda r:create_campaign(r,core))
     app.router.add_get("/api/discovery/campaigns",lambda r:list_campaigns(r,core))
     app.router.add_get("/api/discovery/my-campaigns",lambda r:my_campaigns(r,core))
+    app.router.add_post("/api/discovery/campaigns/{cid}/start",lambda r:start_campaign(r,core))
     app.router.add_post("/api/discovery/campaigns/{cid}/submit",lambda r:submit_campaign(r,core))
+    app.router.add_post("/api/discovery/campaigns/{cid}/cancel",lambda r:cancel_campaign(r,core))
     app.router.add_get("/api/admin/discovery/campaigns",lambda r:admin_campaign_queue(r,core,require_admin))
     app.router.add_post("/api/admin/discovery/campaign-review",lambda r:admin_campaign_review(r,core,require_admin))
     app.router.add_get("/api/admin/discovery/queue",lambda r:admin_queue(r,core,require_admin))
