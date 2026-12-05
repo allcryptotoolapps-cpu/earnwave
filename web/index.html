@@ -2531,9 +2531,18 @@ async function loadMyCampaigns(){
     box.innerHTML = d.campaigns.map(c => {
       const tone = c.status === "active" || c.status === "completed" ? "green" : c.status === "rejected" ? "red" : "yellow";
       const width = c.target ? Math.min(100, Number(c.joined) / Number(c.target) * 100) : 0;
-      return '<div class="panel"><div class="row"><h3>' + esc(c.title) + '</h3><span class="badge ' + tone + '">' + esc(chipLabel(c.status)) + '</span></div><p>#' + Number(c.id) + (c.created_at ? " · " + esc(when(c.created_at)) : "") + '</p><div class="row"><span>Verified</span><strong>' + Number(c.joined) + " / " + Number(c.target) + '</strong></div><div class="progress"><span style="width:' + width + '%"></span></div><div class="row"><span>Budget / spent</span><strong>' + money(c.budget, 2) + " / " + money(c.spent, 2) + ' USDT</strong></div><div class="row"><span>Remaining</span><strong>' + money(c.remaining, 2) + " USDT</strong></div><p class=\"note\">" + (c.budget_reserved ? "This budget is set aside." : "No budget is set aside.") + "</p></div>";
+      const canCancel = ["pending_payment","pending_review","active"].includes(c.status);
+      return '<div class="panel"><div class="row"><h3>' + esc(c.title) + '</h3><span class="badge ' + tone + '">' + esc(chipLabel(c.status)) + '</span></div><p>#' + Number(c.id) + (c.created_at ? " · " + esc(when(c.created_at)) : "") + '</p><div class="row"><span>Verified</span><strong>' + Number(c.joined) + " / " + Number(c.target) + '</strong></div><div class="progress"><span style="width:' + width + '%"></span></div><div class="row"><span>Budget / spent</span><strong>' + money(c.budget, 2) + " / " + money(c.spent, 2) + ' USDT</strong></div><div class="row"><span>Remaining</span><strong>' + money(c.remaining, 2) + " USDT</strong></div><p class=\"note\">" + (c.budget_reserved ? "This budget is set aside." : "No budget is set aside.") + "</p>" + (canCancel ? '<button class="btn danger" type="button" onclick="cancelCampaign('+Number(c.id)+')">Cancel campaign & refund unused budget</button>' : '') + "</div>";
     }).join("");
   } catch (e) { showError("myCampaignList", "Could not load your campaigns", e.message); }
+}
+async function cancelCampaign(id){
+  if(!confirm("Cancel this campaign? Any rewards already earned by users will remain unchanged. Only the unused reserved budget will be returned to your advertiser balance."))return;
+  try{
+    const d=await api("/api/campaigns/"+Number(id)+"/cancel",{method:"POST",body:"{}"});
+    toast(d.message||"Campaign cancelled.");
+    await Promise.all([loadMyCampaigns(),refreshWallet(),loadCampaigns()]);
+  }catch(e){toast(e.message,true);}
 }
 async function joinCampaign(id){ return api("/api/campaigns/" + id + "/join", {method:"POST", body:"{}"}); }
 async function verifyCampaign(id){
