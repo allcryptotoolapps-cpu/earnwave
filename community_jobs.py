@@ -193,6 +193,7 @@ async def admin_review(request):
                   WHERE job_id=$2 AND status='pending'""",request["tg_user"]["id"],row["job_id"])
         else:
             await c.execute("UPDATE community_job_submissions SET status='rejected',reviewed_by=$1,reviewed_at=NOW() WHERE submission_id=$2",request["tg_user"]["id"],sid)
+        await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,$2,'community_job_submission',$3,$4::jsonb)",request["tg_user"]["id"],"community_job_"+action,str(sid),json.dumps({"user_id":int(row["user_id"]),"job_id":int(row["job_id"]),"points_awarded":int(row["reward_points"]) if action=="approve" else 0,"reward_usdt":str(row["reward_usdt"])}))
     return out({"ok":True,"message":"Job submission "+("approved and paid." if action=="approve" else "rejected.")})
 
 def register_routes(app,core,require_admin):

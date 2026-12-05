@@ -158,6 +158,7 @@ async def admin_review(request):
             WHERE user_id=$2""",ch["reserved_budget"],ch["sponsor_id"])
         await c.execute("""UPDATE community_sponsor_challenges SET status='rejected',reserved_budget=0,
           reviewed_by=$1,reviewed_at=NOW() WHERE challenge_id=$2""",request["tg_user"]["id"],cid)
+        await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'close_legacy_sponsor_challenge','sponsor_challenge',$2,$3::jsonb)",request["tg_user"]["id"],str(cid),json.dumps({"sponsor_id":int(ch["sponsor_id"]),"action":action,"refund_usdt":str(ch["reserved_budget"])}))
     return out({"ok":True,"message":"Sponsor challenge retired and remaining budget refunded."})
 
 

@@ -49,8 +49,8 @@ CREATE TABLE IF NOT EXISTS points_ledger(
 CREATE TABLE IF NOT EXISTS ad_safety_reports(
     report_id BIGSERIAL PRIMARY KEY,
     user_id BIGINT NOT NULL,
-    provider TEXT NOT NULL CHECK(provider IN ('monetag','adsun')),
-    category TEXT NOT NULL CHECK(category IN ('adult','sexual','gambling','betting','casino','other')),
+    provider TEXT NOT NULL CHECK(provider IN ('monetag','adsun','other')),
+    category TEXT NOT NULL CHECK(category IN ('adult','sexual','gambling','betting','casino','alcohol','nicotine','drugs','weapons','scam','other')),
     description TEXT NOT NULL DEFAULT '',
     image_mime TEXT NOT NULL,
     image_bytes BYTEA NOT NULL,
@@ -65,10 +65,48 @@ CREATE TABLE IF NOT EXISTS ad_safety_reports(
     reviewed_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE TABLE IF NOT EXISTS user_support_tickets(
+    ticket_id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(user_id),
+    subject TEXT NOT NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','answered','closed')),
+    admin_reply TEXT NOT NULL DEFAULT '',replied_by BIGINT,replied_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS announcements(
+    announcement_id BIGSERIAL PRIMARY KEY,title TEXT NOT NULL,message TEXT NOT NULL,
+    is_published BOOLEAN NOT NULL DEFAULT TRUE,created_by BIGINT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS user_notifications(
+    notification_id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL,kind TEXT NOT NULL,title TEXT NOT NULL,
+    message TEXT NOT NULL,dedupe_key TEXT NOT NULL UNIQUE,is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS provider_revenue_entries(
+    revenue_id BIGSERIAL PRIMARY KEY,provider TEXT NOT NULL CHECK(provider IN ('monetag','adsun')),
+    report_date DATE NOT NULL,impressions BIGINT NOT NULL DEFAULT 0 CHECK(impressions>=0),
+    revenue_usdt NUMERIC(20,8) NOT NULL CHECK(revenue_usdt>=0),note TEXT NOT NULL DEFAULT '',
+    recorded_by BIGINT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),UNIQUE(provider,report_date)
+);
+CREATE TABLE IF NOT EXISTS admin_backup_log(
+    backup_id BIGSERIAL PRIMARY KEY,admin_id BIGINT NOT NULL,sha256 CHAR(64) NOT NULL,
+    compressed_bytes BIGINT NOT NULL,table_count INTEGER NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS finance_reconciliation_runs(
+    run_id BIGSERIAL PRIMARY KEY,admin_id BIGINT NOT NULL,status TEXT NOT NULL CHECK(status IN ('clean','warning')),
+    summary JSONB NOT NULL DEFAULT '{}'::jsonb,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS scheduled_backup_runs(
+    run_id BIGSERIAL PRIMARY KEY,status TEXT NOT NULL,object_key TEXT NOT NULL DEFAULT '',
+    sha256 CHAR(64) NOT NULL DEFAULT '',compressed_bytes BIGINT NOT NULL DEFAULT 0,
+    table_count INTEGER NOT NULL DEFAULT 0,error TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 """
 
 RESTORE_ORDER = [
     "users", "settings", "tasks", "advertiser_wallets",
+    "user_support_tickets", "announcements", "user_notifications", "provider_revenue_entries",
+    "admin_backup_log", "finance_reconciliation_runs", "scheduled_backup_runs",
     "advertiser_transactions", "deposit_invoices", "deposit_txid_registry",
     "unmatched_deposits", "admin_audit_log", "withdrawals", "campaigns",
     "campaign_joins", "submissions", "advertiser_withdrawals",
@@ -99,8 +137,18 @@ async def restore(path):
         "BOT_TOKEN", "123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi"
     )
     import main as core
+    import app as web_app
 
     await core.setup_database()
+    await web_app.community_earning.setup_database(core)
+    await web_app.community_jobs.setup_database(core)
+    await web_app.community_sponsor.setup_database(core)
+    await web_app.stars_payments.setup_database(core)
+    await web_app.campaign_discovery.setup_database(core)
+    await web_app.giveaways.setup_database(core)
+    await web_app.official_tasks.setup_database(core)
+    await web_app.ad_safety.setup_database(core)
+    await web_app.finance_reconciliation.setup_database(core)
     try:
         async with core.db_pool.acquire() as c:
             await c.execute(APP_TABLE_DDL)

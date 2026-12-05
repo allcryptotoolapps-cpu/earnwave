@@ -358,6 +358,7 @@ async def admin_review(request, core, require_admin):
                 await _approve_locked(c,core,row,sid,row["user_id"])
             else:
                 await c.execute("UPDATE discovery_campaign_submissions SET status='rejected',reviewed_at=NOW() WHERE submission_id=$1",sid)
+            await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,$2,'discovery_submission',$3,$4::jsonb)",request["tg_user"]["id"],"discovery_submission_"+action,str(sid),json.dumps({"user_id":int(row["user_id"]),"campaign_id":int(row["campaign_id"])}))
     return _json({"ok":True,"message":"Submission approved and points credited." if action=="approve" else "Submission rejected."})
 
 
@@ -463,6 +464,7 @@ async def admin_campaign_review(request, core, require_admin):
                         raise web.HTTPConflict(text="Reserved budget mismatch; campaign rejection was not applied.")
                     await core.record_campaign_finance(c,cid,row["advertiser_id"],"campaign_refund","advertiser_reserved",-refund,"rejected",campaign_type="discovery")
                     await core.record_campaign_finance(c,cid,row["advertiser_id"],"campaign_refund","advertiser_available",refund,"rejected",campaign_type="discovery")
+            await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,$2,'discovery_campaign',$3,$4::jsonb)",request["tg_user"]["id"],"discovery_campaign_"+action,str(cid),json.dumps({"advertiser_id":int(row["advertiser_id"]),"gross_budget":str(row["gross_budget"] or row["total_budget"]),"reserved":bool(row["budget_reserved"])}))
     return _json({"ok":True,"message":"Campaign published." if action=="approve" else "Campaign rejected and reserved budget released."})
 
 

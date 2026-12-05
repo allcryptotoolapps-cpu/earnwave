@@ -1,0 +1,85 @@
+"""Read-only financial reconciliation and admin finance insights for EarnWave."""
+import json
+from aiohttp import web
+
+
+async def setup_database(core):
+    async with core.db_pool.acquire() as conn:
+        await conn.execute("""CREATE TABLE IF NOT EXISTS finance_reconciliation_runs(
+            run_id BIGSERIAL PRIMARY KEY, admin_id BIGINT NOT NULL,
+            status TEXT NOT NULL CHECK(status IN ('clean','warning')),
+            summary JSONB NOT NULL DEFAULT '{}'::jsonb,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await conn.execute("CREATE INDEX IF NOT EXISTS finance_reconciliation_runs_created ON finance_reconciliation_runs(run_id DESC)")
+        await conn.execute("""CREATE TABLE IF NOT EXISTS scheduled_backup_runs(
+            run_id BIGSERIAL PRIMARY KEY,status TEXT NOT NULL,object_key TEXT NOT NULL DEFAULT '',
+            sha256 CHAR(64) NOT NULL DEFAULT '',compressed_bytes BIGINT NOT NULL DEFAULT 0,
+            table_count INTEGER NOT NULL DEFAULT 0,error TEXT NOT NULL DEFAULT '',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await conn.execute("CREATE INDEX IF NOT EXISTS scheduled_backup_runs_created ON scheduled_backup_runs(run_id DESC)")
+
+
+async def _run_checks(core, admin_id):
+    checks = []
+    async with core.db_pool.acquire() as conn:
+        checks.append({"key":"negative_user_balances","label":"Negative user point balances","description":"User balances must never be below zero.","count":int(await conn.fetchval("SELECT COUNT(*) FROM users WHERE points < 0") or 0)})
+        checks.append({"key":"point_ledger_balance_mismatch","label":"Points ledger vs current balance","description":"Compares each user's current points with their latest ledger balance. Users with no ledger history are excluded.","count":int(await conn.fetchval("""WITH latest AS (SELECT DISTINCT ON(user_id) user_id,balance_after FROM points_ledger ORDER BY user_id,ledger_id DESC) SELECT COUNT(*) FROM latest l JOIN users u USING(user_id) WHERE l.balance_after<>u.points""") or 0)})
+        checks.append({"key":"negative_advertiser_wallets","label":"Negative advertiser wallet amounts","description":"Available and reserved USDT balances must not be negative.","count":int(await conn.fetchval("SELECT COUNT(*) FROM advertiser_wallets WHERE available < 0 OR reserved < 0") or 0)})
+        checks.append({"key":"paid_user_withdrawals_missing_txid","label":"Paid user withdrawals without TXID","description":"Every withdrawal marked paid should retain its transaction hash.","count":int(await conn.fetchval("SELECT COUNT(*) FROM withdrawals WHERE status='paid' AND COALESCE(BTRIM(txid),'')=''") or 0)})
+        checks.append({"key":"paid_advertiser_withdrawals_missing_txid","label":"Paid advertiser withdrawals without TXID","description":"Every advertiser withdrawal marked paid should retain its transaction hash.","count":int(await conn.fetchval("SELECT COUNT(*) FROM advertiser_withdrawals WHERE status='paid' AND COALESCE(BTRIM(txid),'')=''") or 0)})
+        checks.append({"key":"campaign_finance_unbalanced","label":"Campaign finance ledger imbalance","description":"Checks each campaign event/reference for equal debit and credit totals across ledger accounts.","count":int(await conn.fetchval("""SELECT COUNT(*) FROM (SELECT campaign_type,campaign_id,event_type,reference,ROUND(SUM(amount),8) AS net FROM campaign_finance_ledger GROUP BY campaign_type,campaign_id,event_type,reference HAVING ABS(ROUND(SUM(amount),8))>0.00000001) q""") or 0)})
+        checks.append({"key":"pending_user_withdrawals","label":"User withdrawals awaiting review","description":"Informational queue count; pending requests are not accounting errors.","count":int(await conn.fetchval("SELECT COUNT(*) FROM withdrawals WHERE status='pending'") or 0),"informational":True})
+        checks.append({"key":"pending_advertiser_deposits","label":"Advertiser deposits awaiting review","description":"Informational queue count; pending deposits are not accounting errors.","count":int(await conn.fetchval("SELECT COUNT(*) FROM advertiser_transactions WHERE tx_type='deposit' AND status='pending'") or 0),"informational":True})
+        findings=sum(1 for item in checks if item["count"]>0 and not item.get("informational"))
+        status="warning" if findings else "clean"
+        summary={"check_count":len(checks),"finding_count":findings,"checks":checks}
+        row=await conn.fetchrow("INSERT INTO finance_reconciliation_runs(admin_id,status,summary) VALUES($1,$2,$3::jsonb) RETURNING run_id,admin_id,status,summary,created_at",int(admin_id),status,json.dumps(summary))
+    return {"run":{"id":int(row["run_id"]),"admin_id":int(row["admin_id"]),"status":row["status"],"summary":row["summary"] if isinstance(row["summary"],dict) else json.loads(row["summary"]),"created_at":row["created_at"].isoformat()},"message":"Reconciliation completed. No balances were changed."}
+
+
+async def reconciliation_get(request):
+    await request.app["finance_require_admin"](request)
+    core=request.app["finance_core"]
+    async with core.db_pool.acquire() as conn:
+        row=await conn.fetchrow("SELECT run_id,admin_id,status,summary,created_at FROM finance_reconciliation_runs ORDER BY run_id DESC LIMIT 1")
+    if not row:return web.json_response({"run":None})
+    summary=row["summary"] if isinstance(row["summary"],dict) else json.loads(row["summary"])
+    return web.json_response({"run":{"id":int(row["run_id"]),"admin_id":int(row["admin_id"]),"status":row["status"],"summary":summary,"created_at":row["created_at"].isoformat()}})
+
+
+async def reconciliation_run(request):
+    await request.app["finance_require_admin"](request)
+    return web.json_response(await _run_checks(request.app["finance_core"],request["tg_user"]["id"]))
+
+
+async def referral_quality(request):
+    await request.app["finance_require_admin"](request)
+    core=request.app["finance_core"]
+    async with core.db_pool.acquire() as conn:
+        total=int(await conn.fetchval("SELECT COUNT(*) FROM users WHERE referred_by IS NOT NULL") or 0)
+        rewarded=int(await conn.fetchval("SELECT COUNT(*) FROM users WHERE referred_by IS NOT NULL AND referral_paid=TRUE") or 0)
+        pending=int(await conn.fetchval("SELECT COUNT(*) FROM referral_review_queue WHERE status='pending'") or 0)
+        rejected=int(await conn.fetchval("SELECT COUNT(*) FROM referral_review_queue WHERE status='rejected'") or 0)
+        new_30d=int(await conn.fetchval("SELECT COUNT(*) FROM users WHERE referred_by IS NOT NULL AND created_at >= NOW()-INTERVAL '30 days'") or 0)
+    return web.json_response({"total":total,"rewarded":rewarded,"pending_review":pending,"not_qualified":rejected,"new_30d":new_30d,"reward_conversion_percent":round(rewarded*100/total,1) if total else 0})
+
+
+async def backup_history(request):
+    await request.app["finance_require_admin"](request)
+    core=request.app["finance_core"]
+    async with core.db_pool.acquire() as conn:
+        rows=await conn.fetch("""SELECT source,sha256,compressed_bytes,table_count,created_at FROM (
+            SELECT 'manual' AS source,sha256,compressed_bytes,table_count,created_at FROM admin_backup_log
+            UNION ALL
+            SELECT 'scheduled' AS source,sha256,compressed_bytes,table_count,created_at FROM scheduled_backup_runs WHERE status='success'
+        ) backups ORDER BY created_at DESC LIMIT 10""")
+    return web.json_response({"items":[{"source":r["source"],"sha256":r["sha256"].strip(),"compressed_bytes":int(r["compressed_bytes"]),"table_count":int(r["table_count"]),"created_at":r["created_at"].isoformat()} for r in rows]})
+
+
+def register_routes(app,core,require_admin):
+    app["finance_core"]=core
+    app["finance_require_admin"]=require_admin
+    app.router.add_get("/api/admin/finance/reconciliation",reconciliation_get)
+    app.router.add_post("/api/admin/finance/reconciliation",reconciliation_run)
+    app.router.add_get("/api/admin/referral-quality",referral_quality)
+    app.router.add_get("/api/admin/backup/history",backup_history)

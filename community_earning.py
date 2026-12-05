@@ -181,6 +181,7 @@ async def admin_review(request):
           status,request["tg_user"]["id"],sid)
         if status=="approved":
           await core.apply_points(c,row["user_id"],int(row["reward_points"]),"skill_challenge","community_skill_submission",str(sid),f"skill_challenge:{sid}")
+        await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,$2,'community_skill_submission',$3,$4::jsonb)",request["tg_user"]["id"],"community_skill_"+status,str(sid),json.dumps({"user_id":int(row["user_id"]),"points_awarded":int(row["reward_points"]) if status=="approved" else 0}))
     return out({"ok":True,"message":"Submission "+status+"."})
 
 def register_routes(app,core,require_admin):

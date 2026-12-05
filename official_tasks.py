@@ -1,3 +1,4 @@
+import json
 """Official EarnWave-owned social/community tasks with fixed, server-side rewards."""
 from aiohttp import web
 import re
@@ -274,6 +275,7 @@ async def admin_review(request):
                     VALUES($1,'reward','Official task approved','Your official EarnWave task was approved. 10 Points were added.',$2)
                     ON CONFLICT(dedupe_key) DO NOTHING""",row["user_id"],
                     f"official-task:{row['task_id']}:{row['user_id']}:approved")
+            await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,$2,'official_task_completion',$3,$4::jsonb)",request["tg_user"]["id"],"official_task_"+status,str(completion_id),json.dumps({"user_id":int(row["user_id"]),"task_id":int(row["task_id"]),"points_awarded":10 if action=="approve" else 0}))
     return out({"ok":True,"message":"Official task "+status+"."})
 
 

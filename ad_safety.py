@@ -9,7 +9,7 @@ MAX_IMAGE_BYTES = 1024 * 1024
 ALLOWED_MIME = {"image/jpeg", "image/png", "image/webp"}
 DEFAULT_REWARD_POINTS = 100
 VALID_PROVIDERS = {"monetag", "adsun", "other"}
-VALID_CATEGORIES = {"adult", "sexual", "gambling", "betting", "casino", "other"}
+VALID_CATEGORIES = {"adult", "sexual", "gambling", "betting", "casino", "alcohol", "nicotine", "drugs", "weapons", "scam", "other"}
 
 
 def _json(data, status=200):
@@ -33,7 +33,7 @@ async def setup_database(core):
           report_id BIGSERIAL PRIMARY KEY,
           user_id BIGINT NOT NULL,
           provider TEXT NOT NULL CHECK(provider IN ('monetag','adsun','other')),
-          category TEXT NOT NULL CHECK(category IN ('adult','sexual','gambling','betting','casino','other')),
+          category TEXT NOT NULL CHECK(category IN ('adult','sexual','gambling','betting','casino','alcohol','nicotine','drugs','weapons','scam','other')),
           description TEXT NOT NULL DEFAULT '',
           image_mime TEXT NOT NULL,
           image_bytes BYTEA NOT NULL,
@@ -59,6 +59,9 @@ async def setup_database(core):
           ADD CONSTRAINT ad_safety_reports_provider_check
           CHECK(provider IN ('monetag','adsun','other'))
         """)
+        await c.execute("ALTER TABLE ad_safety_reports DROP CONSTRAINT IF EXISTS ad_safety_reports_category_check")
+        await c.execute("""ALTER TABLE ad_safety_reports ADD CONSTRAINT ad_safety_reports_category_check
+          CHECK(category IN ('adult','sexual','gambling','betting','casino','alcohol','nicotine','drugs','weapons','scam','other'))""")
         await c.execute("""CREATE INDEX IF NOT EXISTS ad_safety_reports_queue
             ON ad_safety_reports(status, created_at DESC)""")
         await c.execute("""CREATE INDEX IF NOT EXISTS ad_safety_reports_user_time
@@ -213,6 +216,8 @@ async def admin_review(request):
                     """UPDATE ad_safety_reports SET status='rejected',review_note=$2,
                        reviewed_by=$3,reviewed_at=NOW() WHERE report_id=$1""",
                     report_id, note or "Not verified.", admin_id)
+                await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'reject_ad_safety_report','ad_safety_report',$2,$3::jsonb)",admin_id,str(report_id),json.dumps({"user_id":int(row["user_id"]),"provider":row["provider"],"note":note or "Not verified."}))
+                await c.execute("INSERT INTO user_notifications(user_id,kind,title,message,dedupe_key) VALUES($1,'ad_safety','Ad report reviewed',$2,$3) ON CONFLICT(dedupe_key) DO NOTHING",int(row["user_id"]),"Your inappropriate-ad report #"+str(report_id)+" was reviewed. It was not verified."+(" Note: "+note if note else ""),"ad-safety:"+str(report_id)+":rejected")
                 return _json({"ok": True, "status": "rejected", "reward_points": 0})
 
             await c.execute(
@@ -227,6 +232,8 @@ async def admin_review(request):
                        review_note='The same screenshot has already received a report reward.',
                        reviewed_by=$2,reviewed_at=NOW() WHERE report_id=$1""",
                     report_id, admin_id)
+                await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'duplicate_ad_safety_report','ad_safety_report',$2,$3::jsonb)",admin_id,str(report_id),json.dumps({"user_id":int(row["user_id"]),"duplicate_of_approved":int(prior_reward["report_id"])}))
+                await c.execute("INSERT INTO user_notifications(user_id,kind,title,message,dedupe_key) VALUES($1,'ad_safety','Duplicate ad report',$2,$3) ON CONFLICT(dedupe_key) DO NOTHING",int(row["user_id"]),"Your report #"+str(report_id)+" matched a screenshot that has already received a report reward. No additional points were issued.","ad-safety:"+str(report_id)+":duplicate")
                 return _json({"ok": True, "status": "duplicate", "reward_points": 0})
 
             points = DEFAULT_REWARD_POINTS
@@ -240,7 +247,8 @@ async def admin_review(request):
 
             # A verified policy violation pauses that source until an admin
             # checks the publisher-side category filters and deliberately re-enables it.
-            if row["provider"] in {"monetag", "adsun"}:
+            provider_paused = row["provider"] in {"monetag", "adsun"}
+            if provider_paused:
                 enabled_key = f"ads_{row['provider']}_enabled"
                 policy_key = f"ads_{row['provider']}_policy_confirmed"
                 await c.execute(
@@ -249,6 +257,8 @@ async def admin_review(request):
                 await c.execute(
                     """INSERT INTO settings(key,value) VALUES($1,'0')
                        ON CONFLICT(key) DO UPDATE SET value='0'""", policy_key)
+            await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'approve_ad_safety_report','ad_safety_report',$2,$3::jsonb)",admin_id,str(report_id),json.dumps({"user_id":int(row["user_id"]),"provider":row["provider"],"reward_points":points,"provider_paused":provider_paused,"note":note or "Verified by EarnWave moderation."}))
+            await c.execute("INSERT INTO user_notifications(user_id,kind,title,message,dedupe_key) VALUES($1,'ad_safety','Ad report verified',$2,$3) ON CONFLICT(dedupe_key) DO NOTHING",int(row["user_id"]),f"Your inappropriate-ad report #{report_id} was verified. {points} points were credited."+(f" {row['provider']} rewarded ads are paused while provider settings are reviewed." if provider_paused else ""),"ad-safety:"+str(report_id)+":approved")
 
     return _json({
         "ok": True, "status": "approved", "reward_points": points,
