@@ -33,6 +33,7 @@ import advanced_ads
 import community_earning
 import campaign_discovery
 import official_tasks
+import content_policy
 
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
@@ -1269,6 +1270,10 @@ async def api_create_campaign(request):
     link = str(data.get("channel_link") or data.get("link") or "").strip()
     if not title or len(title) > 200:
         raise web.HTTPBadRequest(text="Enter a campaign title (max 200 characters).")
+
+    prohibited=content_policy.disallowed_reason(title,link)
+    if prohibited:
+        raise web.HTTPForbidden(text="This campaign appears to involve prohibited "+prohibited+" content.")
 
     raw_target = data.get("target_members")
     if isinstance(raw_target, bool):
