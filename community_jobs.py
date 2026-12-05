@@ -94,13 +94,13 @@ async def admin_pending_jobs(request):
     core=request.app["jobs_core"]
     async with core.db_pool.acquire() as c:
         rows=await c.fetch("""SELECT job_id,employer_id,title,description,category,reward_usdt,
-          reward_points,total_slots,reserved_budget,created_at
-          FROM community_jobs WHERE status='pending_review' ORDER BY created_at ASC LIMIT 100""")
+          reward_points,total_slots,reserved_budget,status,created_at
+          FROM community_jobs WHERE status IN ('pending_review','active') ORDER BY created_at ASC LIMIT 100""")
     return out({"items":[{"id":int(r["job_id"]),"employer_id":int(r["employer_id"]),
       "title":r["title"],"description":r["description"],"category":r["category"],
       "reward_usdt":str(r["reward_usdt"]),"reward_points":int(r["reward_points"]),
       "slots":int(r["total_slots"]),"budget":str(r["reserved_budget"]),
-      "created_at":r["created_at"].isoformat()} for r in rows]})
+      "status":r["status"],"created_at":r["created_at"].isoformat()} for r in rows]})
 
 
 async def admin_moderate_job(request):
@@ -109,31 +109,32 @@ async def admin_moderate_job(request):
     try: jid=int(data.get("id"))
     except (TypeError,ValueError): raise web.HTTPBadRequest(text="Invalid job ID.")
     action=str(data.get("action","")).lower()
-    if action not in ("approve","reject"): raise web.HTTPBadRequest(text="Choose approve or reject.")
+    if action not in ("reject","cancel"):
+        raise web.HTTPBadRequest(text="Only reject or cancel is available because Community Jobs has been retired.")
     async with core.db_pool.acquire() as c:
       async with c.transaction():
         job=await c.fetchrow("""SELECT job_id,employer_id,status,reserved_budget
           FROM community_jobs WHERE job_id=$1 FOR UPDATE""",jid)
-        if not job or job["status"]!="pending_review":
-            raise web.HTTPConflict(text="Job not found or already reviewed.")
-        if action=="approve":
-            await c.execute("""UPDATE community_jobs SET status='active',reviewed_by=$1,reviewed_at=NOW()
-              WHERE job_id=$2""",request["tg_user"]["id"],jid)
-            message="Your funded job was approved and is now visible in Campaigns."
-        else:
-            amount=job["reserved_budget"]
-            wallet=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",job["employer_id"])
-            if not wallet or wallet["reserved"]<amount:
-                raise web.HTTPConflict(text="Reserved advertiser balance does not cover this job refund.")
+        if not job or job["status"] not in ("pending_review","active"):
+            raise web.HTTPConflict(text="Job not found or already closed.")
+        amount=job["reserved_budget"]
+        wallet=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",job["employer_id"])
+        if amount>0 and (not wallet or wallet["reserved"]<amount):
+            raise web.HTTPConflict(text="Reserved advertiser balance does not cover this job refund.")
+        if amount>0:
             await c.execute("""UPDATE advertiser_wallets SET reserved=reserved-$1,available=available+$1,updated_at=NOW()
               WHERE user_id=$2""",amount,job["employer_id"])
-            await c.execute("""UPDATE community_jobs SET status='rejected',reserved_budget=0,
-              reviewed_by=$1,reviewed_at=NOW() WHERE job_id=$2""",request["tg_user"]["id"],jid)
-            message="Your funded job was rejected. Its reserved budget was returned to your advertiser balance."
+        final_status="rejected" if job["status"]=="pending_review" else "cancelled"
+        await c.execute("""UPDATE community_jobs SET status=$1,reserved_budget=0,reviewed_by=$2,reviewed_at=NOW()
+          WHERE job_id=$3""",final_status,request["tg_user"]["id"],jid)
+        await c.execute("""UPDATE community_job_submissions SET status='rejected',reviewed_by=$1,reviewed_at=NOW()
+          WHERE job_id=$2 AND status='pending'""",request["tg_user"]["id"],jid)
         await c.execute("""INSERT INTO user_notifications(user_id,kind,title,message,dedupe_key)
-          VALUES($1,'campaign','Community job reviewed',$2,$3)
-          ON CONFLICT(dedupe_key) DO NOTHING""",job["employer_id"],message,f"community-job:{jid}:{action}")
-    return out({"ok":True,"message":"Job "+("approved and published." if action=="approve" else "rejected and budget refunded.")})
+          VALUES($1,'campaign','Community job closed',$2,$3)
+          ON CONFLICT(dedupe_key) DO NOTHING""",job["employer_id"],
+          "Your Community Job was retired. Its remaining reserved budget was returned to your advertiser balance.",
+          f"community-job:{jid}:retired")
+    return out({"ok":True,"message":"Community job closed and remaining budget refunded."})
 
 
 async def submit_job(request):
