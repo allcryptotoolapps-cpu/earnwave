@@ -154,16 +154,22 @@ async def admin_queue(request):
             """SELECT report_id,user_id,provider,category,description,image_mime,image_bytes,
                       duplicate_of,risk_flags,status,created_at
                FROM ad_safety_reports
-               WHERE status='pending' ORDER BY created_at ASC LIMIT 100""")
+               WHERE status='pending' ORDER BY created_at ASC LIMIT 15""")
     items = []
     for r in rows:
+        raw_flags = r["risk_flags"] or []
+        if isinstance(raw_flags, str):
+            try:
+                raw_flags = json.loads(raw_flags)
+            except Exception:
+                raw_flags = []
         items.append({
             "id": int(r["report_id"]), "user_id": int(r["user_id"]),
             "provider": r["provider"], "category": r["category"],
             "description": r["description"], "image_mime": r["image_mime"],
             "image_base64": base64.b64encode(bytes(r["image_bytes"])).decode("ascii"),
             "duplicate_of": int(r["duplicate_of"]) if r["duplicate_of"] else None,
-            "risk_flags": list(r["risk_flags"] or []),
+            "risk_flags": raw_flags if isinstance(raw_flags, list) else [],
             "created_at": r["created_at"].isoformat(),
         })
     return _json({"items": items, "pending": len(items), "reward_points": DEFAULT_REWARD_POINTS})
