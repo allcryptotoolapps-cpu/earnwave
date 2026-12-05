@@ -1,6 +1,7 @@
 """Telegram Stars store for premium EarnWave profile themes."""
 import secrets
 import json
+from datetime import datetime, timezone
 from decimal import Decimal
 from aiohttp import web
 from aiogram import F, Router
@@ -98,7 +99,7 @@ def register_handlers(dp, core):
                      and order["currency"] == query.currency == "XTR"
                      and order["status"] == "pending"
                      and order["expires_at"] is not None
-                     and order["expires_at"] > __import__("datetime").datetime.now(__import__("datetime").timezone.utc))
+                     and order["expires_at"] > datetime.now(timezone.utc))
         await query.answer(
             ok=valid,
             error_message=None if valid else "This invoice is invalid or expired. Create a new one.",
@@ -115,11 +116,36 @@ def register_handlers(dp, core):
                 )
                 if not order:
                     print("Unknown Stars payment payload:", payment.invoice_payload[:80])
+                    try:
+                        await core.bot.refund_star_payment(
+                            user_id=int(message.from_user.id),
+                            telegram_payment_charge_id=payment.telegram_payment_charge_id,
+                        )
+                        await message.answer("This payment could not be matched to an order, so Telegram Stars were refunded.")
+                    except Exception as exc:
+                        print("Refund for unknown Stars payment failed:", repr(exc))
+                        for admin_id in core.ADMIN_IDS:
+                            try:
+                                await core.bot.send_message(admin_id, "URGENT: unmatched Stars payment refund failed for user " + str(message.from_user.id))
+                            except Exception:
+                                pass
                     return
                 if (int(order["user_id"]) != int(message.from_user.id)
                     or payment.currency != "XTR"
                     or int(payment.total_amount) != int(order["stars_amount"])):
                     print("Mismatched Stars payment for order", order["order_id"])
+                    try:
+                        await core.bot.refund_star_payment(
+                            user_id=int(message.from_user.id),
+                            telegram_payment_charge_id=payment.telegram_payment_charge_id,
+                        )
+                    except Exception as exc:
+                        print("Refund for mismatched Stars payment failed:", repr(exc))
+                        for admin_id in core.ADMIN_IDS:
+                            try:
+                                await core.bot.send_message(admin_id, "URGENT: mismatched Stars payment refund failed for order #" + str(order["order_id"]))
+                            except Exception:
+                                pass
                     return
                 if order["status"] == "paid":
                     if payment.telegram_payment_charge_id != order["telegram_payment_charge_id"]:
@@ -423,7 +449,9 @@ def register_routes(app,core):
         ("GET","/api/admin/stars/orders",admin_orders),
         ("POST","/api/admin/stars/refund",refund_order),
     ]
+    def make_handler(handler):
+        async def bound(request):
+            return await handler(request,core)
+        return bound
     for method,path,handler in routes:
-        async def bound(request, current=handler):
-            return await current(request,core)
-        app.router.add_route(method,path,bound)
+        app.router.add_route(method,path,make_handler(handler))
