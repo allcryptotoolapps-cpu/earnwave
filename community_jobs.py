@@ -29,6 +29,7 @@ async def setup_database(core):
         ALTER TABLE community_jobs DROP CONSTRAINT IF EXISTS community_jobs_status_check;
         ALTER TABLE community_jobs ADD CONSTRAINT community_jobs_status_check
           CHECK(status IN ('pending_review','active','completed','cancelled','rejected'));
+        ALTER TABLE community_jobs ALTER COLUMN status SET DEFAULT 'pending_review';
         CREATE TABLE IF NOT EXISTS community_job_submissions(
           submission_id BIGSERIAL PRIMARY KEY, job_id BIGINT NOT NULL REFERENCES community_jobs(job_id),
           user_id BIGINT NOT NULL, proof TEXT NOT NULL,
