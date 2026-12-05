@@ -893,9 +893,9 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
         <div id="campaignImagePreview" class="campaign-image-preview hidden"></div>
         <div class="form-grid">
           <div><label for="campaignTargetCount">Target completions</label><input id="campaignTargetCount" type="number" min="1" max="100000" value="100"></div>
-          <div><label for="campaignRewardUsdt">Reward per completion (USDT)</label><input id="campaignRewardUsdt" type="number" min="0.001" step="0.001" value="0.01"></div>
+          <div><label for="campaignRewardUsdt">Reward per completion (USDT)</label><input id="campaignRewardUsdt" type="number" min="0.01" step="0.01" value="0.01"></div>
         </div>
-        <p class="note" id="campaignEstimate">Estimated budget: 1.00 USDT</p>
+        <p class="note" id="campaignEstimate">Estimated total charge: 1.25 USDT · Includes 20% commission</p>
         <button class="btn" type="button" onclick="createDiscoveryCampaign()">Submit campaign for review</button>
         <p class="note">Minimum total budget: 1 USDT. Rewards are displayed as Points. Telegram channel/group membership can be auto-verified when the EarnWave bot is an admin; other social platforms use proof review until a reliable official API is available.</p>
       </details>
@@ -1184,6 +1184,13 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <h3>Money overview</h3>
       <p class="note">Only admins can see this.</p>
       <div id="financeBody"></div>
+      <div class="divider"></div>
+      <h3>Campaign commission &amp; accounting</h3>
+      <p class="note">Commission applies to new campaigns when they are approved. Existing campaigns keep their saved rates.</p>
+      <label for="campaignCommissionPercent">Platform commission (%) · 0–50</label>
+      <input id="campaignCommissionPercent" type="number" min="0" max="50" step="0.01" value="20">
+      <button class="btn secondary" type="button" onclick="saveCampaignCommission()">Save campaign commission</button>
+      <div id="campaignFinanceSummary"><p class="note">Loading campaign ledger…</p></div>
     </div>
     <div class="panel" id="adRevenuePanel">
       <h3>Provider revenue records</h3>
@@ -1368,6 +1375,7 @@ let me = null, walletData = null, isAdmin = false, toastTimer = null, adBusy = f
 let adStatus = {monetag:{configured:false}, adsun:{configured:false}};
 let adCap = {cap_reached:false, rewarded_today:0, daily_cap:20};
 let campaignCache = [], selectedCampaign = null, lastSheetFocus = null;
+let campaignCommissionPercent = 20;
 const THEMES = {obsidian:"Obsidian", imperial:"Imperial", jade:"Jade", aurora:"Aurora", crimson:"Crimson", celestial:"Celestial", glacier:"Glacier"};
 const FREE_PROFILE_THEMES = ["obsidian","imperial","jade"];
 let ownedProfileThemes = FREE_PROFILE_THEMES.slice();
@@ -3075,7 +3083,9 @@ function syncCampaignTaskTypes(){
 }
 function updateCampaignEstimate(){
   const target=Number(el("campaignTargetCount")?.value||0),reward=Number(el("campaignRewardUsdt")?.value||0);
-  setText("campaignEstimate","Estimated budget: "+money(target*reward,4)+" USDT");
+  const pool=target*reward,rate=Math.max(0,Math.min(50,Number(campaignCommissionPercent)||0))/100;
+  const gross=rate<1?pool/(1-rate):0,fee=gross-pool;
+  setText("campaignEstimate","Total charge: $"+money(gross,4)+" USDT · Commission: $"+money(fee,4)+" · User reward pool: $"+money(pool,4));
 }
 ["campaignTargetCount","campaignRewardUsdt"].forEach(id=>el(id)?.addEventListener("input",updateCampaignEstimate));
 el("campaignImage")?.addEventListener("change",()=>{
@@ -3131,7 +3141,86 @@ async function loadCampaigns(){
       const done=!!c.status,auto=(c.task_type==="telegram_channel"||c.task_type==="telegram_group"),img=c.image_url?'<img class="discovery-cover" src="'+esc(c.image_url)+'" alt="">':'<div class="discovery-cover"></div>';
       const status=done?'<span class="badge">'+esc(c.status==="approved"?"Completed":c.status==="pending"?"Under review":"Rejected")+'</span>':'<span class="badge green">Open</span>';
       const action=done?'':c.legacy?(c.status==="pending"?'<button class="btn" type="button" onclick="verifyLegacyCampaign('+c.id+')">Verify membership</button>':'<button class="btn" type="button" onclick="openLegacyCampaign('+c.id+')">Join channel</button>'):auto?'<button class="btn" type="button" onclick="openDiscoveryTelegram('+c.id+')">Open & verify</button>':'<button class="btn" type="button" onclick="openDiscoveryProof('+c.id+')">Complete task</button>';
-      return '<article class="panel discovery-card">'+img+'<div class="discovery-card-body"><div class="discovery-meta"><span>'+esc(c.platform)+' · '+esc(c.task_label)+'</span>'+status+'</div><h3>'+esc(c.title)+'</h3><p>'+esc(c.description)+'</p><div class="row"><div><div class="discovery-reward">+'+Number(c.reward_points).toLocaleString()+' Points</div><small class="note">≈ '+money(c.reward_usdt,3)+' USDT</small></div><small class="note">'+Number(c.completed)+' / '+Number(c.target)+' completed</small></div><div class="discovery-actions">'+action+'<button class="btn secondary" type="button" onclick="openDiscoveryDestination('+c.id+')">View link</button></div><div id="discoveryProof'+c.id+'" class="hidden"><textarea id="discoveryProofText'+c.id+'" rows="2" maxlength="2000" placeholder="Paste your proof or completion link"></textarea><button class="btn" type="button" onclick="submitDiscoveryCampaign('+c.id+',false)">Submit proof</button></div></div></article>';
+      return '<article class="panel discovery-card">'+img+'<div class="discovery-card-body"><div class="discovery-meta"><span>'+esc(c.platform)+' · '+esc(c.task_label)+'</span>'+status+'</div><h3>'+esc(c.title)+'</h3><p>'+esc(c.description)+'</p><div class="row"><div><div class="discovery-reward">+</div><small class="note">'+Number(c.completed)+' / '+Number(c.target)+' completed</small></div><div class="discovery-actions">'+action+'<button class="btn secondary" type="button" onclick="openDiscoveryDestination('+c.id+')">View link</button></div><div id="discoveryProof'+c.id+'" class="hidden"><textarea id="discoveryProofText'+c.id+'" rows="2" maxlength="2000" placeholder="Paste your proof or completion link"></textarea><button class="btn" type="button" onclick="submitDiscoveryCampaign('+c.id+',false)">Submit proof</button></div></div></article>';
+    }).join("");
+    window.discoveryCampaignCache=campaigns;
+    await loadMyCampaigns();
+    if(isAdmin)await loadDiscoveryAdmin();
+  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+function setCampaignMode(mode){
+  const discover=mode!=="advertise";
+  const discoverPane=el("campaignDiscoverPane"),advertisePane=el("campaignAdvertisePane");
+  if(discoverPane)discoverPane.hidden=!discover;
+  if(advertisePane)advertisePane.hidden=discover;
+  const discoverTab=el("campaignDiscoverTab"),advertiseTab=el("campaignAdvertiseTab");
+  if(discoverTab)discoverTab.classList.toggle("active",discover);
+  if(advertiseTab)advertiseTab.classList.toggle("active",!discover);
+  if(!discover){loadMyCampaigns();refreshWallet();}
+  haptic("select");
+}
+function filterCampaigns(){loadCampaigns();}
+function openDiscoveryDestination(id){
+  const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));if(!c)return;
+  if(tg?.openLink)tg.openLink(c.url);else window.open(c.url,"_blank");
+}
+function openDiscoveryTelegram(id){
+  openDiscoveryDestination(id);
+  const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));
+  const card=document.querySelector('#campaignList .discovery-card button[onclick="openDiscoveryTelegram('+Number(id)+')"]');
+  if(card){card.textContent="Verify membership";card.setAttribute("onclick","submitDiscoveryCampaign("+Number(id)+",true)");}
+  setTimeout(()=>toast("Join the channel, return here and tap Verify membership."),250);
+}
+function openDiscoveryProof(id){const box=el("discoveryProof"+id);if(box)box.classList.toggle("hidden");openDiscoveryDestination(id);}
+async function submitDiscoveryCampaign(id,auto){
+  const proof=auto?"":(el("discoveryProofText"+id)?.value||"").trim();
+  if(!auto&&!proof)return toast("Add proof before submitting.",true);
+  try{const d=await api("/api/discovery/campaigns/"+id+"/submit",{method:"POST",body:JSON.stringify({proof})});toast(d.message||"Submitted.");await Promise.all([loadCampaigns(),loadMe()]);}
+  catch(e){toast(e.message,true);}
+}
+async function loadMyCampaigns(){
+  const box=el("myCampaignList");if(!box||!tg?.initData)return;
+  try{
+    const [d,legacy]=await Promise.all([api("/api/discovery/my-campaigns"),api("/api/my-campaigns").catch(()=>({campaigns:[]}))]);
+    const items=(d.campaigns||[]).map(c=>({...c,legacy:false}));
+    (legacy.campaigns||[]).forEach(c=>items.push({...c,platform:"Telegram",completed:c.joined,legacy:true}));
+    box.innerHTML=!items.length?'<p class="note">You have not created any campaigns yet.</p>':items.map(c=>'<div class="panel"><div class="row"><strong>'+esc(c.title)+'</strong><span class="badge">'+esc(c.status)+'</span></div><p class="note">'+esc(c.platform||"Telegram")+' · '+Number(c.completed||0)+'/'+Number(c.target||0)+' completions</p><div class="row"><span>Budget / spent</span><strong>'+money(c.budget,3)+' / '+money(c.spent,3)+' USDT</strong></div><div class="row"><span>Remaining</span><strong>'+money(c.remaining,3)+' USDT</strong></div></div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function loadDiscoveryAdmin(){
+  if(!isAdmin)return;
+  const panel=el("discoveryCampaignAdmin");if(panel)panel.classList.remove("hidden");
+  try{
+    const [campaigns,proofs]=await Promise.all([api("/api/admin/discovery/campaigns"),api("/api/admin/discovery/queue")]);
+    const cb=el("discoveryCampaignQueue"),pb=el("discoveryProofQueue");
+    if(cb)cb.innerHTML=!campaigns.items.length?'<p class="note">No campaigns awaiting approval.</p>':campaigns.items.map(c=>'<div class="discovery-admin-item"><strong>'+esc(c.title)+'</strong><p class="note">'+esc(c.platform)+' · '+esc(c.task_type)+' · '+c.target+' slots · '+money(c.budget,3)+' USDT</p><p>'+esc(c.description)+'</p><p><a href="'+esc(c.target_url)+'" target="_blank" rel="noopener">Review campaign destination</a></p>'+(c.image_url?'<img src="'+esc(c.image_url)+'" style="width:100%;max-height:140px;object-fit:cover;border-radius:12px">':'')+'<div class="actions"><button class="btn success smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'approve\')">Publish</button><button class="btn danger smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'reject\')">Reject + refund</button></div></div>').join("");
+    if(pb)pb.innerHTML=!proofs.items.length?'<p class="note">No proof submissions awaiting review.</p>':proofs.items.map(p=>'<div class="discovery-admin-item"><strong>'+esc(p.title)+'</strong><p class="note">User '+p.user_id+' · '+p.reward_points+' Points</p><p>'+esc(p.proof)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewDiscoveryProof('+p.id+',\'approve\')">Approve & pay</button><button class="btn danger smallbtn" onclick="reviewDiscoveryProof('+p.id+',\'reject\')">Reject</button></div></div>').join("");
+  }catch(e){const cb=el("discoveryCampaignQueue");if(cb)cb.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function reviewDiscoveryCampaign(id,action){
+  if(!confirm(action==="approve"?"Publish this campaign?":"Reject and refund its reserved budget?"))return;
+  try{await api("/api/admin/discovery/campaign-review",{method:"POST",body:JSON.stringify({id,action})});toast("Campaign review saved.");await loadDiscoveryAdmin();await loadCampaigns();await refreshWallet();}
+  catch(e){toast(e.message,true);}
+}
+async function reviewDiscoveryProof(id,action){
+  if(!confirm(action==="approve"?"Approve proof and credit Points?":"Reject this proof?"))return;
+  try{await api("/api/admin/discovery/review",{method:"POST",body:JSON.stringify({id,action})});toast("Proof review saved.");await loadDiscoveryAdmin();await loadAdminSummary();}
+  catch(e){toast(e.message,true);}
+}
+
+async function openLegacyCampaign(id){
+  try{const d=await joinCampaign(id);const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));if(c)c.status=d.status||"pending";if(d.link){if(tg?.openLink)tg.openLink(d.link);else window.open(d.link,"_blank");}toast("Join the channel, then return and verify.");await loadCampaigns();}
+  catch(e){toast(e.message,true);}
+}
+async function verifyLegacyCampaign(id){
+  try{await verifyCampaign(id);await loadCampaigns();}
+  catch(e){toast(e.message,true);}
+}
+</script>
+<div id="vipLiveEffect" aria-hidden="true"></div>
+</body>
+</html>
++money(c.reward_usdt,3)+' USDT</div><small class="note">'+Number(c.reward_points).toLocaleString()+' Points</small></div><small class="note">'+Number(c.completed)+' / '+Number(c.target)+' completed</small></div><div class="discovery-actions">'+action+'<button class="btn secondary" type="button" onclick="openDiscoveryDestination('+c.id+')">View link</button></div><div id="discoveryProof'+c.id+'" class="hidden"><textarea id="discoveryProofText'+c.id+'" rows="2" maxlength="2000" placeholder="Paste your proof or completion link"></textarea><button class="btn" type="button" onclick="submitDiscoveryCampaign('+c.id+',false)">Submit proof</button></div></div></article>';
     }).join("");
     window.discoveryCampaignCache=campaigns;
     await loadMyCampaigns();
