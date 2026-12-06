@@ -1968,6 +1968,21 @@ async def api_history(request):
         """SELECT ledger_id, delta, reason, created_at FROM points_ledger
            WHERE user_id=$1 AND reason <> 'withdraw_hold'
            ORDER BY ledger_id DESC LIMIT 25""", uid)
+        pending_tasks = await c.fetch(
+            """SELECT s.submission_id,s.created_at,t.title,t.reward
+               FROM submissions s JOIN tasks t USING(task_id)
+               WHERE s.user_id=$1 AND s.status='pending'
+               ORDER BY s.created_at DESC LIMIT 10""", uid)
+        pending_official = await c.fetch(
+            """SELECT x.completion_id,x.created_at,t.title,t.reward_points
+               FROM official_task_completions x JOIN official_tasks t USING(task_id)
+               WHERE x.user_id=$1 AND x.status='pending'
+               ORDER BY x.created_at DESC LIMIT 10""", uid)
+        pending_campaigns = await c.fetch(
+            """SELECT j.join_id,j.created_at,c.title,c.reward_per_join
+               FROM campaign_joins j JOIN campaigns c USING(campaign_id)
+               WHERE j.user_id=$1 AND j.status='pending'
+               ORDER BY j.created_at DESC LIMIT 10""", uid)
     def signed_points(value):
         number = int(value)
         if number == 0:
@@ -1997,6 +2012,17 @@ async def api_history(request):
         "admin": "Adjustment",
         "withdraw_refund": "Refund",
     }
+    explanations = {
+        "ad_monetag": "Reward credited after Monetag confirmed a valued ad event.",
+        "ad_adsun": "Reward credited after AdSun confirmed a completed rewarded ad.",
+        "task": "The task was approved and its points were added to your balance.",
+        "campaign": "The campaign action was verified and paid from the advertiser's reserved budget.",
+        "referral": "The referral qualified and the referral points were credited.",
+        "daily_checkin": "Daily check-in reward posted to your points balance.",
+        "official_task": "The official EarnWave task was verified and its points were credited.",
+        "withdraw_refund": "The withdrawal was rejected and the held points were returned.",
+        "admin": "An administrator recorded a balance adjustment.",
+    }
     for r in ledger:
         capped = str(r["reason"]).endswith("_capped")
         items.append({
@@ -2005,9 +2031,24 @@ async def api_history(request):
             "amount": signed_points(r["delta"]),
             "network": "",
             "status": "daily limit" if capped else "posted",
+            "explanation": "This ad did not earn points because the daily limit was reached." if capped else explanations.get(r["reason"], "Points ledger entry recorded."),
+            "reason": r["reason"],
             "txid": "",
             "created_at": r["created_at"].isoformat() if r["created_at"] else "",
         })
+    for r in pending_tasks:
+        items.append({"id":r["submission_id"],"type":"Task reward","amount":f"+{int(r['reward']):,} points if approved",
+            "network":"","status":"pending","explanation":f"{r['title']}: proof is waiting for admin review. Points are added only after approval.",
+            "pending_reason":"Waiting for task proof review.","txid":"","created_at":r["created_at"].isoformat()})
+    for r in pending_official:
+        items.append({"id":r["completion_id"],"type":"Official task","amount":f"+{int(r['reward_points']):,} points if approved",
+            "network":"","status":"pending","explanation":f"{r['title']}: completion is awaiting verification. No points have been credited yet.",
+            "pending_reason":"Waiting for official task verification.","txid":"","created_at":r["created_at"].isoformat()})
+    for r in pending_campaigns:
+        pending_points = int((Decimal(r["reward_per_join"])*core.POINTS_PER_USDT).to_integral_value(rounding=core.ROUND_DOWN))
+        items.append({"id":r["join_id"],"type":"Campaign reward","amount":f"+{pending_points:,} points if verified",
+            "network":"","status":"pending","explanation":f"{r['title']}: Telegram membership verification is still pending. The advertiser-funded reward is credited after verification.",
+            "pending_reason":"Waiting for campaign verification.","txid":"","created_at":r["created_at"].isoformat()})
     items.sort(key=lambda x:x["created_at"],reverse=True)
     return json_response({"items":items[:25]})
 
@@ -2729,6 +2770,9 @@ async def create_web_app():
     app.router.add_get("/api/daily-checkin", api_daily_checkin_status)
     app.router.add_post("/api/daily-checkin/claim", api_daily_checkin)
     app.router.add_get("/api/achievements", api_achievements)
+    app.router.add_get("/api/earning-journey", api_earning_journey)
+    app.router.add_get("/api/daily-missions", api_daily_missions)
+    app.router.add_post("/api/daily-goal", api_daily_goal_save)
     app.router.add_get("/api/announcements", api_announcements)
     app.router.add_get("/api/support/tickets", api_support_tickets)
     app.router.add_post("/api/support/tickets", api_support_ticket_create)
