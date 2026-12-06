@@ -425,32 +425,49 @@ def referral_id_from_start_param(start_param):
 
 
 async def apply_points(conn, user_id, delta, reason, reference_type, reference_id, idempotency_key):
-    """Change points and write one ledger row. The caller owns the transaction.
+    """Atomically change points and write one ledger row. The caller owns the transaction.
 
-    A repeated idempotency key does not change the balance again.
+    A transaction-scoped advisory lock serializes a given idempotency key before
+    checking it, so concurrent retries return the original result rather than
+    racing into a unique-constraint error or attempting a second credit.
     """
     delta = int(delta)
+    idempotency_key = str(idempotency_key)
+    await conn.execute(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+        idempotency_key,
+    )
     existing = await conn.fetchrow(
         "SELECT delta, balance_after FROM points_ledger WHERE idempotency_key=$1",
         idempotency_key,
     )
     if existing:
-        return {"applied": False, "delta": int(existing["delta"]), "balance_after": int(existing["balance_after"])}
-    user = await conn.fetchrow("SELECT points FROM users WHERE user_id=$1 FOR UPDATE", user_id)
+        return {
+            "applied": False,
+            "delta": int(existing["delta"]),
+            "balance_after": int(existing["balance_after"]),
+        }
+
+    user = await conn.fetchrow(
+        "SELECT points FROM users WHERE user_id=$1 FOR UPDATE", user_id
+    )
     if not user:
         raise LookupError("User not found")
     new_balance = int(user["points"]) + delta
     if new_balance < 0:
         raise ValueError("Insufficient points")
-    await conn.execute("UPDATE users SET points=$1 WHERE user_id=$2", new_balance, user_id)
+
+    await conn.execute(
+        "UPDATE users SET points=$1 WHERE user_id=$2", new_balance, user_id
+    )
     await conn.execute(
         """INSERT INTO points_ledger(
              user_id, delta, balance_after, reason, reference_type, reference_id, idempotency_key
            ) VALUES($1,$2,$3,$4,$5,$6,$7)""",
-        user_id, delta, new_balance, reason, reference_type or "", str(reference_id or ""), idempotency_key,
+        user_id, delta, new_balance, reason, reference_type or "",
+        str(reference_id or ""), idempotency_key,
     )
     return {"applied": True, "delta": delta, "balance_after": new_balance}
-
 
 async def rewarded_ads_today(conn, user_id, now=None):
     """How many Monetag and AdSun rewards, including capped ones, this UTC day."""
