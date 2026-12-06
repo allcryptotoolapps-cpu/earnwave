@@ -42,6 +42,22 @@ async def _run_checks(core, admin_id):
           WHERE i.status='approved'
             AND (t.tx_id IS NULL OR t.status<>'approved'
               OR LOWER(COALESCE(t.reference,''))<>LOWER(COALESCE(i.txid,'')))""") or 0)})
+        checks.append({"key":"scheduled_backup_stale","label":"No successful off-site backup in the last 36 hours","description":"A scheduled S3-compatible backup should complete at least once every 36 hours.","count":int(await conn.fetchval("""SELECT CASE WHEN MAX(created_at) IS NULL OR MAX(created_at)<NOW()-INTERVAL '36 hours' THEN 1 ELSE 0 END
+          FROM scheduled_backup_runs WHERE status='success'""") or 0)})
+        checks.append({"key":"campaign_reserved_wallet_mismatch","label":"Advertiser reserved wallets vs campaign finance ledger","description":"The net advertiser-reserved entries in the campaign ledger must equal reserved balances across advertiser wallets.","count":int(await conn.fetchval("""WITH wallet AS (
+            SELECT user_id,COALESCE(reserved,0) AS reserved FROM advertiser_wallets
+          ), ledger AS (
+            SELECT advertiser_id,COALESCE(SUM(amount),0) AS reserved
+            FROM campaign_finance_ledger WHERE account='advertiser_reserved'
+            GROUP BY advertiser_id
+          )
+          SELECT COUNT(*) FROM (
+            SELECT COALESCE(w.user_id,l.advertiser_id) AS advertiser_id,
+                   COALESCE(w.reserved,0) AS wallet_reserved,
+                   COALESCE(l.reserved,0) AS ledger_reserved
+            FROM wallet w FULL OUTER JOIN ledger l ON l.advertiser_id=w.user_id
+          ) balances
+          WHERE ABS(wallet_reserved-ledger_reserved)>0.00000001""") or 0)})
         checks.append({"key":"withdrawal_hold_ledger_mismatch","label":"Withdrawal request vs points hold ledger","description":"Pending, approved and paid withdrawals must each have exactly one matching points hold entry.","count":int(await conn.fetchval("""SELECT COUNT(*) FROM withdrawals w
           LEFT JOIN points_ledger p
             ON p.reference_type='withdrawal' AND p.reference_id=w.withdrawal_id::text
