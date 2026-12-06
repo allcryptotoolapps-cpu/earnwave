@@ -132,7 +132,9 @@ def valid_wallet(network, wallet):
 
 async def setup_database():
     global db_pool
-    db_pool = await asyncpg.create_pool(DATABASE_URL, min_size=1, max_size=5, ssl="require")
+    ssl_mode = os.getenv("DATABASE_SSL_MODE", "require").strip().lower()
+    db_ssl = False if ssl_mode in {"disable", "false", "off", "0"} else "require"
+    db_pool = await asyncpg.create_pool(DATABASE_URL, min_size=1, max_size=5, ssl=db_ssl)
     async with db_pool.acquire() as c:
         await c.execute("""
         CREATE TABLE IF NOT EXISTS users(

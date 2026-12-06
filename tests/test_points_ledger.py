@@ -77,6 +77,13 @@ class PointsLedgerBehaviorTests(unittest.TestCase):
         cls.loop = asyncio.new_event_loop()
         asyncio.set_event_loop(cls.loop)
         cls.loop.run_until_complete(core.setup_database())
+        # Match the production app startup schema, not only main.py's core tables.
+        cls.loop.run_until_complete(api.app_database.setup_database(core))
+        cls.loop.run_until_complete(api.finance_reconciliation.setup_database(core))
+        cls.loop.run_until_complete(core.set_setting("ads_adsun_enabled", "1"))
+        cls.loop.run_until_complete(core.set_setting("ads_adsun_policy_confirmed", "1"))
+        cls.loop.run_until_complete(core.set_setting("ads_monetag_enabled", "1"))
+        cls.loop.run_until_complete(core.set_setting("ads_monetag_policy_confirmed", "1"))
 
     @classmethod
     def tearDownClass(cls):
