@@ -1553,7 +1553,10 @@ async def approve_withdrawal(message: Message):
     try:
         wid=int(message.text.split()[1])
         async with db_pool.acquire() as c:
-            r=await c.fetchrow("UPDATE withdrawals SET status='approved' WHERE withdrawal_id=$1 AND status='pending' RETURNING user_id,amount",wid)
+            async with c.transaction():
+                r=await c.fetchrow("UPDATE withdrawals SET status='approved' WHERE withdrawal_id=$1 AND status='pending' RETURNING user_id,amount,wallet",wid)
+                if r:
+                    await write_audit(c,message.from_user.id,"approve_withdrawal","withdrawal",wid,{"user_id":int(r["user_id"]),"points":int(r["amount"]),"wallet":r["wallet"]})
         if not r: await message.answer("Pending request not found."); return
         await message.answer(f"Approved. Send ${r['amount']/1000:.2f} manually, then /markpaid {wid} TXID")
         try: await bot.send_message(r["user_id"],f"Withdrawal #{wid} approved; payment is being processed.")
@@ -1569,7 +1572,10 @@ async def mark_paid(message: Message):
         if not valid_txid(txid): raise ValueError
         txid=txid.lower().removeprefix("0x")
         async with db_pool.acquire() as c:
-            r=await c.fetchrow("UPDATE withdrawals SET status='paid',txid=$2 WHERE withdrawal_id=$1 AND status='approved' RETURNING user_id,amount",wid,txid)
+            async with c.transaction():
+                r=await c.fetchrow("UPDATE withdrawals SET status='paid',txid=$2 WHERE withdrawal_id=$1 AND status='approved' RETURNING user_id,amount",wid,txid)
+                if r:
+                    await write_audit(c,message.from_user.id,"mark_withdrawal_paid","withdrawal",wid,{"user_id":int(r["user_id"]),"points":int(r["amount"]),"txid":txid})
         if not r: await message.answer("Approved withdrawal not found, already paid, or TXID already used."); return
         await message.answer(f"Withdrawal #{wid} marked paid. TXID: {txid}")
         try: await bot.send_message(r["user_id"],f"Withdrawal paid: ${r['amount']/1000:.2f} USDT\nTXID: {txid}")
@@ -1592,8 +1598,10 @@ async def reject_withdrawal(message: Message):
         wid=int(message.text.split()[1])
         async with db_pool.acquire() as c:
             async with c.transaction():
-                r=await c.fetchrow("UPDATE withdrawals SET status='rejected' WHERE withdrawal_id=$1 AND status='pending' RETURNING user_id,amount",wid)
-                if r: await apply_points(c, r["user_id"], r["amount"], "withdraw_refund", "withdrawal", str(wid), f"withdraw_refund:{wid}")
+                r=await c.fetchrow("UPDATE withdrawals SET status='rejected',reviewed_by=$2,reviewed_at=NOW(),rejection_reason='Rejected by admin' WHERE withdrawal_id=$1 AND status='pending' RETURNING user_id,amount",wid,message.from_user.id)
+                if r:
+                    await apply_points(c, r["user_id"], r["amount"], "withdraw_refund", "withdrawal", str(wid), f"withdraw_refund:{wid}")
+                    await write_audit(c,message.from_user.id,"reject_withdrawal_refund","withdrawal",wid,{"user_id":int(r["user_id"]),"refund_points":int(r["amount"]),"reason":"Rejected by admin"})
         await message.answer("Rejected and points refunded." if r else "Pending request not found.")
     except (ValueError,IndexError): await message.answer("Use: /rejectwithdraw ID")
 
