@@ -179,11 +179,11 @@ input:focus,textarea:focus,select:focus{border-color:#fff;box-shadow:0 0 0 4px r
 .empty{padding:26px 16px;text-align:center;border:1px dashed var(--line-strong);border-radius:18px;color:var(--muted)}
 .empty strong{display:block;margin-bottom:4px;color:var(--text);font-size:16px}
 .provider{display:flex;flex-direction:column;gap:8px}
-.official-task-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:14px;min-width:0}
-.official-task-actions .btn{display:flex;width:100%;min-width:0;min-height:48px;margin:0;padding:10px 14px;white-space:normal;text-align:center;line-height:1.3;overflow-wrap:anywhere}
-.official-task-proof{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
-.official-task-proof label{margin:2px 0 0}
-.official-task-proof input{min-width:0;width:100%}
+
+
+
+
+
 .provider .row{align-items:flex-start}
 .soon{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);color:var(--faint);margin-top:8px}
 details.fold{border-radius:var(--r);border:1px solid var(--line);background:rgba(255,255,255,.035);padding:4px 16px 12px}
@@ -205,12 +205,12 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
 .earn-journey-panel{border-color:rgba(108,139,255,.34);background:linear-gradient(135deg,rgba(40,65,135,.25),rgba(15,18,35,.96) 58%,rgba(20,110,125,.16))}
 .earn-journey-panel .journey-heading{display:flex;align-items:center;gap:10px}
 .earn-journey-panel .journey-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(104,132,255,.18);border:1px solid rgba(133,155,255,.35);font-size:20px}
-.achievement-track{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:thin;padding:4px 2px 14px;-webkit-overflow-scrolling:touch}
-.achievement-card{box-sizing:border-box;flex:0 0 min(82%,330px);min-width:0;scroll-snap-align:start;border:1px solid var(--line);border-radius:18px;padding:15px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025));display:flex;flex-direction:column;gap:10px}
-.achievement-card h3{margin:2px 0 0;font-size:17px}.achievement-card p{margin:0;min-height:48px;color:var(--muted);font-size:13px;line-height:1.45}
-.achievement-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.achievement-progress{height:6px;border-radius:99px;background:var(--line);overflow:hidden}.achievement-progress span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8794ff,#24b4d0)}
-.achievement-reward{display:flex;justify-content:flex-end;align-items:center;min-height:36px}
-@media(max-width:420px){.achievement-card{flex-basis:86%}.achievement-track{margin-right:-4px}}
+
+
+
+
+
+
 .topbar-actions{display:flex;align-items:center;gap:8px;justify-content:flex-end}.notification-bell{position:relative;width:38px;height:38px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:50%;background:rgba(255,255,255,.055);color:var(--text);cursor:pointer}.notification-bell svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.notification-dot{position:absolute;right:5px;top:4px;width:9px;height:9px;border-radius:50%;background:#ff4057;border:1.5px solid #080808;box-shadow:0 0 0 2px rgba(255,64,87,.16)}.notification-bell[aria-label*="unread"] .notification-dot{width:10px;height:10px}
 .nav-btn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .nav-btn.active{color:#f5f5f7}
@@ -324,7 +324,7 @@ details.fold summary b{color:var(--silver);font-weight:400;font-size:22px}
 .rarity{position:absolute;top:8px;left:8px;padding:3px 7px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
 .provider .row{align-items:center;gap:10px}
 .provider h3{flex:1;margin:0}
-#earnAds,#taskList,#historyList{scroll-margin-top:16px}
+#taskList,#historyList{scroll-margin-top:16px}
 @media (max-width:390px){
   .app{padding-left:16px;padding-right:16px}
   h1{font-size:30px}
@@ -535,11 +535,11 @@ details.fold summary{min-height:49px;font-size:14px}
   backdrop-filter:none;
   -webkit-backdrop-filter:none;
 }
-#tasks .provider .row{min-height:38px}
-#tasks .provider .tile,#campaigns .tile,#wallet .tile{
+
+#campaigns .tile,#wallet .tile{
   box-shadow:none;
 }
-#tasks .provider p{min-height:38px}
+
 #campaigns details.fold{
   margin-top:14px;
   border-color:rgba(255,255,255,.1);
@@ -817,20 +817,20 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
 .vip-visual-lock{color:var(--muted);font-size:12px;margin-top:8px}
 
 /* Official task cards: clean vertical layout, no overlapping action buttons. */
-#officialTaskList{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
-#tasks .official-task-card{display:block;margin:0;padding:16px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.025))}
-.official-task-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
-.official-task-copy{flex:1;min-width:0}
-.official-task-copy h3{margin:0;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
-.official-task-copy .note{margin-top:6px;overflow-wrap:anywhere}
-.official-task-reward{flex:0 0 auto;color:#d8ffe9;background:rgba(61,214,140,.13);border:1px solid rgba(61,214,140,.18)}
-.official-task-actions{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-top:14px;width:100%;min-width:0}
-.official-task-actions .official-task-open,.official-task-actions .official-task-verify,.official-task-actions .official-task-submit{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin:0;padding:0 14px;border-radius:13px;white-space:normal;text-align:center}
-.official-task-actions .official-task-open{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.2);box-shadow:none}
-.official-task-proof{display:flex;flex-direction:column;gap:8px;min-width:0;width:100%}
-.official-task-proof label{margin:2px 0 0}
-.official-task-proof input{width:100%;min-width:0}
-.official-task-status{display:flex;align-items:center;min-height:42px;padding:0 2px}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* Final VIP atmosphere tuning: low-density, natural rain and quiet app-wide premium accents. */
 body.vip-effect-rain #vipLiveEffect{opacity:.10!important}
@@ -946,29 +946,29 @@ h1{font-size:clamp(30px,8vw,36px);letter-spacing:-.055em}
 #dailyGoalInput{min-height:42px;padding:9px 12px;font-size:14px}
 .earn-journey-panel .row .btn{min-height:42px;padding:0 14px;font-size:13px}
 .earn-journey-panel>.note{font-size:11px;margin-top:7px}
-#achievementPanel{padding:15px 0 12px;background:transparent;border:0;box-shadow:none;backdrop-filter:none}
-#achievementPanel>.section-head,#achievementPanel>p{margin-left:3px;margin-right:3px}
-#achievementPanel>.section-head{align-items:center}
-#achievementPanel>p{font-size:12px;max-width:330px}
-.achievement-track{gap:11px;padding:5px 3px 9px;margin:0 -2px;scrollbar-width:none;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
-.achievement-track::-webkit-scrollbar{display:none}
-.achievement-card{position:relative;flex:0 0 min(84%,330px);min-height:226px;padding:16px;border-radius:21px;border-color:rgba(220,194,139,.2);background:radial-gradient(85% 80% at 100% 0%,rgba(103,124,194,.18),transparent 58%),linear-gradient(145deg,rgba(33,38,55,.96),rgba(13,15,22,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.11),0 10px 22px rgba(0,0,0,.2);gap:9px;scroll-snap-align:start}
-.achievement-card:after{content:"";position:absolute;right:-24px;bottom:-38px;width:112px;height:112px;border-radius:50%;border:1px solid rgba(225,197,140,.12);box-shadow:0 0 0 13px rgba(225,197,140,.025);pointer-events:none}
-.achievement-card-top{align-items:center}
-.achievement-medal{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;font-size:22px;color:#f2d79c;background:linear-gradient(145deg,rgba(226,197,139,.24),rgba(100,118,190,.2));border:1px solid rgba(226,197,139,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
-.achievement-card-title .eyebrow{font-size:9px;color:#d7bd86}
-.achievement-card h3{margin:3px 0 0;font-size:18px;line-height:1.2}
-.achievement-card p{min-height:36px;font-size:12px;line-height:1.45}
-.achievement-progress-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#aeb5c7;font-size:11px}
-.achievement-progress-meta strong{color:#f1d69e;font-size:12px}
-.achievement-progress{height:5px;background:rgba(255,255,255,.1)}
-.achievement-progress span{background:linear-gradient(90deg,#d7bd86,#8999e0,#55c4b8)}
-.achievement-reward{justify-content:space-between;gap:8px;min-height:36px}
-.achievement-reward-value{color:#f2d79c;font-size:17px;font-weight:750;white-space:nowrap}
-.achievement-reward-value small{font-size:9px;letter-spacing:.1em}
-.achievement-reward .badge{margin-left:auto}
-.achievement-reward .btn{width:auto;min-width:0;min-height:36px;margin:0;padding:0 11px;font-size:12px;border-radius:11px}
-#dailyCheckinPanel,#dailyMissionList .panel,#dailyMissionBonus .panel{border-radius:19px}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 .campaign-categories{scrollbar-width:none}
 .campaign-categories::-webkit-scrollbar{display:none}
 .leaderboard-tabs{border-radius:14px}
@@ -983,8 +983,8 @@ input:focus,textarea:focus,select:focus{border-color:rgba(225,197,140,.7);box-sh
   .earn-journey-panel>.stats .stat:first-child strong{font-size:26px}
 }
 @media(prefers-reduced-motion:no-preference){
-  .notification-bell,.wallet-action,.btn,.nav-btn,.achievement-card{transition:transform .18s ease,border-color .18s ease,background .18s ease}
-  .achievement-card:active{transform:scale(.99)}
+  .notification-bell,.wallet-action,.btn,.nav-btn{transition:transform .18s ease,border-color .18s ease,background .18s ease}
+  
 }
 
 
@@ -996,8 +996,7 @@ input:focus,textarea:focus,select:focus{border-color:rgba(225,197,140,.7);box-sh
  --action-orange:#ed9b57;--action-red:#e66b78;
 }
 /* Cards stay opaque enough to remain visually distinct. Glass is in the finish, not transparency. */
-.panel,.stat,.wallet-action,.achievement-card,.group,.earn-center,.earn-journey-panel,
-#dailyCheckinPanel,#dailyMissionList .panel,#dailyMissionBonus .panel{
+.panel,.stat,.wallet-action,.group,.earn-center,.earn-journey-panel{
  background-color:var(--surface-1);
  background-image:linear-gradient(145deg,#202738 0%,#171d29 58%,#141923 100%);
  border:1px solid var(--surface-border);
@@ -1010,10 +1009,7 @@ input:focus,textarea:focus,select:focus{border-color:rgba(225,197,140,.7);box-sh
  background-image:radial-gradient(90% 100% at 100% 0%,rgba(105,127,207,.23),transparent 58%),linear-gradient(145deg,#202a40,#171e2c 62%,#151b25);
  border-color:rgba(145,166,226,.28);
 }
-.achievement-card{
- background-image:radial-gradient(75% 70% at 100% 0%,rgba(113,137,210,.14),transparent 60%),linear-gradient(145deg,#252c3c,#191f2b 62%,#151a24);
- border-color:rgba(218,192,137,.24);
-}
+
 .sheet,.modal,.dialog{
  background:#111620!important;
  border:1px solid rgba(205,215,238,.2);
@@ -1063,12 +1059,12 @@ input:focus,textarea:focus,select:focus{border-color:rgba(231,197,111,.65);box-s
 /* Earn page */
 #tasks>.intro{margin-bottom:12px}
 #tasks .earn-journey-panel{margin-bottom:18px}
-#tasks #achievementPanel{margin-top:5px}
-#tasks #dailyCheckinPanel{padding:16px;background:linear-gradient(145deg,#202738,#171d29)}
-#tasks #dailyCheckinPanel .tile{flex:0 0 42px;height:42px;border-radius:14px}
-#tasks #dailyMissionList .panel,#tasks #dailyMissionBonus .panel{padding:15px}
-#tasks .provider{padding:15px;border-radius:18px;background:linear-gradient(145deg,#202738,#171d29);border:1px solid var(--surface-border)}
-#tasks .provider .btn{min-height:42px}
+
+
+
+
+
+
 /* Campaign marketplace */
 #campaigns .campaign-mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;border-radius:16px;background:#111722;border:1px solid var(--surface-border)}
 #campaigns .campaign-mode-tabs .chip-action{width:100%;border-radius:12px;background:transparent;border-color:transparent;color:#aeb6c8}
@@ -1160,32 +1156,19 @@ button:disabled,.btn:disabled{opacity:.46;filter:saturate(.45);cursor:not-allowe
   --neutral:#aeb8c8;--neutral-deep:#202735;
 }
 /* Daily reward: emerald; missions: cyan; official tasks: blue */
-#tasks #dailyCheckinPanel{
-  background:linear-gradient(145deg,#153a32 0%,#102923 58%,#111b20 100%);
-  border-color:rgba(66,214,160,.34);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 14px 30px rgba(0,0,0,.28);
-}
-#tasks #dailyCheckinPanel .tile{background:linear-gradient(145deg,#28785e,#174c40);color:#baffdf;border-color:rgba(66,214,160,.3)}
-#tasks #dailyCheckinPanel .btn:not(.secondary){background:linear-gradient(120deg,#42d6a0,#218b75);color:#06251d;box-shadow:0 1px 0 rgba(255,255,255,.24) inset,0 8px 20px rgba(33,139,117,.2)}
-#tasks #dailyMissionList .panel,#tasks #dailyMissionBonus .panel{
-  background:linear-gradient(145deg,#142f3b 0%,#142630 60%,#111d29 100%);
-  border-color:rgba(85,215,232,.26);
-}
-#tasks #dailyMissionList .panel .tile,#tasks #dailyMissionBonus .panel .tile{background:linear-gradient(145deg,#246477,#173e52);color:#b8f5ff;border-color:rgba(85,215,232,.3)}
-#tasks .official-task-card{
-  background:linear-gradient(145deg,#172b49 0%,#14243a 58%,#111d2d 100%);
-  border-color:rgba(120,170,255,.3);
-}
-#tasks .official-task-reward{background:rgba(66,214,160,.13);border-color:rgba(66,214,160,.3);color:#9bf0c9}
-#tasks .official-task-actions .btn:first-child{background:linear-gradient(120deg,#315f9d,#244675);border-color:rgba(120,170,255,.36);color:#e1efff;box-shadow:none}
-#tasks .official-task-actions .btn:last-child{background:linear-gradient(120deg,#277f89,#195c70);border-color:rgba(85,215,232,.35);color:#e0fcff;box-shadow:none}
-#tasks .provider{
-  background:linear-gradient(145deg,#282044 0%,#211b38 58%,#171b2b 100%);
-  border-color:rgba(180,154,255,.3);
-}
-#tasks .provider:nth-of-type(even){background:linear-gradient(145deg,#173a3a,#142c32 62%,#151e2a);border-color:rgba(66,214,160,.28)}
-#tasks .provider .btn{background:linear-gradient(120deg,#8f76d8,#6653ad);color:#fff;border:1px solid rgba(180,154,255,.35);box-shadow:0 8px 18px rgba(102,83,173,.2)}
-#tasks .provider:nth-of-type(even) .btn{background:linear-gradient(120deg,#299c88,#207568);border-color:rgba(66,214,160,.35)}
+
+
+
+
+
+
+
+
+
+
+
+
+
 /* Marketplace: purple discovery, warm orange advertiser actions */
 #campaigns .campaign-mode-tabs .chip-action.active{background:linear-gradient(120deg,#382c59,#282342);border-color:rgba(180,154,255,.42);color:#e4d8ff}
 #campaigns #campaignAdvertiseTab.active{background:linear-gradient(120deg,#704526,#49301f);border-color:rgba(255,173,102,.42);color:#ffe0c3}
@@ -1199,8 +1182,8 @@ button:disabled,.btn:disabled{opacity:.46;filter:saturate(.45);cursor:not-allowe
 #wallet .wallet-actions .wallet-action:last-child{background:linear-gradient(145deg,#173a30,#142c27);border-color:rgba(66,214,160,.3)}
 #wallet .wallet-actions .wallet-action:last-child .tile{background:linear-gradient(145deg,#28785e,#174c40);color:#c5ffe2}
 /* VIP / achievements stay premium without recoloring every action gold */
-#profile .achievement-card{border-color:rgba(180,154,255,.3);background:linear-gradient(145deg,#282044,#1c1a30 68%,#151a28)}
-#profile .achievement-card .tile{background:linear-gradient(145deg,#6653a4,#3e356b);color:#e5d9ff}
+
+
 #profile .vip-card,#profile .membership-card{border-color:rgba(231,197,111,.38)}
 /* Clear status colors and keyboard focus */
 .badge.success,.status.success{background:rgba(66,214,160,.13);color:#9bf0c9;border-color:rgba(66,214,160,.28)}
@@ -1211,30 +1194,30 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 
 
 /* Selector-aligned color pass: target the actual rendered EarnWave elements */
-#tasks #dailyCheckinPanel{background:linear-gradient(145deg,#153a32,#102923 62%,#111b20)!important;border-color:rgba(66,214,160,.42)!important}
-#tasks #dailyCheckinPanel .tile{background:linear-gradient(145deg,#28785e,#174c40)!important;color:#c5ffe2}
-#tasks #checkinButton{background:linear-gradient(120deg,#42d6a0,#218b75)!important;color:#06251d!important;border-color:rgba(66,214,160,.5)}
-#tasks #dailyMissionList>.panel{background:linear-gradient(145deg,#142f3b,#142630 65%,#111d29)!important;border-color:rgba(85,215,232,.32)!important}
-#tasks #dailyMissionList>.panel .tile{background:linear-gradient(145deg,#246477,#173e52)!important;color:#c4f7ff}
-#tasks #dailyMissionList>.panel [style*="background:var(--accent)"]{background:linear-gradient(90deg,#55d7e8,#318dbb)!important}
-#tasks #dailyMissionBonus>.panel{background:linear-gradient(145deg,#282044,#201a38)!important;border-color:rgba(180,154,255,.36)!important}
-#tasks #dailyMissionBonus .btn{background:linear-gradient(120deg,#8f76d8,#6653ad)!important;color:#fff!important}
-#tasks #officialTaskList .official-task-card{background:linear-gradient(145deg,#172b49,#14243a 65%,#111d2d)!important;border-color:rgba(120,170,255,.34)!important}
-#tasks #officialTaskList .official-task-reward{background:rgba(66,214,160,.14)!important;color:#a7f4d0!important;border-color:rgba(66,214,160,.34)!important}
-#tasks #officialTaskList .official-task-open{background:linear-gradient(120deg,#315f9d,#244675)!important;color:#e5f0ff!important;border-color:rgba(120,170,255,.4)!important}
-#tasks #officialTaskList .official-task-verify{background:linear-gradient(120deg,#277f89,#195c70)!important;color:#e0fcff!important;border-color:rgba(85,215,232,.4)!important}
-#tasks #officialTaskList .official-task-submit{background:linear-gradient(120deg,#28785e,#17634d)!important;color:#e0ffef!important;border-color:rgba(66,214,160,.4)!important}
-#tasks #monetagCard{background:linear-gradient(145deg,#282044,#211b38 65%,#171b2b)!important;border-color:rgba(180,154,255,.34)!important}
-#tasks #monetagCard .btn{background:linear-gradient(120deg,#8f76d8,#6653ad)!important;color:#fff!important}
-#tasks #adsunCard{background:linear-gradient(145deg,#173a3a,#142c32 65%,#151e2a)!important;border-color:rgba(66,214,160,.32)!important}
-#tasks #adsunCard .btn{background:linear-gradient(120deg,#299c88,#207568)!important;color:#effff9!important}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #campaigns .campaign-mode-tabs #campaignDiscoverTab.active{background:linear-gradient(120deg,#382c59,#282342)!important;color:#e9deff!important;border-color:rgba(180,154,255,.45)!important}
 #campaigns .campaign-mode-tabs #campaignAdvertiseTab.active{background:linear-gradient(120deg,#704526,#49301f)!important;color:#ffe4ca!important;border-color:rgba(255,173,102,.45)!important}
 #campaigns .campaign-advertiser-panel details.fold>summary{color:#ffd0a5}
 #campaigns .campaign-advertiser-panel details.fold>button.btn{background:linear-gradient(120deg,#d98a4b,#a95f37)!important;color:#fff1e5!important;border-color:rgba(255,173,102,.42)!important}
-#profile .achievement-card{border-color:rgba(180,154,255,.34)!important;background:linear-gradient(145deg,#282044,#1c1a30 68%,#151a28)!important}
-#profile .achievement-card .achievement-medal{background:linear-gradient(145deg,#6653a4,#3e356b);color:#f0e9ff;border-radius:12px;padding:8px}
-#profile .achievement-card .achievement-progress span{background:linear-gradient(90deg,#b49aff,#55d7e8)!important}
+
+
+
 
 
 /* UX cleanup — focused report destination, useful invite action and less VIP repetition */
@@ -1316,8 +1299,7 @@ header.topbar{top:6px}
 h1{color:var(--text)}
 .eyebrow{color:var(--brand-gold)}
 .lede,.note,.panel p,.stat em,.wallet-action small{color:var(--muted)}
-.panel,.stat,.wallet-action,.achievement-card,.group,.earn-center,.earn-journey-panel,
-#dailyCheckinPanel,#dailyMissionList .panel,#dailyMissionBonus .panel{
+.panel,.stat,.wallet-action,.group,.earn-center,.earn-journey-panel{
  background-color:var(--brand-card);
  background-image:linear-gradient(145deg,rgba(35,49,75,.78),rgba(17,24,39,.98) 72%);
  border-color:var(--brand-border);
@@ -1351,16 +1333,13 @@ h1{color:var(--text)}
 /* Money and VIP actions use Gold. */
 .chip-action[onclick*="withdrawSheet"],
 .wallet-action[onclick*="withdrawSheet"],
-#vipPurchaseStarsButton,.achievement-reward .btn,
+#vipPurchaseStarsButton,
 #home .balance .chip-action:first-child{
  color:#241906;background:linear-gradient(135deg,#f5d47e,var(--brand-gold) 58%,var(--brand-gold-deep));
  border:1px solid rgba(245,201,106,.52);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 20px rgba(184,134,43,.17);
 }
 .wallet-action[onclick*="depositSheet"],
-#checkinButton,#watchAdButton,#watchAdsunButton,
-#officialTaskList .official-task-open,#officialTaskList .official-task-verify,
-#officialTaskList .official-task-submit,
 #campaigns .campaign-advertiser-panel .btn{
  color:#06251f;background:linear-gradient(135deg,var(--brand-teal-light),var(--brand-teal) 58%,var(--brand-teal-deep));
  border-color:rgba(94,234,212,.4);
@@ -1423,86 +1402,180 @@ body{
 
 
 /* Earn page: clearer achievement edges and swipeable daily mission cards */
-#tasks .achievement-card{
- border:1.5px solid rgba(226,205,158,.52);
- background:linear-gradient(145deg,#252f43 0%,#1b2435 58%,#151d2b 100%);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.035),0 12px 26px rgba(0,0,0,.42);
-}
-#tasks .achievement-card:before{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid rgba(255,255,255,.075);pointer-events:none}
-.daily-mission-track{display:flex;gap:11px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;padding:5px 3px 12px;margin:0 -2px;-webkit-overflow-scrolling:touch}
-.daily-mission-track::-webkit-scrollbar{display:none}
-#tasks .daily-mission-card{position:relative;flex:0 0 min(84%,330px);min-width:0;min-height:218px;margin:0;scroll-snap-align:start;border:1.5px solid rgba(85,215,232,.38);border-radius:21px;padding:15px;background:radial-gradient(75% 65% at 100% 0%,rgba(85,215,232,.13),transparent 62%),linear-gradient(145deg,#1b3442,#172735 62%,#131f2c);box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 12px 26px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:8px}
-#tasks .daily-mission-card .row{align-items:flex-start}
-#tasks .daily-mission-card .row h3{font-size:15px;line-height:1.3}
-#tasks .daily-mission-card .row p{font-size:12px;line-height:1.4}
-#tasks .daily-mission-card .cell{padding:8px 0 2px}
-#tasks .daily-mission-card .mission-progress{height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
-#tasks .daily-mission-card .mission-progress span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#55d7e8,#78aaff)}
-#tasks .daily-mission-card .note,#tasks .daily-mission-card .sub{font-size:11px;line-height:1.4}
-@media(max-width:420px){#tasks .daily-mission-card{flex-basis:86%}}
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
 /* Earn page: clearly framed horizontal carousels with restrained swipe travel */
-#tasks #achievementPanel{padding:14px 12px 12px;border:1px solid rgba(218,192,137,.3);border-radius:22px;background:linear-gradient(145deg,rgba(29,35,49,.9),rgba(15,19,28,.96));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 28px rgba(0,0,0,.24)}
-#tasks #achievementPanel>.section-head,#tasks #achievementPanel>p{margin-left:2px;margin-right:2px}
-#tasks .achievement-track,#tasks .daily-mission-track{
-  display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;
-  padding:9px 8px 12px;margin:0;
-  border:1px solid rgba(190,202,230,.2);border-radius:17px;
-  background:rgba(5,9,17,.62);
-  scrollbar-width:thin;scrollbar-color:rgba(214,189,131,.48) rgba(255,255,255,.045);
-  scroll-snap-type:x mandatory;scroll-snap-stop:always;
-  overscroll-behavior-x:contain;touch-action:pan-x pan-y;
-  -webkit-overflow-scrolling:auto;scroll-behavior:auto;
-}
-#tasks .achievement-track::-webkit-scrollbar,#tasks .daily-mission-track::-webkit-scrollbar{height:4px}
-#tasks .achievement-track::-webkit-scrollbar-track,#tasks .daily-mission-track::-webkit-scrollbar-track{background:rgba(255,255,255,.045);border-radius:99px}
-#tasks .achievement-track::-webkit-scrollbar-thumb,#tasks .daily-mission-track::-webkit-scrollbar-thumb{background:rgba(214,189,131,.48);border-radius:99px}
-#tasks .achievement-card{flex:0 0 min(76%,290px);min-height:208px;scroll-snap-align:start;scroll-snap-stop:always}
-#tasks .daily-mission-track{border-color:rgba(85,215,232,.27);background:rgba(4,13,19,.68)}
-#tasks .daily-mission-card{flex:0 0 min(72%,278px);min-height:0;padding:12px;border-radius:18px;gap:6px;scroll-snap-align:start;scroll-snap-stop:always}
-#tasks .daily-mission-card .tile{width:34px;height:34px;flex:0 0 34px;border-radius:11px}
-#tasks .daily-mission-card .row{gap:8px}
-#tasks .daily-mission-card .row h3{font-size:14px;line-height:1.25}
-#tasks .daily-mission-card .row p{font-size:11px;line-height:1.35;margin-top:3px}
-#tasks .daily-mission-card .cell{padding:5px 0 1px;font-size:12px}
-#tasks .daily-mission-card .mission-progress{height:5px}
-#tasks .daily-mission-card .note,#tasks .daily-mission-card .sub{font-size:10px;line-height:1.3;margin-top:2px}
-#tasks #dailyMissionBonus .panel{padding:10px 12px;margin:8px 0;border-radius:16px;gap:6px}
-#tasks #dailyMissionBonus .panel .row{gap:8px;align-items:center}
-#tasks #dailyMissionBonus .panel h3{font-size:14px;margin:0}
-#tasks #dailyMissionBonus .panel .note,#tasks #dailyMissionBonus .panel .sub{font-size:10px;line-height:1.35;margin-top:3px}
-#tasks #dailyMissionBonus .panel strong{font-size:15px;white-space:nowrap}
-#tasks #dailyMissionBonus .panel .btn{width:auto;min-height:34px;margin:6px 0 0;padding:0 12px;font-size:12px;border-radius:11px}
-#tasks #dailyMissionBonus .panel .badge{margin-top:6px}
-@media(max-width:420px){
-  #tasks .achievement-card{flex-basis:76%}
-  #tasks .daily-mission-card{flex-basis:72%}
-}
-@media(prefers-reduced-motion:reduce){
-  #tasks .achievement-track,#tasks .daily-mission-track{scroll-behavior:auto}
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* Check-in and Daily Missions share one card; Official Tasks stay separate. */
-#tasks .daily-rewards-group{padding:14px;margin-top:14px;border:1px solid rgba(85,215,232,.28);background:linear-gradient(145deg,rgba(20,47,59,.82),rgba(13,23,34,.96))}
-#tasks .daily-rewards-group #dailyCheckinPanel{display:block;margin:0;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none}
-#tasks .daily-checkin-heading{margin:0 0 10px;align-items:center}
-#tasks .daily-rewards-group #dailyCheckinPanel>.row{gap:10px}
-#tasks .daily-rewards-group #dailyCheckinPanel>.cell{margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.09)}
-#tasks .daily-rewards-group #dailyCheckinPanel>.btn{margin-top:10px}
-#tasks .daily-rewards-group #dailyCheckinPanel>.note{margin:7px 0 0;font-size:10.5px}
-#tasks .daily-rewards-group .daily-tasks-subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 7px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}
-#tasks .daily-rewards-group .daily-tasks-subhead strong{font-size:13px;color:#d9f8ff}
-#tasks .daily-rewards-group .daily-tasks-subhead .badge{flex:0 0 auto}
-#tasks .daily-rewards-group #dailyMissionList{margin-top:7px}
-#tasks .daily-rewards-group #dailyMissionBonus{margin-top:8px}
-#tasks .official-tasks-group{padding:14px;margin-top:14px;border:1px solid rgba(120,170,255,.25);background:linear-gradient(145deg,rgba(23,43,73,.76),rgba(15,25,42,.96))}
-#tasks .official-tasks-group>.section-head{margin:0 0 8px;align-items:center}
-#tasks .daily-tasks-note{margin:0 0 8px;font-size:11.5px}
-#tasks .official-tasks-group #officialTaskList{margin-top:7px}
-#tasks .official-tasks-group #officialTaskList .official-task-card{margin-bottom:9px}
-#tasks .official-tasks-group #officialTaskList .official-task-card:last-child{margin-bottom:0}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ===== EARN PAGE REDESIGN — scoped to #tasks (Earn). Two accents: gold + teal. ===== */
+html:has(#tasks.active),body:has(#tasks.active){
+  background:
+    radial-gradient(ellipse 90% 42% at 0% -2%,rgba(46,196,166,.08),transparent 58%),
+    radial-gradient(ellipse 80% 40% at 100% 100%,rgba(232,181,74,.07),transparent 52%),
+    #070B16;
+  background-attachment:fixed;
+}
+#tasks{--em-card:#111827;--em-inner:#1A2338;--em-line:rgba(255,255,255,.08);--em-text:#F4F6FB;--em-sec:#A9B3C7;--em-mut:#8791A8;--em-gold:#E8B54A;--em-teal:#2EC4A6;--em-green:#34D399;--em-orange:#F59E0B;--em-red:#F87171;--em-blue:#60A5FA;color:var(--em-text)}
+#tasks .intro{margin:6px 2px 14px}
+#tasks .intro .eyebrow{font-size:10px;letter-spacing:.16em;color:var(--em-gold)}
+#tasks .intro h1{margin:5px 0 0;font-size:30px;font-weight:750;letter-spacing:-.035em;line-height:1.1}
+#tasks .intro .lede{margin:6px 0 0;font-size:13px;line-height:1.4;color:var(--em-sec)}
+
+#tasks .em-card{margin:0 0 10px;padding:14px;border-radius:20px;background:var(--em-card);border:1px solid var(--em-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 8px 24px rgba(0,0,0,.28);backdrop-filter:none;-webkit-backdrop-filter:none;animation:none}
+#tasks .em-head{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+#tasks .em-head h2{flex:1;min-width:0;margin:0;font-size:15px;font-weight:700;letter-spacing:-.01em;color:var(--em-text)}
+#tasks .em-label{display:flex;align-items:center;gap:6px;margin:14px 4px 8px;font-size:13px;font-weight:700;letter-spacing:-.01em}
+#tasks .em-i{width:16px;height:16px;border-radius:50%;flex:none;display:inline-grid;place-items:center;border:1px solid rgba(169,179,199,.4);color:var(--em-sec);font-size:9px;font-weight:700;line-height:1;font-style:normal}
+#tasks .em-i[aria-expanded="true"]{color:var(--em-gold);border-color:rgba(232,181,74,.6)}
+#tasks .em-note,#tasks .em-fine{display:none;font-size:11.5px;line-height:1.45;color:var(--em-sec)}
+#tasks .em-note p,#tasks .em-fine p{margin:0 0 4px;font-size:11.5px;line-height:1.45;color:var(--em-sec)}
+#tasks .em-note{margin:0 0 10px;padding:9px 11px;border-radius:12px;background:var(--em-inner)}
+#tasks [data-info].info-open>.em-note,#tasks [data-info].info-open>.em-fine,#tasks .em-item.info-open>.em-fine,#tasks .achievement-card.info-open>.em-fine,#tasks #earnAds.info-open .em-fine{display:block}
+#tasks .em-fine{margin:2px 0 4px 44px;padding:0}
+
+/* pills (also restyles the legacy .badge status chips inside Earn) */
+#tasks .em-pill,#tasks .badge{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:999px;border:0;font-size:10.5px;font-weight:700;letter-spacing:.01em;white-space:nowrap;background:var(--em-inner);color:var(--em-sec);text-transform:none}
+#tasks .em-pill-day,#tasks .badge.gold{background:rgba(232,181,74,.14);color:var(--em-gold)}
+#tasks .em-pill-ok,#tasks .badge.green{background:rgba(52,211,153,.12);color:var(--em-green)}
+#tasks .em-pill-warn,#tasks .badge.yellow{background:rgba(245,158,11,.14);color:var(--em-orange)}
+#tasks .badge.red,#tasks .em-pill-red{background:rgba(248,113,113,.14);color:var(--em-red)}
+#tasks .em-pill-pts{background:var(--em-inner);color:var(--em-sec)}
+#tasks .em-pts{flex:none;font-size:11px;font-weight:700;color:var(--em-gold);text-align:right;max-width:84px;line-height:1.2}
+
+/* buttons: gold (money, claim, check in) and teal (earn actions) only */
+#tasks .em-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:42px;margin:0;padding:0 12px;border:0;border-radius:14px;font-size:13.5px;font-weight:700;letter-spacing:-.01em;line-height:1;white-space:nowrap;text-decoration:none;transition:transform .12s ease,filter .12s ease}
+#tasks .em-btn:active:not(:disabled){transform:scale(.97);filter:brightness(.95)}
+#tasks .em-gold{background:linear-gradient(180deg,#F5C96A,#C9962E);color:#1A1408;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 6px 16px rgba(201,150,46,.28)}
+#tasks .em-teal{background:linear-gradient(180deg,#3DD9BC,#14806E);color:#06231E;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 16px rgba(20,128,110,.28)}
+#tasks .em-sm{width:auto;height:30px;padding:0 12px;border-radius:10px;font-size:12px;flex:none}
+#tasks .em-btn:disabled{background:rgba(255,255,255,.04);color:var(--em-mut);border:1px solid var(--em-line);box-shadow:none;opacity:1}
+#tasks .em-gold:disabled{color:var(--em-gold);background:rgba(232,181,74,.08);border-color:rgba(232,181,74,.22)}
+
+/* hero */
+#tasks .em-hero{display:flex;align-items:center;gap:14px;padding:16px 16px 16px 14px}
+#tasks .em-ring{position:relative;width:92px;height:92px;flex:none}
+#tasks .em-ring svg{display:block}
+#tasks .em-ring-val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+#tasks .em-ring-val b{font-size:22px;font-weight:750;letter-spacing:-.03em;line-height:1}
+#tasks .em-ring-val span{font-size:9px;color:var(--em-mut);font-weight:650;margin-top:3px}
+#tasks .em-hero-copy{flex:1;min-width:0}
+#tasks .em-hero-copy h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-.01em}
+#tasks .em-goal{margin:3px 0 0;font-size:12px;color:var(--em-sec)}
+#tasks .em-stats{display:flex;gap:6px;margin-top:10px}
+#tasks .em-stat{flex:1;min-width:0;background:var(--em-inner);border:1px solid rgba(255,255,255,.04);border-radius:12px;padding:7px 4px 6px;text-align:center}
+#tasks .em-stat b{display:block;font-size:12px;font-weight:750;letter-spacing:-.02em}
+#tasks .em-stat span{display:block;font-size:9px;color:var(--em-mut);font-weight:600;margin-top:2px;white-space:nowrap}
+
+/* check-in dots */
+#tasks .em-dots{display:flex;justify-content:space-between;gap:4px;margin:2px 0 14px}
+#tasks .em-day{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+#tasks .em-dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--em-inner);border:1px solid rgba(255,255,255,.06);color:var(--em-mut);font-size:10px;font-weight:700}
+#tasks .em-day>span:last-child{font-size:9px;color:var(--em-mut);font-weight:650}
+#tasks .em-day.on .em-dot{background:linear-gradient(180deg,#F5C96A,#C9962E);border-color:transparent;color:#1A1408;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 3px rgba(232,181,74,.16)}
+#tasks .em-day.now .em-dot{color:var(--em-gold);border-color:rgba(232,181,74,.6);box-shadow:0 0 0 3px rgba(232,181,74,.2)}
+#tasks .em-day.on>span:last-child,#tasks .em-day.now>span:last-child{color:var(--em-gold)}
+
+/* ad tiles */
+#tasks .em-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#tasks .em-tiles .em-card{margin:0}
+#tasks .em-tile{display:flex;flex-direction:column;min-width:0}
+#tasks .em-tile[hidden]{display:none}
+#tasks .em-net{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+#tasks .em-net b{font-size:13px;font-weight:750;letter-spacing:-.01em}
+#tasks .em-ico{width:32px;height:32px;border-radius:10px;flex:none;display:grid;place-items:center;background:var(--em-inner);color:var(--em-sec);border:0;box-shadow:none}
+#tasks .em-ico.teal{color:var(--em-teal);background:rgba(46,196,166,.10)}
+#tasks .em-ico.gold{color:var(--em-gold);background:rgba(232,181,74,.10)}
+#tasks .em-ico.done{color:var(--em-green);background:rgba(52,211,153,.10)}
+#tasks .em-mid{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 6px;margin-bottom:2px}
+#tasks .em-reward{font-size:18px;font-weight:750;letter-spacing:-.03em}
+#tasks .em-reward span{font-size:12px;font-weight:650;color:var(--em-gold)}
+#tasks .em-today{font-size:11px;color:var(--em-sec);margin:2px 0 12px}
+#tasks .em-today em{color:var(--em-text);font-style:normal;font-weight:700}
+#tasks .em-bar,#tasks .em-pbar{height:4px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:6px}
+#tasks .em-bar i,#tasks .em-pbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#3DD9BC,#2EC4A6)}
+#tasks .em-pbar i.gold{background:linear-gradient(90deg,#F5C96A,#E8B54A)}
+#tasks .em-pbar i.ok{background:var(--em-green)}
+#tasks .em-tile .em-fine{margin:-4px 0 10px;font-size:11px}
+#tasks .em-tile .em-btn{margin-top:auto}
+
+/* list rows */
+#tasks .em-item,#tasks .achievement-card{position:static;display:block;flex:none;min-height:0;min-width:0;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;scroll-snap-align:none}
+#tasks .achievement-card:after{display:none}
+#tasks .em-row{display:flex;align-items:center;gap:10px;padding:8px 2px;min-width:0}
+#tasks .em-body{flex:1;min-width:0}
+#tasks .em-titleline{display:flex;align-items:center;gap:6px;min-width:0}
+#tasks .em-body h3{margin:0;font-size:12.5px;font-weight:650;letter-spacing:-.01em;line-height:1.25;color:var(--em-text);overflow-wrap:anywhere}
+#tasks .em-meta{margin-top:2px;font-size:11px;line-height:1.35;color:var(--em-mut)}
+#tasks .em-meta a{color:var(--em-teal);font-weight:650;text-decoration:none}
+#tasks .em-list>.em-item+.em-item,#tasks #officialTaskList>.em-item+.em-item,#tasks #achievementList>.achievement-card+.achievement-card{border-top:1px solid rgba(255,255,255,.05)}
+#tasks #dailyMissionBonus:not(:empty){border-top:1px solid rgba(255,255,255,.05);margin-top:2px}
+#tasks .em-proof{display:flex;gap:8px;align-items:center;margin:0 0 8px 44px}
+#tasks .em-proof input{flex:1;min-width:0;height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--em-line);background:var(--em-inner);color:var(--em-text);font-size:12px}
+#tasks .em-proof input::placeholder{color:var(--em-mut)}
+#tasks #achievementList.achievement-track{display:block;overflow:visible;margin:0;padding:0;gap:0;scroll-snap-type:none}
+#tasks .empty{padding:14px 8px;font-size:12px;color:var(--em-sec);text-align:center;background:none;border:0}
+#tasks .empty strong{display:block;margin-bottom:2px;color:var(--em-text)}
+
+#tasks .em-foot{text-align:center;padding:10px 8px 6px}
+#tasks .em-report{font-size:12px;font-weight:650;color:var(--em-sec);border-bottom:1px solid rgba(169,179,199,.3);padding:2px 0}
 </style>
 </head>
 <body>
@@ -1552,44 +1625,81 @@ body{
 </section>
 
   <section id="tasks" class="section" aria-label="Earn">
-  <div class="intro"><span class="eyebrow">EarnWave rewards</span><h1>Earn</h1><p class="lede">Complete official tasks, claim your daily reward or watch an approved rewarded ad.</p></div>
-  <div class="panel daily-rewards-group" id="dailyRewardsGroup">
-    <div class="section-head daily-checkin-heading" style="margin-top:0"><div><span class="eyebrow">Daily reward</span><h2>Check-in</h2></div><span class="badge" id="checkinStreak">Day 1 / 7</span></div>
-    <div id="dailyCheckinPanel">
-      <div class="row"><span class="tile gold">✦</span><div style="flex:1;min-width:0"><h3 id="checkinTitle">Your daily reward</h3><p id="checkinDetail">Claim today's points and build your streak.</p></div><strong id="checkinReward">+10 pts</strong></div>
-      <div class="cell"><span>Weekly streak bonus</span><strong id="checkinWeeklyBonus">+40 points on day 7</strong></div>
-      <button class="btn" id="checkinButton" type="button" onclick="claimDailyCheckin()">Claim daily reward</button>
-      <p class="note">One claim per UTC day. Your streak resets if you miss a day.</p>
+  <div class="intro"><span class="eyebrow">EarnWave rewards</span><h1>Earn</h1><p class="lede">Watch ads, check in and finish short tasks to earn points.</p></div>
+
+  <div class="em-card em-hero" id="earnHero">
+    <div class="em-ring">
+      <svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
+        <defs><linearGradient id="earnRingGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F5C96A"/><stop offset="1" stop-color="#C9962E"/></linearGradient></defs>
+        <circle cx="46" cy="46" r="36" fill="none" stroke="#1A2338" stroke-width="7"/>
+        <circle id="earnRingArc" cx="46" cy="46" r="36" fill="none" stroke="url(#earnRingGrad)" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 226.19" transform="rotate(-90 46 46)"/>
+      </svg>
+      <div class="em-ring-val"><b id="earnRingValue">0</b><span id="earnRingOf">of 20 ads</span></div>
     </div>
-    <div class="daily-tasks-subhead"><strong>Daily Missions</strong><span class="badge">UTC reset</span></div>
+    <div class="em-hero-copy">
+      <h2>Today's progress</h2>
+      <p class="em-goal" id="earnGoalLine">Rewarded ads watched today</p>
+      <div class="em-stats">
+        <div class="em-stat"><b id="earnStatAds">0/20</b><span>Ads</span></div>
+        <div class="em-stat"><b id="earnStatTasks">0</b><span>Tasks done</span></div>
+        <div class="em-stat"><b id="earnStatStreak">-</b><span>Streak</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="em-card" id="dailyRewardsGroup" data-info>
+    <div class="em-head"><h2 id="checkinTitle">Daily check-in</h2><button class="em-i" type="button" aria-label="About daily check-in" onclick="toggleEarnInfo(this)">i</button><span class="em-pill em-pill-day" id="checkinStreak">Day 1 / 7</span></div>
+    <div id="dailyCheckinPanel">
+      <div class="em-dots" id="checkinDots" aria-label="7 day streak"></div>
+      <button class="em-btn em-gold" id="checkinButton" type="button" onclick="claimDailyCheckin()">Check in</button>
+      <span id="checkinReward" hidden>+10 pts</span>
+    </div>
+    <div class="em-note">
+      <p id="checkinDetail">Claim today's points and build your streak.</p>
+      <p>One claim per UTC day. Your streak resets if you miss a day. Weekly streak bonus: <strong id="checkinWeeklyBonus">+40 points on day 7</strong></p>
+    </div>
+  </div>
+
+  <div id="earnAds" hidden>
+    <div class="em-label">Watch &amp; earn <button class="em-i" type="button" aria-label="About rewarded ads" onclick="toggleEarnInfo(this,'earnAds')">i</button></div>
+    <div class="em-tiles">
+      <div class="em-card em-tile" id="monetagCard" hidden>
+        <div class="em-net"><span class="em-ico teal"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M10 10l5 2.5-5 2.5V10z"/></svg></span><b>Monetag</b></div>
+        <div class="em-mid"><div class="em-reward" id="monetagReward">-</div><span class="badge" id="monetagBadge">Checking</span></div>
+        <div class="em-today">Today <em id="monetagToday">0/20</em><div class="em-bar"><i id="monetagTodayBar"></i></div></div>
+        <p class="em-fine" id="monetagDetail">Checking availability.</p>
+        <button class="em-btn em-teal" id="watchAdButton" data-ad="monetag" type="button" onclick="watchRewardedAd()" disabled>Watch ad</button>
+      </div>
+      <div class="em-card em-tile" id="adsunCard" hidden>
+        <div class="em-net"><span class="em-ico teal"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M10 9l5 3-5 3V9z"/></svg></span><b>AdSun</b></div>
+        <div class="em-mid"><div class="em-reward" id="adsunReward">-</div><span class="badge" id="adsunBadge">Checking</span></div>
+        <div class="em-today">Today <em id="adsunToday">0/20</em><div class="em-bar"><i id="adsunTodayBar"></i></div></div>
+        <p class="em-fine" id="adsunDetail">Checking availability.</p>
+        <button class="em-btn em-teal" id="watchAdsunButton" data-ad="adsun" type="button" onclick="watchAdsunRewardedAd()" disabled>Watch ad</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="em-card" id="dailyMissionsPanel" data-info>
+    <div class="em-head"><h2>Daily missions</h2><button class="em-i" type="button" aria-label="About daily missions" onclick="toggleEarnInfo(this)">i</button><span class="em-pill em-pill-pts">UTC reset</span></div>
+    <div class="em-note"><p>Missions reset every day at 00:00 UTC. Points are only added when a mission says so.</p></div>
     <div id="dailyMissionList"><div class="empty">Loading daily missions…</div></div>
     <div id="dailyMissionBonus"></div>
   </div>
 
-  <div class="panel official-tasks-group" id="officialTasksGroup">
-    <div class="section-head" style="margin-top:0"><div><span class="eyebrow">Earn with EarnWave</span><h2>Official Tasks</h2></div><span class="badge">10 pts each</span></div>
-    <p class="note daily-tasks-note">Join EarnWave channels and communities. Points are added after verification.</p>
+  <div class="em-card" id="officialTasksGroup" data-info>
+    <div class="em-head"><h2>Official tasks</h2><button class="em-i" type="button" aria-label="About official tasks" onclick="toggleEarnInfo(this)">i</button><span class="em-pill em-pill-pts">10 pts each</span></div>
+    <div class="em-note"><p>Join EarnWave channels and communities. Points are added after verification.</p></div>
     <div id="officialTaskList"><div class="empty">Loading official tasks…</div></div>
   </div>
 
-  <div class="panel" id="achievementPanel">
-    <div class="section-head" style="margin-top:0"><div><span class="eyebrow">Earn real rewards</span><h2>Achievements</h2></div><span class="badge gold" id="achievementCount">0 / 8</span></div>
-    <p class="note">Complete meaningful milestones and claim each Points reward once. VIP does not provide extra achievement rewards.</p>
+  <div class="em-card" id="achievementPanel" data-info>
+    <div class="em-head"><h2>Achievements</h2><button class="em-i" type="button" aria-label="About achievements" onclick="toggleEarnInfo(this)">i</button><span class="em-pill em-pill-day" id="achievementCount">0 / 8</span></div>
+    <div class="em-note"><p>Complete meaningful milestones and claim each Points reward once. VIP does not provide extra achievement rewards.</p></div>
     <div id="achievementList" class="achievement-track" aria-label="Achievement cards" tabindex="0"><div class="empty">Loading achievements…</div></div>
   </div>
 
-
-
-  <div id="earnAds" hidden>
-    <div class="section-head"><div><span class="eyebrow">Rewarded ads</span><h2>Watch &amp; earn</h2></div></div>
-    <div class="panel provider" id="monetagCard" hidden><div class="row"><span class="tile">▶</span><h3>Monetag</h3><span class="badge" id="monetagBadge">Checking</span></div><p id="monetagDetail">Checking availability.</p><button class="btn" id="watchAdButton" data-ad="monetag" type="button" onclick="watchRewardedAd()" disabled>Watch ad</button></div>
-    <div class="panel provider" id="adsunCard" hidden><div class="row"><span class="tile green">▶</span><h3>AdSun</h3><span class="badge" id="adsunBadge">Checking</span></div><p id="adsunDetail">Checking availability.</p><button class="btn" id="watchAdsunButton" data-ad="adsun" type="button" onclick="watchAdsunRewardedAd()" disabled>Watch ad</button></div>
-  </div>
-  <button class="panel report-entry-card" type="button" onclick="navigate('adReports')" aria-label="Open ad safety reports">
-    <span class="row" style="justify-content:space-between;align-items:center"><strong>Report an inappropriate ad</strong><span class="badge">Ad safety</span></span>
-    <span class="note">Seen an unsuitable ad? Send a report and attach a screenshot.</span>
-    <span class="report-entry-link">Open report form →</span>
-  </button>
+  <div class="em-foot"><button class="em-report" type="button" onclick="navigate('adReports')" aria-label="Open ad safety reports">Report an inappropriate ad</button></div>
 </section>
 
 
@@ -2235,6 +2345,53 @@ const API_BASE = "";
 let me = null, walletData = null, isAdmin = false, toastTimer = null, adBusy = false;
 let adStatus = {monetag:{configured:false}, adsun:{configured:false}};
 let adCap = {cap_reached:false, rewarded_today:0, daily_cap:20};
+let earnCheckin = {day:1, claimed:false, loaded:false};
+const EM_ICON={
+  check:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  task:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  star:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.2 6.6H21l-5.4 4 2.1 6.4L12 16.8 6.3 20l2.1-6.4L3 9.6h6.8L12 3z"/></svg>',
+  trophy:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 6h2a3 3 0 0 1 0 6h-1.5M7 6H5a3 3 0 0 0 0 6h1.5"/></svg>',
+  tg:'<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19.2 5.2c-1.6-.8-5.9-2.6-6.3-2.8-.5-.2-.8 0-.9.2L10 8.2C7.4 7.4 4.4 6.8 3.2 7.6c-1.6 1.1 1.3 7.3 2.4 9.4.3.6.7.7 1.2.5 1.3-.6 4-2.2 6.2-3.5l2.3 4.8c.2.4.6.5 1 .3l3.2-1.6c.4-.2.5-.7.3-1.1l-2.4-5.2c2.4-1.6 4.8-3.4 5-3.8.3-.7-.2-1.4-2.2-2.2z"/></svg>',
+  x:'<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M18.2 3H21l-6.6 7.5L22 21h-6.2l-4.9-6.4L5.5 21H3l7.1-8.1L2 3h6.3l4.4 5.8L18.2 3zm-1.1 16.2h1.7L7 4.7H5.2l11.9 14.5z"/></svg>',
+  link:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg>'
+};
+const EM_INFO_BTN='<button class="em-i" type="button" aria-label="Details" onclick="toggleEarnInfo(this)">i</button>';
+function toggleEarnInfo(btn,id){
+  const wrap=id?el(id):(btn&&btn.closest?btn.closest("[data-info]"):null);
+  if(!wrap)return;
+  const on=wrap.classList.toggle("info-open");
+  if(btn&&btn.setAttribute)btn.setAttribute("aria-expanded",on?"true":"false");
+}
+function openEarnInfo(id){const n=el(id);if(n)n.classList.add("info-open");}
+function earnPlatformIcon(p){p=String(p||"").toLowerCase();return /telegram/.test(p)?EM_ICON.tg:(/twitter|^x$|x\.com/.test(p)?EM_ICON.x:EM_ICON.link);}
+function paintCheckinDots(){
+  const box=el("checkinDots");if(!box)return;
+  const day=Math.min(7,Math.max(1,Number(earnCheckin.day||1))),claimed=!!earnCheckin.claimed;
+  const filled=claimed?day:day-1;
+  let h="";
+  for(let i=1;i<=7;i++){
+    const on=i<=filled,now=!claimed&&i===day;
+    h+='<div class="em-day'+(on?' on':'')+(now?' now':'')+'"><span class="em-dot">'+(on?'✓':i)+'</span><span>D'+i+'</span></div>';
+  }
+  box.innerHTML=h;
+}
+function paintEarnHero(){
+  const cap=Math.max(1,Number(adCap.daily_cap||20)),done=Math.min(cap,Math.max(0,Number(adCap.rewarded_today||0)));
+  setText("earnRingValue",done);
+  setText("earnRingOf","of "+cap+" ads");
+  const arc=el("earnRingArc");
+  if(arc)arc.setAttribute("stroke-dasharray",(done/cap*226.19).toFixed(1)+" 226.19");
+  setText("earnGoalLine",adCap.cap_reached?"Daily ad limit reached":(cap-done)+" rewarded ads left today");
+  setText("earnStatAds",done+"/"+cap);
+  setText("earnStatTasks",Number((me&&me.task_count)||0).toLocaleString());
+  setText("earnStatStreak",earnCheckin.loaded?"Day "+earnCheckin.day:"-");
+  ["monetag","adsun"].forEach(key=>{
+    setText(key+"Today",done+"/"+cap);
+    const bar=el(key+"TodayBar");if(bar)bar.style.width=Math.round(done/cap*100)+"%";
+  });
+  paintCheckinDots();
+}
 let campaignCache = [], selectedCampaign = null, lastSheetFocus = null;
 let campaignCommissionPercent = 20;
 const THEMES = {obsidian:"Obsidian", imperial:"Imperial", jade:"Jade", aurora:"Aurora", crimson:"Crimson", celestial:"Celestial", glacier:"Glacier"};
@@ -2520,6 +2677,8 @@ function refreshAdUi(){
     if (card) card.hidden = false;
     const badge = el(key + "Badge");
     const detail = el(key + "Detail");
+    const rewardBox = el(key + "Reward");
+    if (rewardBox) rewardBox.innerHTML = Number(provider.reward_points || 0) > 0 ? "+" + Number(provider.reward_points) + " <span>pts</span>" : "-";
     if (badge) {
       badge.textContent = adCap.cap_reached && configured && enabled ? "Limit reached" : (playable ? "Ready" : (!configured ? "Not configured" : (!enabled ? "Paused" : (!ready ? "Loading" : "Unavailable"))));
       badge.className = "badge " + (playable ? "green" : "yellow");
@@ -2535,6 +2694,7 @@ function refreshAdUi(){
   });
   const adsWrap = el("earnAds");
   if (adsWrap) adsWrap.hidden = false;
+  paintEarnHero();
   const note = el("adsSheetNote");
   if (note) {
     const monetagOn = sdkReady("monetag") && adStatus.monetag && adStatus.monetag.playable;
@@ -2643,9 +2803,10 @@ async function loadAchievements(){
     box.innerHTML=items.map(item=>{
       const progress=Number(item.progress||0),target=Math.max(1,Number(item.target||1));
       const pct=Math.min(100,Math.round(progress/target*100));
-      const status=item.claimed?"Claimed":item.claimable?"Reward ready":"In progress";
-      const action=item.claimable?'<button class="btn smallbtn" type="button" onclick="claimAchievement(\''+esc(item.code)+'\')">Claim +'+Number(item.reward_points).toLocaleString()+' pts</button>':item.claimed?'<span class="badge green">Claimed ✓</span>':'<span class="badge">'+Number(item.reward_points).toLocaleString()+' pts reward</span>';
-      return '<article class="achievement-card"><div class="achievement-card-top"><span class="achievement-medal" aria-hidden="true">✦</span><span class="badge '+(item.claimed?'green':item.claimable?'gold':'')+'">'+status+'</span></div><div class="achievement-card-title"><span class="eyebrow">EARNWAVE ACHIEVEMENT</span><h3>'+esc(item.title)+'</h3></div><p>'+esc(item.description)+'</p><div class="achievement-progress-meta"><span>'+progress.toLocaleString()+' / '+target.toLocaleString()+' progress</span><strong>'+pct+'%</strong></div><div class="achievement-progress"><span style="width:'+pct+'%"></span></div><div class="achievement-reward"><span class="achievement-reward-value">+'+Number(item.reward_points).toLocaleString()+' <small>PTS</small></span>'+action+'</div></article>';
+      const reward=Number(item.reward_points||0).toLocaleString();
+      const action=item.claimable?'<button class="em-btn em-gold em-sm" type="button" onclick="claimAchievement(\''+esc(item.code)+'\')">Claim +'+reward+'</button>':item.claimed?'<span class="em-pill em-pill-ok">Claimed ✓</span>':'<span class="em-pts">+'+reward+'</span>';
+      const bar=item.claimed?"ok":item.claimable?"gold":"";
+      return '<article class="achievement-card" data-info><div class="em-row"><span class="em-ico '+(item.claimed?'done':item.claimable?'gold':'teal')+'">'+EM_ICON.trophy+'</span><div class="em-body"><div class="em-titleline"><h3>'+esc(item.title)+'</h3>'+EM_INFO_BTN+'</div><div class="em-meta">'+progress.toLocaleString()+' / '+target.toLocaleString()+(item.claimed?' complete':'')+'</div><div class="em-pbar"><i class="'+bar+'" style="width:'+pct+'%"></i></div></div>'+action+'</div><div class="em-fine">'+esc(item.description)+'</div></article>';
     }).join("");
   }catch(e){showError("achievementList","Could not load achievements",e.message);}
 }
@@ -2675,16 +2836,21 @@ async function loadDailyMissions(){
     const bonus=d.completion_bonus||{},bonusBox=el("dailyMissionBonus");
     if(bonusBox){
       const pts=Number(bonus.points||0);
-      const state=bonus.claimed?'<span class="badge green">Claimed today</span>':bonus.claimable?'<button class="btn" type="button" onclick="claimDailyMissionBonus()">Claim +'+pts.toLocaleString()+' funded points</button>':(bonus.funded?'<span class="badge">Complete the requirements</span>':'<span class="badge">Not funded yet</span>');
+      const state=bonus.claimed?'<span class="em-pill em-pill-ok">Claimed today</span>':bonus.claimable?'<button class="em-btn em-gold em-sm" type="button" onclick="claimDailyMissionBonus()">Claim +'+pts.toLocaleString()+'</button>':(bonus.funded?'<span class="em-pill em-pill-pts">Complete missions</span>':'<span class="em-pill em-pill-warn">Not funded yet</span>');
+      const meta=bonus.claimed?"Credited today":bonus.claimable?"Ready to claim":bonus.funded?"Finish the missions above":"Paid when the pool is funded";
       const note=bonus.claimed?"Today's completion bonus has already been credited.":bonus.claimable?"Your check-in and verified activity are complete.":bonus.funded?"Complete today's check-in and one verified official task or provider-confirmed rewarded ad.":"The administrator-funded provider-revenue pool does not currently have enough points.";
-      bonusBox.innerHTML='<div class="panel"><div class="row"><div style="flex:1"><h3>Daily Mission Completion Bonus</h3><p class="note">'+esc(note)+'</p></div><strong>+'+pts.toLocaleString()+' pts</strong></div>'+state+'<p class="sub">'+esc(bonus.funding_note||"Bonus points are paid only from recorded provider revenue.")+'</p></div>';
+      bonusBox.innerHTML='<div class="em-item" data-info><div class="em-row"><span class="em-ico gold">'+EM_ICON.star+'</span><div class="em-body"><div class="em-titleline"><h3>Mission bonus +'+pts.toLocaleString()+' pts</h3>'+EM_INFO_BTN+'</div><div class="em-meta">'+meta+'</div></div>'+state+'</div><div class="em-fine"><p>'+esc(note)+'</p><p>'+esc(bonus.funding_note||"Bonus points are paid only from recorded provider revenue.")+'</p></div></div>';
     }
     if(!items.length){showError("dailyMissionList","No missions today","Come back after the next UTC reset.");return;}
-    box.innerHTML='<div class="daily-mission-track" aria-label="Daily mission cards" tabindex="0">'+items.map(m=>{
+    box.innerHTML='<div class="em-list">'+items.map(m=>{
       const progress=Number(m.progress||0),target=Math.max(1,Number(m.target||1));
       const pct=Math.min(100,Math.round(progress/target*100));
+      const done=m.status==="completed";
       const amount=Number(m.reward_points||0)>0?"+"+Number(m.reward_points).toLocaleString()+" pts":(m.id==="campaign"?"Advertiser-funded reward":"Progress only");
-      return '<article class="panel daily-mission-card"><div class="row"><span class="tile gold">✦</span><div style="flex:1;min-width:0"><h3>'+esc(m.title)+'</h3><p>'+esc(m.description)+'</p></div><span class="badge '+(m.status==="completed"?"green":m.status==="pending"?"yellow":"")+'">'+esc(labels[m.status]||m.status)+'</span></div><div class="cell"><span>'+progress.toLocaleString()+' / '+target.toLocaleString()+'</span><strong>'+esc(amount)+'</strong></div><div class="mission-progress"><span style="width:'+pct+'%"></span></div><p class="note">'+esc(m.requirement)+' · '+esc(m.estimated_time)+'</p><p class="sub">'+esc(m.reward_timing)+'. '+esc(m.reward_note)+'</p></article>';
+      const side=done?'<span class="em-pill em-pill-ok">Completed</span>':m.status==="pending"?'<span class="em-pill em-pill-warn">Pending</span>':'<span class="em-pts">'+esc(amount)+'</span>';
+      const meta=done?'':'<div class="em-meta">'+progress.toLocaleString()+' / '+target.toLocaleString()+(m.status==="unavailable"?' · '+esc(labels[m.status]):'')+'</div>';
+      const icon=done?EM_ICON.check:(m.id==="campaign"?EM_ICON.task:EM_ICON.clock);
+      return '<div class="em-item" data-info><div class="em-row"><span class="em-ico '+(done?'done':'teal')+'">'+icon+'</span><div class="em-body"><div class="em-titleline"><h3>'+esc(m.title)+'</h3>'+EM_INFO_BTN+'</div>'+meta+'<div class="em-pbar"><i class="'+(done?'ok':'')+'" style="width:'+pct+'%"></i></div></div>'+side+'</div><div class="em-fine"><p>'+esc(m.description)+'</p><p>'+esc(m.requirement)+' · '+esc(m.estimated_time)+'</p><p>'+esc(m.reward_timing)+'. '+esc(m.reward_note)+'</p>'+(done||Number(m.reward_points||0)<=0?'<p>Reward: '+esc(amount)+'</p>':'')+'</div></div>';
     }).join("")+'</div>';
   }catch(e){showError("dailyMissionList","Could not load missions",e.message);}
 }
@@ -3156,6 +3322,7 @@ async function loadMe(){
   if (adminButton) adminButton.classList.toggle("hidden", !isAdmin);
   setConnection("Connected", "ok");
   // Earning Journey was removed; do not call its deleted loader.
+  paintEarnHero();
 }
 function paintProvider(key, info){
   adStatus[key] = info || {configured:false};
@@ -3188,28 +3355,32 @@ async function loadDailyCheckin(){
   if (!tg || !tg.initData) {
     button.disabled = true;
     setText("checkinDetail", "Open EarnWave from Telegram to claim your daily reward.");
+    openEarnInfo("dailyRewardsGroup");
     return;
   }
   try {
     const d = await api("/api/daily-checkin");
     const rewardPoints=Number(d.reward_points||0);
     setText("checkinStreak", "Day " + Number(d.streak_day || 1) + " / 7");
+    earnCheckin = {day: Math.min(7, Math.max(1, Number(d.streak_day || 1))), claimed: !!d.claimed, loaded: true};
     setText("checkinReward", rewardPoints>0?"+"+rewardPoints.toLocaleString()+" pts":"Streak only");
     setText("checkinWeeklyBonus", Number(d.weekly_bonus||0)>0?"+"+Number(d.weekly_bonus).toLocaleString()+" points on day 7":"Funded pool only");
     if (d.claimed) {
       setText("checkinTitle", "Today's check-in saved");
       setText("checkinDetail", rewardPoints>0?"You earned "+rewardPoints.toLocaleString()+" funded points today. Come back after 00:00 UTC.":"Your streak is saved. No provider-revenue-funded points were available today.");
-      button.textContent = "Claimed today";
+      button.textContent = "Claimed today ✓";
       button.disabled = true;
     } else {
       setText("checkinTitle", "Your daily check-in");
       setText("checkinDetail", rewardPoints>0?"Claim "+rewardPoints.toLocaleString()+" funded points and keep your streak.":"Check in to keep your streak. Points are paid only when the provider-revenue pool is funded.");
-      button.textContent = "Check in";
+      button.textContent = rewardPoints>0 ? "Check in +" + rewardPoints.toLocaleString() + " pts" : "Check in";
       button.disabled = false;
     }
+    paintEarnHero();
   } catch (e) {
     button.disabled = true;
     setText("checkinDetail", e.message || "Daily reward is temporarily unavailable.");
+    openEarnInfo("dailyRewardsGroup");
   }
 }
 async function claimDailyCheckin(){
@@ -3446,12 +3617,12 @@ async function loadOfficialTasks(){
     box.innerHTML=!items.length?'<div class="empty">Official tasks will appear here when the official channel, group and social links are configured.</div>':items.map(t=>{
       const status=t.status||"";
       const done=status==="approved"||status==="pending";
-      const badge=status?'<span class="badge '+(status==="approved"?"green":status==="rejected"?"red":"yellow")+'">'+esc(chipLabel(status))+'</span>':'';
-      const join='<a class="btn secondary official-task-open" href="'+esc(t.url)+'" target="_blank" rel="noopener noreferrer">↗ Open official page</a>';
-      const action=t.task_type==="social_follow"
-        ?(done?'<div class="official-task-status">'+badge+'</div>':'<div class="official-task-proof"><label for="officialProof'+Number(t.id)+'">Proof / public profile link</label><input id="officialProof'+Number(t.id)+'" maxlength="2000" placeholder="Your public profile or proof link"><button class="btn official-task-submit" type="button" onclick="submitOfficialTask('+Number(t.id)+')">Submit proof</button></div>')
-        :(done?'<div class="official-task-status">'+badge+'</div>':'<button class="btn official-task-verify" type="button" onclick="verifyOfficialTask('+Number(t.id)+')">Verify membership · +10 pts</button>');
-      return '<article class="panel official-task-card"><div class="official-task-heading"><div class="official-task-copy"><h3>'+esc(t.title)+'</h3><p class="note">'+esc(t.description||t.platform)+'</p></div><span class="badge official-task-reward">+10 pts</span></div><div class="official-task-actions">'+join+action+'</div></article>';
+      const badge=status?'<span class="em-pill '+(status==="approved"?"em-pill-ok":status==="rejected"?"em-pill-red":"em-pill-warn")+'">'+esc(chipLabel(status))+'</span>':'';
+      const open='<a class="official-task-open" href="'+esc(t.url)+'" target="_blank" rel="noopener noreferrer">Open ↗</a>';
+      const isSocial=t.task_type==="social_follow";
+      const side=done?badge:(isSocial?'':'<button class="em-btn em-teal em-sm official-task-verify" type="button" onclick="verifyOfficialTask('+Number(t.id)+')">Verify</button>');
+      const proof=(!done&&isSocial)?'<div class="em-proof"><input id="officialProof'+Number(t.id)+'" maxlength="2000" placeholder="Public profile or proof link" aria-label="Proof or public profile link"><button class="em-btn em-teal em-sm official-task-submit" type="button" onclick="submitOfficialTask('+Number(t.id)+')">Submit proof</button></div>':'';
+      return '<div class="em-item" data-info><div class="em-row"><span class="em-ico teal">'+earnPlatformIcon(t.platform)+'</span><div class="em-body"><div class="em-titleline"><h3>'+esc(t.title)+'</h3>'+EM_INFO_BTN+'</div><div class="em-meta">'+esc(t.platform||"")+' · +10 pts · '+open+'</div></div>'+side+'</div><div class="em-fine">'+esc(t.description||t.platform)+'</div>'+proof+'</div>';
     }).join("");
   }catch(e){showError("officialTaskList","Could not load official tasks.",e.message);}
 }

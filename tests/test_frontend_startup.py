@@ -120,3 +120,77 @@ class TopbarStyleTests(unittest.TestCase):
         html = (Path(__file__).resolve().parents[1] / "web" / "index.html").read_text()
         self.assertIn("border:1px solid rgba(255,255,255,.08);border-radius:18px;", html)
         self.assertIn("header.topbar{top:6px}", html)
+
+
+class EarnPageRedesignTests(unittest.TestCase):
+    """The Earn page is restyled only: every id and handler must still be there."""
+
+    def earn_section(self):
+        start = WEB.index('<section id="tasks"')
+        return WEB[start:WEB.index('<section id="adReports"')]
+
+    def test_earn_keeps_every_id_and_handler(self):
+        section = self.earn_section()
+        for element_id in (
+            "checkinButton", "checkinStreak", "checkinTitle", "checkinDetail", "checkinReward",
+            "checkinWeeklyBonus", "dailyCheckinPanel", "dailyMissionList", "dailyMissionBonus",
+            "officialTaskList", "achievementList", "achievementCount", "achievementPanel",
+            "earnAds", "monetagCard", "adsunCard", "monetagBadge", "adsunBadge",
+            "monetagDetail", "adsunDetail", "watchAdButton", "watchAdsunButton",
+        ):
+            self.assertIn('id="%s"' % element_id, section)
+        for handler in (
+            'onclick="claimDailyCheckin()"', 'onclick="watchRewardedAd()"',
+            'onclick="watchAdsunRewardedAd()"', "onclick=\"navigate('adReports')\"",
+        ):
+            self.assertIn(handler, section)
+        self.assertIn('data-ad="monetag"', section)
+        self.assertIn('data-ad="adsun"', section)
+        self.assertIn('class="achievement-track"', section)
+
+    def test_earn_render_strings_keep_buttons_and_handlers(self):
+        self.assertIn("claimAchievement(", WEB)
+        self.assertIn("claimDailyMissionBonus()", WEB)
+        self.assertIn("verifyOfficialTask(", WEB)
+        self.assertIn("submitOfficialTask(", WEB)
+        self.assertIn('id="officialProof', WEB)
+        self.assertIn('class="achievement-card"', WEB)
+        for path in ("/api/reward-achievements", "/api/daily-missions", "/api/official-tasks",
+                     "/api/daily-checkin", "/api/ads/status"):
+            self.assertIn(path, WEB)
+
+    def test_earn_keeps_honest_disclosures_behind_info_toggle(self):
+        section = self.earn_section()
+        self.assertIn("function toggleEarnInfo", WEB)
+        self.assertIn("Points are added after verification.", section)
+        self.assertIn("VIP does not provide extra achievement rewards.", section)
+        self.assertIn("Your streak resets if you miss a day.", section)
+        self.assertIn("Not funded yet", WEB)
+        self.assertIn("The administrator-funded provider-revenue pool", WEB)
+        self.assertIn("Report an inappropriate ad", section)
+        # The long report form stays on its own page, not inside Earn.
+        self.assertNotIn('id="adSafetySubmit"', section)
+
+    def test_earn_hero_uses_only_existing_frontend_data(self):
+        start = WEB.index("function paintEarnHero")
+        body = WEB[start:WEB.index("\n}\n", start)]
+        for source in ("adCap.rewarded_today", "adCap.daily_cap", "me.task_count", "earnCheckin"):
+            self.assertIn(source, body)
+        self.assertNotIn("api(", body)
+
+    def test_earn_styles_are_scoped_and_use_two_accents(self):
+        css = WEB[WEB.index("/* ===== EARN PAGE REDESIGN"):WEB.index("</style>")]
+        rules = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+        selectors = [
+            sel.strip() for block in re.findall(r"([^{}]+)\{", rules) for sel in block.split(",")
+            if sel.strip() and not sel.strip().startswith("@")
+        ]
+        for sel in selectors:
+            if sel.startswith(("html:has", "body:has")):
+                continue
+            self.assertTrue(sel.startswith("#tasks"), "unscoped Earn selector: " + sel)
+        for token in ("#111827", "#1A2338", "#E8B54A", "#2EC4A6", "#070B16"):
+            self.assertIn(token, css)
+        # Old purple and blue button recipes must be gone from the Earn page.
+        self.assertNotIn("#8f76d8", WEB)
+        self.assertNotIn("#315f9d", WEB)
