@@ -1482,19 +1482,25 @@ body{
   #tasks .achievement-track,#tasks .daily-mission-track{scroll-behavior:auto}
 }
 
-/* Earn page: daily check-in first; missions and official tasks share one compact section. */
-#tasks #dailyCheckinPanel{margin-top:0}
-#tasks .daily-tasks-group{padding:14px;margin-top:18px;border:1px solid rgba(85,215,232,.22);background:linear-gradient(145deg,rgba(20,47,59,.78),rgba(13,23,34,.92))}
-#tasks .daily-tasks-heading{margin-bottom:12px}
-#tasks .daily-tasks-subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 7px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
-#tasks .daily-tasks-subhead strong{font-size:13px;color:#d9f8ff}
-#tasks .daily-tasks-subhead .badge{flex:0 0 auto}
-#tasks .daily-tasks-group #dailyMissionList,#tasks .daily-tasks-group #officialTaskList{margin-top:7px}
-#tasks .daily-tasks-group #dailyMissionBonus{margin-top:8px}
-#tasks .daily-tasks-note{margin:0 0 6px;font-size:11.5px}
-#tasks .daily-tasks-group .official-subhead{margin-top:14px}
-#tasks .daily-tasks-group #officialTaskList .official-task-card{margin-bottom:9px}
-#tasks .daily-tasks-group #officialTaskList .official-task-card:last-child{margin-bottom:0}
+/* Check-in and Daily Missions share one card; Official Tasks stay separate. */
+#tasks .daily-rewards-group{padding:14px;margin-top:14px;border:1px solid rgba(85,215,232,.28);background:linear-gradient(145deg,rgba(20,47,59,.82),rgba(13,23,34,.96))}
+#tasks .daily-rewards-group #dailyCheckinPanel{display:block;margin:0;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none}
+#tasks .daily-checkin-heading{margin:0 0 10px;align-items:center}
+#tasks .daily-rewards-group #dailyCheckinPanel>.row{gap:10px}
+#tasks .daily-rewards-group #dailyCheckinPanel>.cell{margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.09)}
+#tasks .daily-rewards-group #dailyCheckinPanel>.btn{margin-top:10px}
+#tasks .daily-rewards-group #dailyCheckinPanel>.note{margin:7px 0 0;font-size:10.5px}
+#tasks .daily-rewards-group .daily-tasks-subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 7px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}
+#tasks .daily-rewards-group .daily-tasks-subhead strong{font-size:13px;color:#d9f8ff}
+#tasks .daily-rewards-group .daily-tasks-subhead .badge{flex:0 0 auto}
+#tasks .daily-rewards-group #dailyMissionList{margin-top:7px}
+#tasks .daily-rewards-group #dailyMissionBonus{margin-top:8px}
+#tasks .official-tasks-group{padding:14px;margin-top:14px;border:1px solid rgba(120,170,255,.25);background:linear-gradient(145deg,rgba(23,43,73,.76),rgba(15,25,42,.96))}
+#tasks .official-tasks-group>.section-head{margin:0 0 8px;align-items:center}
+#tasks .daily-tasks-note{margin:0 0 8px;font-size:11.5px}
+#tasks .official-tasks-group #officialTaskList{margin-top:7px}
+#tasks .official-tasks-group #officialTaskList .official-task-card{margin-bottom:9px}
+#tasks .official-tasks-group #officialTaskList .official-task-card:last-child{margin-bottom:0}
 </style>
 </head>
 <body>
@@ -1545,12 +1551,23 @@ body{
 
   <section id="tasks" class="section" aria-label="Earn">
   <div class="intro"><span class="eyebrow">EarnWave rewards</span><h1>Earn</h1><p class="lede">Complete official tasks, claim your daily reward or watch an approved rewarded ad.</p></div>
-  <div class="section-head"><div><span class="eyebrow">Daily reward</span><h2>Check-in</h2></div><span class="badge" id="checkinStreak">Day 1 / 7</span></div>
-  <div class="panel" id="dailyCheckinPanel">
-    <div class="row"><span class="tile gold">✦</span><div style="flex:1;min-width:0"><h3 id="checkinTitle">Your daily reward</h3><p id="checkinDetail">Claim today's points and build your streak.</p></div><strong id="checkinReward">+10 pts</strong></div>
-    <div class="cell"><span>Weekly streak bonus</span><strong id="checkinWeeklyBonus">+40 points on day 7</strong></div>
-    <button class="btn" id="checkinButton" type="button" onclick="claimDailyCheckin()">Claim daily reward</button>
-    <p class="note">One claim per UTC day. Your streak resets if you miss a day.</p>
+  <div class="panel daily-rewards-group" id="dailyRewardsGroup">
+    <div class="section-head daily-checkin-heading" style="margin-top:0"><div><span class="eyebrow">Daily reward</span><h2>Check-in</h2></div><span class="badge" id="checkinStreak">Day 1 / 7</span></div>
+    <div id="dailyCheckinPanel">
+      <div class="row"><span class="tile gold">✦</span><div style="flex:1;min-width:0"><h3 id="checkinTitle">Your daily reward</h3><p id="checkinDetail">Claim today's points and build your streak.</p></div><strong id="checkinReward">+10 pts</strong></div>
+      <div class="cell"><span>Weekly streak bonus</span><strong id="checkinWeeklyBonus">+40 points on day 7</strong></div>
+      <button class="btn" id="checkinButton" type="button" onclick="claimDailyCheckin()">Claim daily reward</button>
+      <p class="note">One claim per UTC day. Your streak resets if you miss a day.</p>
+    </div>
+    <div class="daily-tasks-subhead"><strong>Daily Missions</strong><span class="badge">UTC reset</span></div>
+    <div id="dailyMissionList"><div class="empty">Loading daily missions…</div></div>
+    <div id="dailyMissionBonus"></div>
+  </div>
+
+  <div class="panel official-tasks-group" id="officialTasksGroup">
+    <div class="section-head" style="margin-top:0"><div><span class="eyebrow">Earn with EarnWave</span><h2>Official Tasks</h2></div><span class="badge">10 pts each</span></div>
+    <p class="note daily-tasks-note">Join EarnWave channels and communities. Points are added after verification.</p>
+    <div id="officialTaskList"><div class="empty">Loading official tasks…</div></div>
   </div>
 
   <div class="panel" id="achievementPanel">
@@ -1559,15 +1576,7 @@ body{
     <div id="achievementList" class="achievement-track" aria-label="Achievement cards" tabindex="0"><div class="empty">Loading achievements…</div></div>
   </div>
 
-  <div class="panel daily-tasks-group" id="dailyTasksGroup">
-    <div class="section-head daily-tasks-heading" style="margin-top:0"><div><span class="eyebrow">Earn every day</span><h2>Daily Tasks</h2></div><span class="badge">Daily + official</span></div>
-    <div class="daily-tasks-subhead"><strong>Daily Missions</strong><span class="badge">UTC reset</span></div>
-    <div id="dailyMissionList"><div class="empty">Loading daily missions…</div></div>
-    <div id="dailyMissionBonus"></div>
-    <div class="daily-tasks-subhead official-subhead"><strong>Official Tasks</strong><span class="badge">10 pts each</span></div>
-    <p class="note daily-tasks-note">Join EarnWave channels and communities. Points are added after verification.</p>
-    <div id="officialTaskList"><div class="empty">Loading official tasks…</div></div>
-  </div>
+
 
   <div id="earnAds" hidden>
     <div class="section-head"><div><span class="eyebrow">Rewarded ads</span><h2>Watch &amp; earn</h2></div></div>
