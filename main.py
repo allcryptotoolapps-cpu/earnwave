@@ -1631,12 +1631,27 @@ async def mark_paid(message: Message):
         _,wid,txid=message.text.split(maxsplit=2); wid=int(wid)
         if not valid_txid(txid): raise ValueError
         txid=txid.lower().removeprefix("0x")
-        async with db_pool.acquire() as c:
-            async with c.transaction():
-                r=await c.fetchrow("UPDATE withdrawals SET status='paid',txid=$2 WHERE withdrawal_id=$1 AND status='approved' RETURNING user_id,amount",wid,txid)
-                if r:
-                    await write_audit(c,message.from_user.id,"mark_withdrawal_paid","withdrawal",wid,{"user_id":int(r["user_id"]),"points":int(r["amount"]),"txid":txid})
-        if not r: await message.answer("Approved withdrawal not found, already paid, or TXID already used."); return
+        try:
+            async with db_pool.acquire() as c:
+                async with c.transaction():
+                    used = await c.fetchval(
+                        """SELECT 1 FROM withdrawals WHERE LOWER(txid)=LOWER($1)
+                           UNION ALL
+                           SELECT 1 FROM advertiser_withdrawals WHERE LOWER(txid)=LOWER($1)
+                           LIMIT 1""", txid)
+                    if used:
+                        await message.answer("This payout TXID has already been used.")
+                        return
+                    r=await c.fetchrow(
+                        "UPDATE withdrawals SET status='paid',txid=$2 WHERE withdrawal_id=$1 AND status='approved' RETURNING user_id,amount",
+                        wid,txid)
+                    if r:
+                        await write_audit(c,message.from_user.id,"mark_withdrawal_paid","withdrawal",wid,
+                            {"user_id":int(r["user_id"]),"points":int(r["amount"]),"txid":txid})
+        except asyncpg.UniqueViolationError:
+            await message.answer("This payout TXID has already been used.")
+            return
+        if not r: await message.answer("Approved withdrawal not found or already processed."); return
         await message.answer(f"Withdrawal #{wid} marked paid. TXID: {txid}")
         try: await bot.send_message(r["user_id"],f"Withdrawal paid: ${r['amount']/1000:.2f} USDT\nTXID: {txid}")
         except Exception: pass
@@ -1931,11 +1946,28 @@ async def mark_advpaid(message: Message):
         _,wid,txid=message.text.split(maxsplit=2); wid=int(wid)
         if not valid_txid(txid): raise ValueError
         txid=txid.lower().removeprefix("0x")
-        async with db_pool.acquire() as c:
-            r=await c.fetchrow("UPDATE advertiser_withdrawals SET status='paid',txid=$2 WHERE withdrawal_id=$1 AND status='approved' RETURNING user_id,amount",wid,txid)
-        if not r: await message.answer("Approved withdrawal not found, already paid, or TXID used."); return
-        async with db_pool.acquire() as c:
-            await c.execute("UPDATE advertiser_transactions SET status='paid' WHERE note=$1",f"Withdrawal request #{wid}")
+        try:
+            async with db_pool.acquire() as c:
+                async with c.transaction():
+                    used = await c.fetchval(
+                        """SELECT 1 FROM withdrawals WHERE LOWER(txid)=LOWER($1)
+                           UNION ALL
+                           SELECT 1 FROM advertiser_withdrawals WHERE LOWER(txid)=LOWER($1)
+                           LIMIT 1""", txid)
+                    if used:
+                        await message.answer("This payout TXID has already been used.")
+                        return
+                    r=await c.fetchrow(
+                        "UPDATE advertiser_withdrawals SET status='paid',txid=$2 WHERE withdrawal_id=$1 AND status='approved' RETURNING user_id,amount",
+                        wid,txid)
+                    if r:
+                        await c.execute("UPDATE advertiser_transactions SET status='paid' WHERE note=$1 AND status='approved'",f"Withdrawal request #{wid}")
+                        await write_audit(c,message.from_user.id,"mark_advertiser_withdrawal_paid","advertiser_withdrawal",wid,
+                            {"user_id":int(r["user_id"]),"amount_usdt":str(r["amount"]),"txid":txid})
+        except asyncpg.UniqueViolationError:
+            await message.answer("This payout TXID has already been used.")
+            return
+        if not r: await message.answer("Approved advertiser withdrawal not found or already processed."); return
         await message.answer(f"Advertiser withdrawal #{wid} marked paid.")
         try: await bot.send_message(r["user_id"],f"Advertiser withdrawal paid: {r['amount']} USDT. TXID: {txid}")
         except Exception: pass
