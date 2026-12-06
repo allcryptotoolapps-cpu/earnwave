@@ -87,6 +87,14 @@ def parse_usdt(value):
     return amount.quantize(Decimal("0.00000001"))
 
 
+def usdt_to_points_exact(amount):
+    """Convert a USDT reward to points without silently discarding fractions."""
+    scaled = Decimal(amount) * POINTS_PER_USDT
+    if not scaled.is_finite() or scaled != scaled.to_integral_value():
+        raise ValueError("USDT reward must be an exact multiple of 0.001 USDT.")
+    return int(scaled)
+
+
 def campaign_budget_breakdown(reward, target, commission_percent):
     rate = Decimal(str(commission_percent)) / Decimal("100")
     if not rate.is_finite() or rate < 0 or rate >= 1:
@@ -1934,6 +1942,10 @@ async def create_campaign(message: Message):
         if not title or target<1 or target>100000: raise ValueError
         if reward < Decimal("0.01"):
             await message.answer("Reward per join must be at least 0.01 USDT (10 points)."); return
+        try:
+            usdt_to_points_exact(reward)
+        except ValueError:
+            await message.answer("Reward per join must use 0.001 USDT increments so the points amount is exact."); return
         prohibited=content_policy.disallowed_reason(title,link)
         if prohibited:
             await message.answer("This campaign appears to involve prohibited "+prohibited+" content.")
@@ -2120,7 +2132,10 @@ async def verify_campaign(message: Message):
                 reward=campaign["reward_per_join"]
                 spent=campaign["spent"]+reward
                 if spent>campaign["total_budget"]: await message.answer("Campaign budget exhausted."); return
-                points=0 if campaign["is_test"] else int((reward*POINTS_PER_USDT).to_integral_value(rounding=ROUND_DOWN))
+                try:
+                    points=0 if campaign["is_test"] else usdt_to_points_exact(reward)
+                except ValueError:
+                    await message.answer("This campaign reward needs admin accounting review; no points were credited."); return
                 if not campaign["is_test"] and points<1: await message.answer("Campaign reward is too small to convert to points."); return
                 if not campaign["is_test"]:
                     w=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",campaign["advertiser_id"])
