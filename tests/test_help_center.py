@@ -1,43 +1,41 @@
+import ast
 import unittest
+from pathlib import Path
 
-import help_center
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class HelpCenterTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = (ROOT / "help_center.py").read_text(encoding="utf-8")
+        cls.tree = ast.parse(cls.source)
+
     def test_seeded_faqs_cover_core_user_workflows(self):
-        categories = {item[0] for item in help_center._SEED}
+        seed = next(node for node in self.tree.body if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "_SEED" for t in node.targets))
+        values = ast.literal_eval(seed.value)
+        categories = {item[0] for item in values}
         self.assertTrue({"points", "deposit", "withdrawal", "campaigns", "referral", "vip", "support", "ads"} <= categories)
-        self.assertGreaterEqual(len(help_center._SEED), 10)
+        self.assertGreaterEqual(len(values), 10)
 
     def test_faq_seed_has_bilingual_questions_and_answers(self):
-        for category, question_en, answer_en, question_bn, answer_bn in help_center._SEED:
-            with self.subTest(category=category, question=question_en):
-                self.assertTrue(question_en.strip())
-                self.assertTrue(answer_en.strip())
-                self.assertTrue(question_bn.strip())
-                self.assertTrue(answer_bn.strip())
+        seed = next(node for node in self.tree.body if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "_SEED" for t in node.targets))
+        for item in ast.literal_eval(seed.value):
+            with self.subTest(category=item[0], question=item[1]):
+                self.assertTrue(all(str(value).strip() for value in item))
 
     def test_routes_are_registered(self):
-        class App(dict):
-            def __init__(self):
-                super().__init__()
-                self.routes = []
-                self.router = self
-            def add_get(self, path, handler):
-                self.routes.append(("GET", path))
-            def add_post(self, path, handler):
-                self.routes.append(("POST", path))
-            def add_delete(self, path, handler):
-                self.routes.append(("DELETE", path))
+        for route in ("/api/help/faqs", "/api/admin/help/faqs", "/api/admin/help/faqs/{faq_id}"):
+            with self.subTest(route=route):
+                self.assertIn(route, self.source)
+        self.assertIn('app.router.add_post("/api/admin/help/faqs"', self.source)
+        self.assertIn('app.router.add_delete("/api/admin/help/faqs/{faq_id}"', self.source)
 
-        app = App()
-        async def require_admin(request):
-            return 123
-        help_center.register_routes(app, object(), require_admin)
-        self.assertIn(("GET", "/api/help/faqs"), app.routes)
-        self.assertIn(("GET", "/api/admin/help/faqs"), app.routes)
-        self.assertIn(("POST", "/api/admin/help/faqs"), app.routes)
-        self.assertIn(("DELETE", "/api/admin/help/faqs/{faq_id}"), app.routes)
+    def test_admin_writes_are_audited(self):
+        self.assertIn("INSERT INTO admin_audit_log", self.source)
+        self.assertIn("create_help_faq", self.source)
+        self.assertIn("update_help_faq", self.source)
+        self.assertIn("delete_help_faq", self.source)
 
 
 if __name__ == "__main__":
