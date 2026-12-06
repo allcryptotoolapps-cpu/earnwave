@@ -1236,6 +1236,17 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 #adReports .back{margin-bottom:12px}
 #adReports #adSafetyReportPanel{margin-top:8px}
 
+/* Compact shared page headers to match the Earn page's three-line footprint. */
+.section:not(#tasks) .intro{margin:6px 2px 14px}
+.section:not(#tasks) .intro .eyebrow{font-size:10px;letter-spacing:.16em}
+.section:not(#tasks) .intro h1{margin:5px 0 0;font-size:30px;font-weight:750;letter-spacing:-.035em;line-height:1.1}
+.section:not(#tasks) .intro .lede{margin:6px 0 0;font-size:13px;line-height:1.4}
+#tasks #dailyMissionsPanel{margin-top:10px}
+#home .report-entry-card{display:block;margin:16px 0 8px;padding:15px;text-align:left}
+#home .report-entry-card .row{align-items:center;margin-bottom:6px}
+#home .report-entry-card .note{margin:0;font-size:13px;line-height:1.45}
+#home .report-entry-card .report-entry-link{margin-top:8px}
+
 /* EarnWave visual refresh — Gold + Teal brand system (PR 1)
    Presentation-only overrides. No application logic, API, points or wallet rules changed. */
 :root{
@@ -1611,10 +1622,15 @@ html:has(#tasks.active),body:has(#tasks.active){
     <button class="wallet-action" type="button" onclick="openHistory()"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><strong>Reward Transparency &amp; History</strong><small>Why each reward was credited or is pending</small></button>
   </div>
   <button class="earn-center" type="button" onclick="openTasks()"><span class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg></span><span><span class="eyebrow">Earn center</span><strong>Your next reward starts here.</strong><em>Tasks and verified ads appear when available.</em></span></button>
-  <button class="panel giveaway-home-card" id="homeGiveawayCard" type="button" hidden onclick="navigate('giveaways')" style="width:100%;text-align:left;margin-top:18px;border:1px solid rgba(205,155,255,.35);background:linear-gradient(115deg,rgba(100,38,180,.24),rgba(10,18,48,.92) 55%,rgba(230,164,48,.15));">
-    <div class="row" style="justify-content:space-between"><span class="eyebrow">🎁 Active Giveaway</span><span class="badge green" id="homeGiveawayStatus">LIVE</span></div>
+  <button class="panel giveaway-home-card" id="homeGiveawayCard" type="button" onclick="navigate('giveaways')" style="width:100%;text-align:left;margin-top:18px;border:1px solid rgba(205,155,255,.35);background:linear-gradient(115deg,rgba(100,38,180,.24),rgba(10,18,48,.92) 55%,rgba(230,164,48,.15));">
+    <div class="row" style="justify-content:space-between"><span class="eyebrow">🎁 Giveaway</span><span class="badge green" id="homeGiveawayStatus">LIVE</span></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><h2 id="homeGiveawayTitle" style="margin:8px 0">Win VIP Membership</h2><p class="note" id="homeGiveawayMeta">Join free for a chance to win</p></div><span style="font-size:48px">🎁</span></div>
     <span class="btn" style="display:block;text-align:center;margin-top:8px">View & Join Giveaway →</span>
+  </button>
+  <button class="panel report-entry-card" type="button" onclick="navigate('adReports')" aria-label="Open ad safety reports">
+    <div class="row"><strong>Ad Safety Report</strong><span class="badge">Community safety</span></div>
+    <p class="note">Report unsuitable or misleading ads to help keep EarnWave safe.</p>
+    <span class="report-entry-link">Report an ad →</span>
   </button>
 </section>
 
@@ -1699,8 +1715,7 @@ html:has(#tasks.active),body:has(#tasks.active){
     <div id="achievementList" class="achievement-track" aria-label="Achievement cards" tabindex="0"><div class="empty">Loading achievements…</div></div>
   </div>
 
-  <div class="em-foot"><button class="em-report" type="button" onclick="navigate('adReports')" aria-label="Open ad safety reports">Report an inappropriate ad</button></div>
-</section>
+  </section>
 
 
 <section id="adReports" class="section" aria-label="Ad safety reports">
@@ -3434,10 +3449,15 @@ async function loadGiveaways(){
     const d=await api("/api/giveaways"),items=d.giveaways||[];
     const active=items.find(g=>g.can_join===true);
     const homeCard=el("homeGiveawayCard");
-    if(homeCard)homeCard.hidden=!active;
-    if(active&&el("homeGiveawayTitle"))el("homeGiveawayTitle").textContent=active.title;
-    if(active&&el("homeGiveawayMeta"))el("homeGiveawayMeta").textContent=active.prize_days+" VIP days · "+active.winner_count+" winners · "+active.entries+" entries";
-    if(active&&el("homeGiveawayStatus"))el("homeGiveawayStatus").textContent="LIVE";
+    if(homeCard)homeCard.hidden=false;
+    if(el("homeGiveawayTitle"))el("homeGiveawayTitle").textContent=active?active.title:"VIP Giveaway";
+    if(el("homeGiveawayMeta"))el("homeGiveawayMeta").textContent=active
+      ? active.prize_days+" VIP days · "+active.winner_count+" winners · "+active.entries+" entries"
+      : "A new giveaway will be announced soon.";
+    if(el("homeGiveawayStatus")){
+      el("homeGiveawayStatus").textContent=active?"LIVE":"SOON";
+      el("homeGiveawayStatus").classList.toggle("green",!!active);
+    }
     if(!box)return;
     box.innerHTML=!items.length?'<div class="panel"><h3>No active giveaway</h3><p class="note">New VIP giveaways will appear here when announced.</p></div>':items.map(g=>{
       const winners=(g.winners||[]).length?'<div class="note">Winners: '+g.winners.map(w=>'#'+w.position+' · '+esc(String(w.user_id))+' ('+w.vip_days+' days)').join(' · ')+'</div>':"";
