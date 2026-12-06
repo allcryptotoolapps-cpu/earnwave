@@ -3447,7 +3447,7 @@ async function loadGiveaways(){
   const box=el("giveawayList");
   try{
     const d=await api("/api/giveaways"),items=d.giveaways||[];
-    const active=items.find(g=>g.can_join===true);
+    const active=items.find(g=>g.status==="active")||items.find(g=>g.can_join===true);
     const homeCard=el("homeGiveawayCard");
     if(homeCard)homeCard.hidden=false;
     if(el("homeGiveawayTitle"))el("homeGiveawayTitle").textContent=active?active.title:"VIP Giveaway";
