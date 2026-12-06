@@ -34,6 +34,9 @@ class LedgerContractTests(unittest.TestCase):
         app_text = (ROOT / "app.py").read_text(encoding="utf-8")
         restore_text = (ROOT / "restore_backup.py").read_text(encoding="utf-8")
         self.assertIn("CREATE TABLE IF NOT EXISTS points_ledger", main_text)
+        self.assertIn("backfill_legacy_opening_balances", main_text)
+        self.assertIn("opening-balance:", main_text)
+        self.assertIn("point_ledger_total_mismatch", (ROOT / "finance_reconciliation.py").read_text(encoding="utf-8"))
         self.assertIn("AD_DAILY_CAP = 20", main_text)
         self.assertIn("ADSUN_MAX_AGE_SECONDS = 15 * 60", main_text)
         self.assertIn('"/api/admin/finance"', app_text)
@@ -112,6 +115,30 @@ class PointsLedgerBehaviorTests(unittest.TestCase):
     def track(self, *ids):
         self.loop_users.extend(ids)
         return ids
+
+    def test_legacy_points_receive_one_idempotent_opening_balance_entry(self):
+        uid = int(time.time() * 1000) % 1_000_000_000_000 + 705_000_000_000
+        self.track(uid)
+
+        async def run():
+            async with self.core.db_pool.acquire() as conn:
+                await conn.execute("INSERT INTO users(user_id,points) VALUES($1,161)",uid)
+                await conn.execute(
+                    """INSERT INTO points_ledger(user_id,delta,balance_after,reason,reference_type,reference_id,idempotency_key)
+                       VALUES($1,10,161,'ad_adsun','ad_adsun','legacy-event',$2)""",
+                    uid,f"legacy-event:{uid}")
+                await self.core.backfill_legacy_opening_balances(conn)
+                await self.core.backfill_legacy_opening_balances(conn)
+                rows=await conn.fetch("SELECT ledger_id,delta,balance_after,reason FROM points_ledger WHERE user_id=$1 ORDER BY ledger_id",uid)
+                total=await conn.fetchval("SELECT SUM(delta) FROM points_ledger WHERE user_id=$1",uid)
+            return rows,int(total)
+        rows,total=self.run_async(run())
+        self.assertEqual(len(rows),2)
+        self.assertEqual(int(rows[0]["delta"]),151)
+        self.assertEqual(int(rows[0]["balance_after"]),151)
+        self.assertEqual(rows[0]["reason"],"Opening balance")
+        self.assertEqual(int(rows[1]["delta"]),10)
+        self.assertEqual(total,161)
 
     def test_ledger_matches_points_for_new_activity(self):
         uid = int(time.time() * 1000) % 1_000_000_000_000 + 700_000_000_000
