@@ -59,6 +59,13 @@ def json_response(data, status=200):
     return web.json_response(data, status=status, dumps=lambda obj: json.dumps(obj, default=json_default))
 
 
+def reward_points_or_none(amount):
+    try:
+        return core.usdt_to_points_exact(amount)
+    except ValueError:
+        return None
+
+
 def parse_amount(value):
     try:
         amount = Decimal(str(value))
@@ -1883,7 +1890,15 @@ async def api_campaigns(request):
         async with semaphore:
             return await _campaign_is_public_channel(row["chat_id"])
     allowed = await asyncio.gather(*(check_channel(row) for row in rows))
-    campaigns = [{"id":r["campaign_id"],"title":r["title"],"link":r["channel_link"],"target":r["target_members"],"joined":r["verified_joins"],"reward":str(r["reward_per_join"]),"reward_points":int((r["reward_per_join"]*core.POINTS_PER_USDT).to_integral_value(rounding=core.ROUND_DOWN)),"is_test":r["is_test"],"status":r["my_status"]} for r, is_channel in zip(rows, allowed) if is_channel]
+    campaigns = []
+    for r, is_channel in zip(rows, allowed):
+        if not is_channel:
+            continue
+        points = reward_points_or_none(r["reward_per_join"])
+        campaigns.append({"id":r["campaign_id"],"title":r["title"],"link":r["channel_link"],
+            "target":r["target_members"],"joined":r["verified_joins"],"reward":str(r["reward_per_join"]),
+            "reward_points":points,"reward_points_exact":points is not None,
+            "is_test":r["is_test"],"status":r["my_status"]})
     return json_response({"campaigns":campaigns})
 
 
@@ -2028,9 +2043,10 @@ async def api_my_campaigns(request):
     items=[]
     for r in rows:
         remaining = max(Decimal("0"), r["total_budget"] - r["spent"])
+        points = reward_points_or_none(r["reward_per_join"])
         items.append({"id":r["campaign_id"],"title":r["title"],"link":r["channel_link"],
           "target":r["target_members"],"joined":r["verified_joins"],
-          "reward":str(r["reward_per_join"]),"reward_points":int((r["reward_per_join"]*core.POINTS_PER_USDT).to_integral_value(rounding=core.ROUND_DOWN)),
+          "reward":str(r["reward_per_join"]),"reward_points":points,"reward_points_exact":points is not None,
           "budget":str(r["total_budget"]),"gross_budget":str(r["gross_budget"] or r["total_budget"]),
           "commission":str(r["commission_amount"] or 0),"commission_percent":str(r["commission_rate"] or 0),
           "spent":str(r["spent"]),"remaining":str(remaining),"status":r["status"],
@@ -2275,8 +2291,9 @@ async def api_history(request):
             "network":"","status":"pending","explanation":f"{r['title']}: completion is awaiting verification. No points have been credited yet.",
             "pending_reason":"Waiting for official task verification.","txid":"","created_at":r["created_at"].isoformat()})
     for r in pending_campaigns:
-        pending_points = int((Decimal(r["reward_per_join"])*core.POINTS_PER_USDT).to_integral_value(rounding=core.ROUND_DOWN))
-        items.append({"id":r["join_id"],"type":"Campaign reward","amount":f"+{pending_points:,} points if verified",
+        pending_points = reward_points_or_none(r["reward_per_join"])
+        amount_label = f"+{pending_points:,} points if verified" if pending_points is not None else "USDT reward needs admin precision review"
+        items.append({"id":r["join_id"],"type":"Campaign reward","amount":amount_label,
             "network":"","status":"pending","explanation":f"{r['title']}: Telegram membership verification is still pending. The advertiser-funded reward is credited after verification.",
             "pending_reason":"Waiting for campaign verification.","txid":"","created_at":r["created_at"].isoformat()})
     items.sort(key=lambda x:x["created_at"],reverse=True)
