@@ -417,6 +417,156 @@ async def api_achievements(request):
     })
 
 
+async def api_earning_journey(request):
+    """A read-only overview of lifetime earnings, level, daily goal and milestones."""
+    uid = request["tg_user"]["id"]
+    today_start = core.utc_day_start()
+    async with core.db_pool.acquire() as c:
+        total = int(await c.fetchval(
+            "SELECT COALESCE(SUM(delta),0) FROM points_ledger WHERE user_id=$1 AND delta>0", uid) or 0)
+        today = int(await c.fetchval(
+            "SELECT COALESCE(SUM(delta),0) FROM points_ledger WHERE user_id=$1 AND delta>0 AND created_at >= $2",
+            uid, today_start) or 0)
+        goal = await c.fetchval("SELECT goal_points FROM user_daily_goals WHERE user_id=$1", uid)
+        tasks = int(await c.fetchval(
+            "SELECT COUNT(*) FROM submissions WHERE user_id=$1 AND status='approved'", uid) or 0)
+        referrals = int(await c.fetchval(
+            "SELECT COUNT(*) FROM users WHERE referred_by=$1", uid) or 0)
+        joins = int(await c.fetchval(
+            "SELECT COUNT(*) FROM campaign_joins WHERE user_id=$1 AND status='approved'", uid) or 0)
+        checkin = await c.fetchrow(
+            "SELECT checkin_date,streak_day FROM daily_checkins WHERE user_id=$1 ORDER BY checkin_date DESC LIMIT 1", uid)
+    goal = int(goal or 100)
+    levels = [
+        (0, "Starter"), (1000, "Bronze"), (5000, "Silver"),
+        (10000, "Gold"), (25000, "Platinum"), (50000, "Diamond"),
+        (100000, "Legend"),
+    ]
+    level_index = max(i for i, item in enumerate(levels) if total >= item[0])
+    threshold, level_name = levels[level_index]
+    next_level = levels[level_index + 1] if level_index + 1 < len(levels) else None
+    if next_level:
+        next_target, next_name = next_level
+        level_progress = total - threshold
+        level_target = next_target - threshold
+        next_milestone = {"name": next_name, "points_remaining": max(0, next_target-total), "total_points": next_target}
+    else:
+        level_progress = level_target = 0
+        next_milestone = None
+    streak = int(checkin["streak_day"]) if checkin and (today_start.date()-checkin["checkin_date"]).days <= 1 else 0
+    return json_response({
+        "total_earned": total, "total_earned_usdt": f"{Decimal(total)/core.POINTS_PER_USDT:.3f}",
+        "today_earned": today, "daily_goal": goal, "daily_goal_progress": min(today, goal),
+        "daily_goal_percent": min(100, int(today*100/goal)),
+        "level": level_index+1, "level_name": level_name,
+        "level_progress": level_progress, "level_target": level_target,
+        "next_milestone": next_milestone, "streak_day": streak,
+        "stats": {"approved_tasks": tasks, "referrals": referrals, "campaigns": joins},
+    })
+
+
+async def api_daily_goal_save(request):
+    uid = request["tg_user"]["id"]
+    data = await body_json(request)
+    try:
+        goal = int(data.get("goal_points"))
+    except (TypeError, ValueError):
+        raise web.HTTPBadRequest(text="Daily goal must be a whole number.")
+    if isinstance(data.get("goal_points"), bool) or goal < 10 or goal > 100000:
+        raise web.HTTPBadRequest(text="Choose a daily goal between 10 and 100,000 points.")
+    async with core.db_pool.acquire() as c:
+        await c.execute(
+            """INSERT INTO user_daily_goals(user_id,goal_points,updated_at)
+               VALUES($1,$2,NOW())
+               ON CONFLICT(user_id) DO UPDATE SET goal_points=EXCLUDED.goal_points,updated_at=NOW()""",
+            uid, goal,
+        )
+    return json_response({"ok": True, "goal_points": goal})
+
+
+async def api_daily_missions(request):
+    """Daily activity challenges; mission cards never mint a separate unbudgeted bonus."""
+    uid = request["tg_user"]["id"]
+    today_start = core.utc_day_start()
+    today = today_start.date()
+    base_reward = max(1, int(await core.get_setting("daily_checkin_reward", 10)))
+    weekly_bonus = max(0, int(await core.get_setting("daily_checkin_weekly_bonus", 40)))
+    cap = int(await core.get_setting("ads_daily_cap", core.AD_DAILY_CAP))
+    async with core.db_pool.acquire() as c:
+        checkin = await c.fetchrow(
+            "SELECT streak_day,reward_points FROM daily_checkins WHERE user_id=$1 AND checkin_date=$2", uid, today)
+        last = await c.fetchrow(
+            "SELECT checkin_date,streak_day FROM daily_checkins WHERE user_id=$1 ORDER BY checkin_date DESC LIMIT 1", uid)
+        ad = await c.fetchrow(
+            """SELECT COUNT(*) FILTER (WHERE delta>0) AS count,
+                      COALESCE(SUM(delta) FILTER (WHERE delta>0),0) AS points
+               FROM points_ledger WHERE user_id=$1 AND reason IN ('ad_monetag','ad_adsun')
+                 AND created_at >= $2""", uid, today_start)
+        official = await c.fetchrow(
+            """SELECT COUNT(*) FILTER (WHERE status='approved' AND created_at >= $2) AS approved_today,
+                      COUNT(*) FILTER (WHERE status='pending') AS pending,
+                      COUNT(*) FILTER (WHERE status='approved') AS approved_total
+               FROM official_task_completions WHERE user_id=$1""", uid, today_start)
+        official_open = int(await c.fetchval("SELECT COUNT(*) FROM official_tasks WHERE active=TRUE") or 0)
+        campaign = await c.fetchrow(
+            """SELECT COUNT(*) FILTER (WHERE status='approved' AND created_at >= $2) AS approved_today,
+                      COUNT(*) FILTER (WHERE status='pending') AS pending
+               FROM campaign_joins WHERE user_id=$1""", uid, today_start)
+        campaigns_open = int(await c.fetchval(
+            "SELECT COUNT(*) FROM campaigns WHERE status='active' AND is_test=FALSE AND verified_joins<target_members") or 0)
+        goal = await c.fetchval("SELECT goal_points FROM user_daily_goals WHERE user_id=$1", uid)
+        today_points = int(await c.fetchval(
+            "SELECT COALESCE(SUM(delta),0) FROM points_ledger WHERE user_id=$1 AND delta>0 AND created_at >= $2",
+            uid, today_start) or 0)
+    goal = int(goal or 100)
+    if checkin:
+        streak_day = int(checkin["streak_day"])
+        checkin_reward = int(checkin["reward_points"])
+        checkin_status = "completed"
+    else:
+        streak_day = ((int(last["streak_day"]) % 7) + 1
+                      if last and (today-last["checkin_date"]).days == 1 else 1)
+        checkin_reward = base_reward + (weekly_bonus if streak_day == 7 else 0)
+        checkin_status = "available"
+    ad_count = int(ad["count"] or 0)
+    ad_points = int(ad["points"] or 0)
+    rewarded_today = await core.rewarded_ads_today_connless(uid)
+    ads_enabled = False
+    for provider, secret in (("monetag","MONETAG_POSTBACK_SECRET"),("adsun","ADSUN_REWARD_SECRET")):
+        flag = int(await core.get_setting(f"ads_{provider}_enabled", 0))
+        policy = int(await core.get_setting(f"ads_{provider}_policy_confirmed", 0))
+        if flag and policy and os.getenv(secret, "").strip():
+            ads_enabled = True
+    official_approved = int(official["approved_today"] or 0)
+    official_pending = int(official["pending"] or 0)
+    campaign_approved = int(campaign["approved_today"] or 0)
+    campaign_pending = int(campaign["pending"] or 0)
+    missions = [
+        {"id":"daily_checkin","title":"Claim your daily reward","description":"Check in once today and keep your 7-day streak moving.",
+         "progress":1 if checkin else 0,"target":1,"reward_points":checkin_reward,"estimated_time":"10 seconds",
+         "requirement":"Open the Earn tab and claim today's check-in.","status":checkin_status,
+         "reward_timing":"Instant after claim","reward_note":"This is the existing daily check-in reward; no extra mission bonus is added."},
+        {"id":"rewarded_ad","title":"Watch a rewarded ad","description":"Watch one available approved rewarded ad.",
+         "progress":min(ad_count,1),"target":1,"reward_points":ad_points if ad_count else 0,"estimated_time":"15–60 seconds",
+         "requirement":"A provider callback must confirm the completed ad.","status":"completed" if ad_count else ("available" if ads_enabled and rewarded_today < cap else "unavailable"),
+         "reward_timing":"After provider confirmation","reward_note":"Points are credited only after the provider confirms a valued event."},
+        {"id":"official_task","title":"Complete an official task","description":"Finish one EarnWave channel, group or social task.",
+         "progress":min(official_approved,1),"target":1,"reward_points":10,"estimated_time":"1–3 minutes",
+         "requirement":"Join/follow the official destination; verification is required.","status":"completed" if official_approved else ("pending" if official_pending else ("available" if official_open else "unavailable")),
+         "reward_timing":"After verification","reward_note":"Pending means the task is awaiting verification; no points are added yet."},
+        {"id":"campaign","title":"Complete a sponsored campaign","description":"Finish one available advertiser-funded campaign.",
+         "progress":min(campaign_approved,1),"target":1,"reward_points":0,"estimated_time":"Varies by campaign",
+         "requirement":"Complete the listed action and pass its verification.","status":"completed" if campaign_approved else ("pending" if campaign_pending else ("available" if campaigns_open else "unavailable")),
+         "reward_timing":"After verification","reward_note":"The campaign card shows its exact USDT and Points reward; advertiser funds cover it."},
+        {"id":"daily_goal","title":"Reach your daily goal","description":"Build consistent progress with a goal you choose.",
+         "progress":min(today_points,goal),"target":goal,"reward_points":0,"estimated_time":"Your choice",
+         "requirement":"Earn points from eligible, verified activities.","status":"completed" if today_points>=goal else "in_progress",
+         "reward_timing":"Progress only","reward_note":"A personal goal tracks progress and does not create extra points."},
+    ]
+    return json_response({"date":today.isoformat(),"timezone":"UTC","goal_points":goal,
+                          "today_earned":today_points,"missions":missions})
+
+
 async def add_notification(c, user_id, kind, title, message, dedupe_key):
     await c.execute(
         """INSERT INTO user_notifications(user_id,kind,title,message,dedupe_key)
