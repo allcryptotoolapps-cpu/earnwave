@@ -423,6 +423,8 @@ async def api_achievements(request):
     async with core.db_pool.acquire() as c:
         completed_tasks = int(await c.fetchval(
             "SELECT COUNT(*) FROM submissions WHERE user_id=$1 AND status='approved'", uid) or 0)
+        completed_tasks += int(await c.fetchval(
+            "SELECT COUNT(*) FROM official_task_completions WHERE user_id=$1 AND status='approved'", uid) or 0)
         referrals = int(await c.fetchval(
             "SELECT COUNT(*) FROM users WHERE referred_by=$1", uid) or 0)
         campaign_joins = int(await c.fetchval(
