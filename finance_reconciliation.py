@@ -58,12 +58,17 @@ async def _run_checks(core, admin_id):
             FROM wallet w FULL OUTER JOIN ledger l ON l.advertiser_id=w.user_id
           ) balances
           WHERE ABS(wallet_reserved-ledger_reserved)>0.00000001""") or 0)})
-        checks.append({"key":"withdrawal_hold_ledger_mismatch","label":"Withdrawal request vs points hold ledger","description":"Pending, approved and paid withdrawals must each have exactly one matching points hold entry.","count":int(await conn.fetchval("""SELECT COUNT(*) FROM withdrawals w
-          LEFT JOIN points_ledger p
-            ON p.reference_type='withdrawal' AND p.reference_id=w.withdrawal_id::text
-               AND p.reason='withdraw_hold'
+        checks.append({"key":"withdrawal_hold_ledger_mismatch","label":"Withdrawal request vs points hold ledger","description":"Post-ledger-era pending, approved and paid withdrawals must each have exactly one matching points hold entry. Older requests are treated as legacy records.","count":int(await conn.fetchval("""SELECT COUNT(*) FROM withdrawals w
+          CROSS JOIN LATERAL (
+            SELECT COUNT(*) AS hold_count
+            FROM points_ledger p
+            WHERE p.reference_type='withdrawal'
+              AND p.reference_id=w.withdrawal_id::text
+              AND p.reason='withdraw_hold'
+          ) holds
           WHERE w.status IN ('pending','approved','paid')
-          AND p.ledger_id IS NULL""") or 0)})
+            AND w.created_at >= COALESCE((SELECT MIN(created_at) FROM points_ledger),NOW())
+            AND holds.hold_count<>1""") or 0)})
         checks.append({"key":"pending_user_withdrawals","label":"User withdrawals awaiting review","description":"Informational queue count; pending requests are not accounting errors.","count":int(await conn.fetchval("SELECT COUNT(*) FROM withdrawals WHERE status='pending'") or 0),"informational":True})
         checks.append({"key":"pending_advertiser_deposits","label":"Advertiser deposits awaiting review","description":"Informational queue count; pending deposits are not accounting errors.","count":int(await conn.fetchval("SELECT COUNT(*) FROM advertiser_transactions WHERE tx_type='deposit' AND status='pending'") or 0),"informational":True})
         checks.append({"key":"pending_late_deposits","label":"Late deposits awaiting manual review","description":"Informational queue count; late or unmatched chain transfers require admin review.","count":int(await conn.fetchval("SELECT COUNT(*) FROM unmatched_deposits WHERE status='pending'") or 0),"informational":True})
