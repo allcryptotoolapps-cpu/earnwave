@@ -25,11 +25,48 @@ async def _run_checks(core, admin_id):
         checks.append({"key":"negative_user_balances","label":"Negative user point balances","description":"User balances must never be below zero.","count":int(await conn.fetchval("SELECT COUNT(*) FROM users WHERE points < 0") or 0)})
         checks.append({"key":"point_ledger_balance_mismatch","label":"Points ledger vs current balance","description":"Compares each user's current points with their latest ledger balance. Users with no ledger history are excluded.","count":int(await conn.fetchval("""WITH latest AS (SELECT DISTINCT ON(user_id) user_id,balance_after FROM points_ledger ORDER BY user_id,ledger_id DESC) SELECT COUNT(*) FROM latest l JOIN users u USING(user_id) WHERE l.balance_after<>u.points""") or 0)})
         checks.append({"key":"negative_advertiser_wallets","label":"Negative advertiser wallet amounts","description":"Available and reserved USDT balances must not be negative.","count":int(await conn.fetchval("SELECT COUNT(*) FROM advertiser_wallets WHERE available < 0 OR reserved < 0") or 0)})
-        checks.append({"key":"paid_user_withdrawals_missing_txid","label":"Paid user withdrawals without TXID","description":"Every withdrawal marked paid should retain its transaction hash.","count":int(await conn.fetchval("SELECT COUNT(*) FROM withdrawals WHERE status='paid' AND COALESCE(BTRIM(txid),'')=''") or 0)})
-        checks.append({"key":"paid_advertiser_withdrawals_missing_txid","label":"Paid advertiser withdrawals without TXID","description":"Every advertiser withdrawal marked paid should retain its transaction hash.","count":int(await conn.fetchval("SELECT COUNT(*) FROM advertiser_withdrawals WHERE status='paid' AND COALESCE(BTRIM(txid),'')=''") or 0)})
+        checks.append({"key":"paid_user_withdrawals_missing_txid","label":"Paid user withdrawals missing TXID","description":"Every withdrawal marked paid should retain its transaction hash.","count":int(await conn.fetchval("SELECT COUNT(*) FROM withdrawals WHERE status='paid' AND COALESCE(BTRIM(txid),'')=''") or 0)})
+        checks.append({"key":"paid_advertiser_withdrawals_missing_txid","label":"Paid advertiser withdrawals missing TXID","description":"Every advertiser withdrawal marked paid should retain its transaction hash.","count":int(await conn.fetchval("SELECT COUNT(*) FROM advertiser_withdrawals WHERE status='paid' AND COALESCE(BTRIM(txid),'')=''") or 0)})
         checks.append({"key":"campaign_finance_unbalanced","label":"Campaign finance ledger imbalance","description":"Checks each campaign event/reference for equal debit and credit totals across ledger accounts.","count":int(await conn.fetchval("""SELECT COUNT(*) FROM (SELECT campaign_type,campaign_id,event_type,reference,ROUND(SUM(amount),8) AS net FROM campaign_finance_ledger GROUP BY campaign_type,campaign_id,event_type,reference HAVING ABS(ROUND(SUM(amount),8))>0.00000001) q""") or 0)})
+        checks.append({"key":"advertiser_reserved_vs_campaign_ledger","label":"Advertiser reserved wallet vs campaign ledger","description":"Compares each advertiser's reserved wallet amount with the net advertiser-reserved balance recorded in the campaign finance ledger.","count":int(await conn.fetchval("""WITH ledger AS (
+            SELECT advertiser_id,COALESCE(SUM(amount),0) AS reserved
+            FROM campaign_finance_ledger WHERE account='advertiser_reserved'
+            GROUP BY advertiser_id
+          )
+          SELECT COUNT(*) FROM advertiser_wallets w
+          LEFT JOIN ledger l ON l.advertiser_id=w.user_id
+          WHERE ABS(w.reserved-COALESCE(l.reserved,0))>0.00000001""") or 0)})
+        checks.append({"key":"approved_deposit_invoice_mismatch","label":"Blockchain deposit invoice vs credited wallet transaction","description":"An approved invoice must have a matching approved advertiser deposit transaction with the same TXID.","count":int(await conn.fetchval("""SELECT COUNT(*) FROM deposit_invoices i
+          LEFT JOIN advertiser_transactions t
+            ON t.invoice_id=i.invoice_id AND t.tx_type='deposit'
+          WHERE i.status='approved'
+            AND (t.tx_id IS NULL OR t.status<>'approved'
+              OR LOWER(COALESCE(t.reference,''))<>LOWER(COALESCE(i.txid,'')))""") or 0)})
+        checks.append({"key":"scheduled_backup_stale","label":"No successful off-site backup in the last 36 hours","description":"A scheduled S3-compatible backup should complete at least once every 36 hours.","count":int(await conn.fetchval("""SELECT CASE WHEN MAX(created_at) IS NULL OR MAX(created_at)<NOW()-INTERVAL '36 hours' THEN 1 ELSE 0 END
+          FROM scheduled_backup_runs WHERE status='success'""") or 0)})
+        checks.append({"key":"campaign_reserved_wallet_mismatch","label":"Advertiser reserved wallets vs campaign finance ledger","description":"The net advertiser-reserved entries in the campaign ledger must equal reserved balances across advertiser wallets.","count":int(await conn.fetchval("""WITH wallet AS (
+            SELECT user_id,COALESCE(reserved,0) AS reserved FROM advertiser_wallets
+          ), ledger AS (
+            SELECT advertiser_id,COALESCE(SUM(amount),0) AS reserved
+            FROM campaign_finance_ledger WHERE account='advertiser_reserved'
+            GROUP BY advertiser_id
+          )
+          SELECT COUNT(*) FROM (
+            SELECT COALESCE(w.user_id,l.advertiser_id) AS advertiser_id,
+                   COALESCE(w.reserved,0) AS wallet_reserved,
+                   COALESCE(l.reserved,0) AS ledger_reserved
+            FROM wallet w FULL OUTER JOIN ledger l ON l.advertiser_id=w.user_id
+          ) balances
+          WHERE ABS(wallet_reserved-ledger_reserved)>0.00000001""") or 0)})
+        checks.append({"key":"withdrawal_hold_ledger_mismatch","label":"Withdrawal request vs points hold ledger","description":"Pending, approved and paid withdrawals must each have exactly one matching points hold entry.","count":int(await conn.fetchval("""SELECT COUNT(*) FROM withdrawals w
+          LEFT JOIN points_ledger p
+            ON p.reference_type='withdrawal' AND p.reference_id=w.withdrawal_id::text
+               AND p.reason='withdraw_hold'
+          WHERE w.status IN ('pending','approved','paid')
+          AND p.ledger_id IS NULL""") or 0)})
         checks.append({"key":"pending_user_withdrawals","label":"User withdrawals awaiting review","description":"Informational queue count; pending requests are not accounting errors.","count":int(await conn.fetchval("SELECT COUNT(*) FROM withdrawals WHERE status='pending'") or 0),"informational":True})
         checks.append({"key":"pending_advertiser_deposits","label":"Advertiser deposits awaiting review","description":"Informational queue count; pending deposits are not accounting errors.","count":int(await conn.fetchval("SELECT COUNT(*) FROM advertiser_transactions WHERE tx_type='deposit' AND status='pending'") or 0),"informational":True})
+        checks.append({"key":"pending_late_deposits","label":"Late deposits awaiting manual review","description":"Informational queue count; late or unmatched chain transfers require admin review.","count":int(await conn.fetchval("SELECT COUNT(*) FROM unmatched_deposits WHERE status='pending'") or 0),"informational":True})
         findings=sum(1 for item in checks if item["count"]>0 and not item.get("informational"))
         status="warning" if findings else "clean"
         summary={"check_count":len(checks),"finding_count":findings,"checks":checks}
