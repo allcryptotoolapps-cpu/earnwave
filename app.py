@@ -326,11 +326,15 @@ async def api_daily_checkin(request):
                 last = await c.fetchrow(
                     """SELECT checkin_date,streak_day FROM daily_checkins
                        WHERE user_id=$1 ORDER BY checkin_date DESC LIMIT 1""", uid)
+                existing_reward = int(today_row["reward_points"])
                 return json_response({
                     "claimed": True, "already_claimed": True,
                     "streak_day": int(today_row["streak_day"]),
-                    "reward_points": int(today_row["reward_points"]),
-                    "base_reward": base_reward, "weekly_bonus": weekly_bonus,
+                    "reward_points": existing_reward,
+                    "base_reward": min(base_reward,existing_reward),
+                    "weekly_bonus": max(0,existing_reward-base_reward),
+                    "funded": existing_reward>0,
+                    "message": ("Funded points were already credited." if existing_reward else "Your streak is saved; no funded points were available for this check-in."),
                     "next_reset": "00:00 UTC",
                 })
 
