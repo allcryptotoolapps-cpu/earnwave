@@ -9,7 +9,7 @@ MAX_IMAGE_BYTES = 1024 * 1024
 ALLOWED_MIME = {"image/jpeg", "image/png", "image/webp"}
 DEFAULT_REWARD_POINTS = 100
 VALID_PROVIDERS = {"monetag", "adsun", "other"}
-VALID_CATEGORIES = {"adult", "sexual", "gambling", "betting", "casino", "alcohol", "nicotine", "drugs", "weapons", "scam", "extremism", "self_harm", "counterfeit", "unsafe_supplements", "illegal_services", "other"}
+VALID_CATEGORIES = {"adult", "sexual", "gambling", "betting", "casino", "alcohol", "nicotine", "drugs", "weapons", "scam", "extremism", "self_harm", "counterfeit", "unsafe_supplements", "predatory_loans", "illegal_services", "other"}
 
 
 def _json(data, status=200):
@@ -33,7 +33,7 @@ async def setup_database(core):
           report_id BIGSERIAL PRIMARY KEY,
           user_id BIGINT NOT NULL,
           provider TEXT NOT NULL CHECK(provider IN ('monetag','adsun','other')),
-          category TEXT NOT NULL CHECK(category IN ('adult','sexual','gambling','betting','casino','alcohol','nicotine','drugs','weapons','scam','extremism','self_harm','counterfeit','unsafe_supplements','illegal_services','other')),
+          category TEXT NOT NULL CHECK(category IN ('adult','sexual','gambling','betting','casino','alcohol','nicotine','drugs','weapons','scam','extremism','self_harm','counterfeit','unsafe_supplements','predatory_loans','illegal_services','other')),
           description TEXT NOT NULL DEFAULT '',
           image_mime TEXT NOT NULL,
           image_bytes BYTEA NOT NULL,
