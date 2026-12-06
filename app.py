@@ -424,7 +424,7 @@ async def api_earning_journey(request):
     uid = request["tg_user"]["id"]
     today_start = core.utc_day_start()
     async with core.db_pool.acquire() as c:
-        eligible_reasons = ["task","campaign","referral","ad_monetag","ad_adsun","daily_checkin","daily_knowledge","skill_challenge","community_job","sponsor_challenge","community_contribution","official_task"]
+        eligible_reasons = ["task","campaign","referral","ad_monetag","ad_adsun","daily_checkin","daily_mission_bonus","daily_knowledge","skill_challenge","community_job","sponsor_challenge","community_contribution","official_task"]
         total = int(await c.fetchval(
             """SELECT COALESCE(SUM(delta),0) FROM points_ledger
                WHERE user_id=$1 AND delta>0 AND reason=ANY($2::text[])""", uid, eligible_reasons) or 0)
@@ -542,7 +542,7 @@ async def api_daily_missions(request):
             """SELECT COALESCE(SUM(delta),0) FROM points_ledger
                WHERE user_id=$1 AND delta>0 AND created_at >= $2
                  AND reason=ANY($3::text[])""", uid, today_start,
-            ["task","campaign","referral","ad_monetag","ad_adsun","daily_checkin","daily_knowledge","skill_challenge","community_job","sponsor_challenge","community_contribution","official_task"]) or 0)
+            ["task","campaign","referral","ad_monetag","ad_adsun","daily_checkin","daily_mission_bonus","daily_knowledge","skill_challenge","community_job","sponsor_challenge","community_contribution","official_task"]) or 0)
     goal = int(goal or 100)
     if checkin:
         streak_day = int(checkin["streak_day"])
@@ -723,13 +723,13 @@ async def admin_daily_mission_funds(request):
     await require_admin(request)
     async with core.db_pool.acquire() as c:
         rows = await c.fetch(
-            """SELECT f.fund_id,f.provider,f.report_date,f.funded_usdt,f.funded_points,
+            """SELECT f.fund_id,f.source_revenue_id,f.provider,f.report_date,f.funded_usdt,f.funded_points,
                       f.remaining_points,f.created_at,r.revenue_usdt
                FROM daily_mission_funds f JOIN provider_revenue_entries r
                  ON r.revenue_id=f.source_revenue_id
                ORDER BY f.fund_id DESC LIMIT 100""")
     return json_response({"bonus_points":int(await core.get_setting("daily_mission_bonus_points",10)),
-        "items":[{"id":int(x["fund_id"]),"provider":x["provider"],"date":x["report_date"].isoformat(),
+        "items":[{"id":int(x["fund_id"]),"source_revenue_id":int(x["source_revenue_id"]),"provider":x["provider"],"date":x["report_date"].isoformat(),
                   "funded_usdt":str(x["funded_usdt"]),"funded_points":int(x["funded_points"]),
                   "remaining_points":int(x["remaining_points"]),"source_report_usdt":str(x["revenue_usdt"]),
                   "created_at":x["created_at"].isoformat()} for x in rows]})
@@ -2661,8 +2661,10 @@ async def admin_ad_revenue_list(request):
     await require_admin(request)
     async with core.db_pool.acquire() as c:
         rows = await c.fetch(
-            """SELECT revenue_id,provider,report_date,impressions,revenue_usdt,note,updated_at
-               FROM provider_revenue_entries ORDER BY report_date DESC,provider LIMIT 90""")
+            """SELECT r.revenue_id,r.provider,r.report_date,r.impressions,r.revenue_usdt,r.note,r.updated_at,
+                      COALESCE((SELECT SUM(f.funded_usdt) FROM daily_mission_funds f
+                                WHERE f.source_revenue_id=r.revenue_id),0) AS allocated_usdt
+               FROM provider_revenue_entries r ORDER BY r.report_date DESC,r.provider LIMIT 90""")
     return json_response({"items":[
         {"id":int(r["revenue_id"]),"provider":r["provider"],"date":r["report_date"].isoformat(),
          "impressions":int(r["impressions"]),"revenue_usdt":str(r["revenue_usdt"]),
