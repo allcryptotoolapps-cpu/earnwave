@@ -3,7 +3,7 @@ from aiohttp import web
 import os
 import json
 
-ALLOWED_EXCLUSIONS = {"adult","sexual","gambling","betting","casino","alcohol","nicotine","drugs","weapons","scam","extremism","self_harm","counterfeit","unsafe_supplements","predatory_loans"}
+ALLOWED_EXCLUSIONS = {"adult","sexual","gambling","betting","casino","alcohol","nicotine","drugs","weapons","scam","extremism","self_harm","counterfeit","unsafe_supplements","predatory_loans","illegal_services"}
 DEFAULT_EXCLUSIONS = sorted(ALLOWED_EXCLUSIONS)
 
 DEFAULTS = {
@@ -102,6 +102,11 @@ async def admin_save(request):
         for key,value in values.items():
             await c.execute("""INSERT INTO settings(key,value) VALUES($1,$2)
               ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value""",key,value)
+        await c.execute("""INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail)
+            VALUES($1,'update_ad_provider_policy','ad_provider','all',$2::jsonb)""",
+            request["tg_user"]["id"],json.dumps({"provider_exclusions":exclusions,
+                "monetag_enabled":monetag_enabled,"adsun_enabled":adsun_enabled,
+                "monetag_policy_confirmed":monetag_policy,"adsun_policy_confirmed":adsun_policy}))
     return web.json_response({"ok":True,"message":"Ad settings saved."})
 
 def register_routes(app,core,require_admin):
