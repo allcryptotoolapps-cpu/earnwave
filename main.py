@@ -1039,6 +1039,12 @@ async def classify_and_record_deposit(network, txid, submitter_id=None):
     async with db_pool.acquire() as conn:
         async with conn.transaction():
             await refresh_deposit_invoice_windows(conn)
+            vip_reused = await conn.fetchval(
+                """SELECT 1 FROM vip_purchase_orders
+                   WHERE network=$1 AND LOWER(REPLACE(txid,'0x',''))=$2
+                     AND status IN ('pending','approved') LIMIT 1""", network, raw)
+            if vip_reused:
+                return {"ok": False, "status": "not_accepted", "reason": "This transaction hash is already reserved for a VIP membership payment."}
             existing = await conn.fetchrow("SELECT kind, record_id FROM deposit_txid_registry WHERE txid=$1", raw)
             if existing:
                 return {
@@ -1204,6 +1210,14 @@ async def approve_pending_deposit(admin_id, proof_id):
     async with db_pool.acquire() as conn:
         async with conn.transaction():
             await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", normalize_txid(row["reference"]))
+            vip_reused = await conn.fetchval(
+                """SELECT 1 FROM vip_purchase_orders
+                   WHERE network=$1 AND LOWER(REPLACE(txid,'0x',''))=$2
+                     AND status IN ('pending','approved') LIMIT 1""",
+                row["network"], normalize_txid(row["reference"]),
+            )
+            if vip_reused:
+                return {"ok": False, "error": "This transaction hash is already reserved for a VIP membership payment."}
             current = await conn.fetchrow(
                 """SELECT * FROM advertiser_transactions
                    WHERE tx_id=$1 AND tx_type='deposit' AND status='pending'
@@ -1272,6 +1286,14 @@ async def credit_late_deposit(admin_id, record_id):
     async with db_pool.acquire() as conn:
         async with conn.transaction():
             await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", normalize_txid(record["txid"]))
+            vip_reused = await conn.fetchval(
+                """SELECT 1 FROM vip_purchase_orders
+                   WHERE network=$1 AND LOWER(REPLACE(txid,'0x',''))=$2
+                     AND status IN ('pending','approved') LIMIT 1""",
+                record["network"], normalize_txid(record["txid"]),
+            )
+            if vip_reused:
+                return {"ok": False, "error": "This transaction hash is already reserved for a VIP membership payment."}
             current = await conn.fetchrow(
                 "SELECT * FROM unmatched_deposits WHERE record_id=$1 AND status='pending' FOR UPDATE",
                 int(record_id),
