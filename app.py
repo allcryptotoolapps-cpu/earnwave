@@ -1647,11 +1647,15 @@ async def admin_vip_payment_action(request):
     if not verified: raise web.HTTPBadRequest(text="Blockchain verification failed; no membership activated.")
     async with core.db_pool.acquire() as c:
         async with c.transaction():
-            await c.execute("SELECT pg_advisory_xact_lock(hashtext($1))",order["txid"].lower())
+            normalized_txid=core.normalize_txid(order["txid"])
+            await c.execute("SELECT pg_advisory_xact_lock(hashtext($1))",normalized_txid)
             reused=await c.fetchval("""SELECT 1 FROM advertiser_transactions
                 WHERE tx_type='deposit' AND LOWER(REPLACE(reference,'0x',''))=$1 LIMIT 1""",
-                order["txid"].lower())
-            if reused: raise web.HTTPConflict(text="This transaction hash has already been used for another EarnWave deposit.")
+                normalized_txid)
+            registry_reused=await c.fetchval(
+                "SELECT 1 FROM deposit_txid_registry WHERE txid=$1 LIMIT 1",normalized_txid)
+            if reused or registry_reused:
+                raise web.HTTPConflict(text="This transaction hash has already been used or reserved for an EarnWave deposit.")
             current=await c.fetchrow("""SELECT * FROM vip_purchase_orders WHERE order_id=$1 AND status='pending' FOR UPDATE""",order_id)
             if not current: raise web.HTTPConflict(text="VIP payment was already processed.")
             sub=await activate_vip_membership(c,current["user_id"],current["plan_code"],int(order["duration_days"]),request["tg_user"]["id"])
