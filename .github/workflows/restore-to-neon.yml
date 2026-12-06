@@ -1,0 +1,152 @@
+name: Restore EarnWave backup to Neon
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_restore:
+        description: "Type RESTORE_NEON to confirm replacing data in the Neon target database"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: earnwave-neon-restore
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+      S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+      S3_ENDPOINT_URL: ${{ secrets.BACKUP_S3_ENDPOINT_URL }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_AWS_SECRET_ACCESS_KEY }}
+      AWS_REGION: ${{ vars.BACKUP_AWS_REGION || 'auto' }}
+      BACKUP_PREFIX: earnwave/backups
+      RESTORE_CONFIRMATION: ${{ inputs.confirm_restore }}
+    steps:
+      - name: Validate confirmation and required secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RESTORE_CONFIRMATION" != "RESTORE_NEON" ]]; then
+            echo "::error::Confirmation text did not match. No database changes were made."
+            exit 1
+          fi
+          for name in DATABASE_URL S3_BUCKET S3_ENDPOINT_URL AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing required secret for ${name}"
+              exit 1
+            fi
+          done
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download latest verified R2 backup
+        run: |
+          python - <<'PY'
+          import boto3, gzip, hashlib, json, os
+          from botocore.config import Config
+
+          client = boto3.client(
+              "s3",
+              endpoint_url=os.environ["S3_ENDPOINT_URL"],
+              aws_access_key_id=os.environ["AWS_ACCESS_KEY_ID"],
+              aws_secret_access_key=os.environ["AWS_SECRET_ACCESS_KEY"],
+              region_name=os.getenv("AWS_REGION", "auto"),
+              config=Config(signature_version="s3v4"),
+          )
+          bucket = os.environ["S3_BUCKET"]
+          prefix = os.environ.get("BACKUP_PREFIX", "earnwave/backups").strip("/")
+          objects = []
+          for page in client.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix + "/"):
+              objects.extend(item for item in page.get("Contents", []) if item["Key"].endswith(".json.gz"))
+          if not objects:
+              raise SystemExit("No backup archives found in R2.")
+          latest = max(objects, key=lambda item: item["LastModified"])
+          response = client.get_object(Bucket=bucket, Key=latest["Key"])
+          data = response["Body"].read()
+          digest = hashlib.sha256(data).hexdigest()
+          expected = response.get("Metadata", {}).get("sha256", "")
+          if not expected or digest != expected:
+              raise SystemExit("R2 backup checksum does not match its object metadata.")
+          archive = json.loads(gzip.decompress(data))
+          if archive.get("format") != "earnwave-json-backup-v1" or "users" not in archive.get("tables", {}):
+              raise SystemExit("Backup format invalid or users table missing.")
+          with open("earnwave-neon-restore.json.gz", "wb") as handle:
+              handle.write(data)
+          with open("neon-restore-manifest.json", "w") as handle:
+              json.dump({
+                  "key": latest["Key"], "sha256": digest,
+                  "row_counts": {name: len(rows) for name, rows in archive["tables"].items()}
+              }, handle)
+          print(json.dumps({
+              "backup_key": latest["Key"], "sha256": digest,
+              "table_count": len(archive["tables"]),
+              "total_rows": sum(len(rows) for rows in archive["tables"].values())
+          }))
+          PY
+
+      - name: Restore into Neon
+        run: |
+          printf 'RESTORE\n' | python restore_backup.py earnwave-neon-restore.json.gz --force
+
+      - name: Verify restored data and balances
+        run: |
+          python - <<'PY'
+          import asyncio, json, os
+          import asyncpg
+
+          async def main():
+              with open("neon-restore-manifest.json") as handle:
+                  manifest = json.load(handle)
+              conn = await asyncpg.connect(os.environ["DATABASE_URL"])
+              try:
+                  mismatches = []
+                  for table, expected in manifest["row_counts"].items():
+                      safe = table.replace('"', '""')
+                      actual = await conn.fetchval(f'SELECT COUNT(*) FROM "public"."{safe}"')
+                      if actual != expected:
+                          mismatches.append({"table": table, "expected": expected, "actual": actual})
+                  negative_users = await conn.fetchval("SELECT COUNT(*) FROM users WHERE points < 0")
+                  negative_wallets = await conn.fetchval(
+                      "SELECT COUNT(*) FROM advertiser_wallets WHERE available < 0 OR reserved < 0"
+                  )
+                  ledger_mismatches = await conn.fetchval(
+                      """SELECT COUNT(*) FROM users u
+                         WHERE u.points <> COALESCE(
+                           (SELECT l.balance_after FROM points_ledger l
+                            WHERE l.user_id=u.user_id
+                            ORDER BY l.ledger_id DESC LIMIT 1), u.points
+                         )"""
+                  )
+                  result = {
+                      "backup_key": manifest["key"],
+                      "tables_checked": len(manifest["row_counts"]),
+                      "row_count_mismatches": mismatches,
+                      "negative_user_balances": negative_users,
+                      "negative_advertiser_wallets": negative_wallets,
+                      "points_ledger_balance_mismatches": ledger_mismatches
+                  }
+                  print(json.dumps(result, indent=2))
+                  if mismatches or negative_users or negative_wallets or ledger_mismatches:
+                      raise SystemExit("Neon restore verification failed.")
+                  print("NEON RESTORE VERIFIED")
+              finally:
+                  await conn.close()
+
+          asyncio.run(main())
+          PY
