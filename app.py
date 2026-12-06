@@ -1569,6 +1569,10 @@ async def api_create_campaign(request):
         raise web.HTTPBadRequest(text=getattr(exc, "text", None) or "Invalid reward per join.")
     if reward < Decimal("0.01"):
         raise web.HTTPBadRequest(text="Reward per join must be at least 0.01 USDT (10 points).")
+    try:
+        core.usdt_to_points_exact(reward)
+    except ValueError:
+        raise web.HTTPBadRequest(text="Reward per join must use 0.001 USDT increments so the points amount is exact.")
 
     try:
         chat = await core.get_public_chat(link)
@@ -1770,7 +1774,10 @@ async def api_verify_campaign(request):
             if campaign["verified_joins"]>=campaign["target_members"]: raise web.HTTPConflict(text="Campaign target reached")
             reward=campaign["reward_per_join"]; spent=campaign["spent"]+reward
             if spent>campaign["total_budget"]: raise web.HTTPConflict(text="Campaign budget exhausted")
-            points=int((reward*core.POINTS_PER_USDT).to_integral_value(rounding=core.ROUND_DOWN))
+            try:
+                points=core.usdt_to_points_exact(reward)
+            except ValueError:
+                raise web.HTTPConflict(text="Campaign reward precision needs admin review; no points were credited.")
             if points<1: raise web.HTTPBadRequest(text="Reward is too small")
             w=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",campaign["advertiser_id"])
             if not w or w["reserved"]<reward: raise web.HTTPConflict(text="Campaign accounting needs admin review")
