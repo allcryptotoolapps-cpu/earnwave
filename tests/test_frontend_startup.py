@@ -113,3 +113,10 @@ class FrontendStartupTests(unittest.TestCase):
         self.assertIn("start_polling", APP)
         self.assertIn("handle_signals=False", APP)
         self.assertIn("close_bot_session=False", APP)
+
+
+class TopbarStyleTests(unittest.TestCase):
+    def test_topbar_is_rounded_card(self):
+        html = (Path(__file__).resolve().parents[1] / "web" / "index.html").read_text()
+        self.assertIn("border:1px solid rgba(255,255,255,.08);border-radius:18px;", html)
+        self.assertIn("header.topbar{top:6px}", html)
