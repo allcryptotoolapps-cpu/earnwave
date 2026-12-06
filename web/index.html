@@ -1876,18 +1876,6 @@ async function loadDailyMissions(){
     const items=Array.isArray(d.missions)?d.missions:[];
     if(!items.length){showError("dailyMissionList","No missions today","Come back after the next UTC reset.");return;}
     const labels={completed:"Completed",pending:"Pending",available:"Available",unavailable:"Unavailable",in_progress:"In progress"};
-    const bonus=d.completion_bonus||{};
-    const bonusPoints=Number(bonus.points||0);
-    const bonusState=bonus.claimed?"Claimed":bonus.claimable?"Ready to claim":bonus.funded?"Complete the requirements":"Bonus pool unavailable";
-    const bonusButton=bonus.claimable?'<button class="btn" type="button" onclick="claimDailyMissionBonus()">Claim +'+bonusPoints.toLocaleString()+' pts</button>':'';
-    const bonusNote=bonus.claimed?"Today's funded completion bonus has already been credited.":bonus.claimable?"Your check-in and verified activity are complete.":bonus.funded?esc(bonus.requirement||"Complete today's requirements to unlock the bonus."):"EarnWave will show this bonus when the administrator-funded provider revenue pool has enough points.";
-    const bonusCard='<div class="panel" style="margin-bottom:12px"><div class="row"><div style="flex:1"><span class="eyebrow">Funded daily reward</span><h3>Daily Completion Bonus</h3></div><span class="badge '+(bonus.claimed?"green":bonus.claimable?"green":"")+'">'+esc(bonusState)+'</span></div><div class="cell"><span>One claim per UTC day</span><strong>+'+bonusPoints.toLocaleString()+' pts</strong></div><p class="note">'+bonusNote+'</p>'+bonusButton+'<p class="sub">'+esc(bonus.funding_note||"Paid only from the funded mission pool; no unfunded points are created.")+'</p></div>';
-    box.innerHTML=bonusCard+items.map(m=>{
-      const progress=Number(m.progress||0),target=Math.max(1,Number(m.target||1));
-      const pct=Math.min(100,Math.round(progress/target*100));
-      const amount=Number(m.reward_points||0)>0?"+"+Number(m.reward_points).toLocaleString()+" pts":(m.id==="campaign"?"Varies":"Progress only");
-      return '<div class="panel" style="margin-bottom:10px"><div class="row"><span class="tile gold">✦</span><div style="flex:1;min-width:0"><h3>'+esc(m.title)+'</h3><p>'+esc(m.description)+'</p></div><span class="badge '+(m.status==="completed"?"green":m.status==="pending"?"yellow":"")+'">'+esc(labels[m.status]||m.status)+'</span></div><div class="cell"><span>'+progress.toLocaleString()+' / '+target.toLocaleString()+'</span><strong>'+esc(amount)+'</strong></div><div style="height:5px;border-radius:99px;background:var(--line);overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--accent);border-radius:99px"></div></div><p class="note">'+esc(m.requirement)+' · '+esc(m.estimated_time)+'</p><p class="sub">'+esc(m.reward_timing)+'. '+esc(m.reward_note)+'</p></div>';
-    }).join("");
     const bonus=d.completion_bonus||{},bonusBox=el("dailyMissionBonus");
     if(bonusBox){
       const pts=Number(bonus.points||0);
