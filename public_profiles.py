@@ -87,8 +87,8 @@ async def _stats(conn, uid):
       "SELECT COUNT(*) FROM campaign_joins WHERE user_id=$1 AND status='approved'",uid) or 0)
     points = int(await conn.fetchval("""SELECT COALESCE(SUM(delta),0) FROM points_ledger
       WHERE user_id=$1 AND delta>0 AND reason=ANY($2::text[])""",uid,
-      ["task","campaign","referral","ad_monetag","ad_adsun","daily_checkin",
-       "daily_mission_bonus","official_task"]) or 0)
+      ["task","campaign","referral","ad_monetag","ad_adsun","daily_checkin","daily_mission_bonus",
+       "daily_knowledge","skill_challenge","community_job","sponsor_challenge","community_contribution","official_task"]) or 0)
     return {"tasks":tasks,"referrals":referrals,"campaigns":campaigns,"points":points}
 
 async def achievements(request):
