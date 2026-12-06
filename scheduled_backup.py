@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 from datetime import datetime, timezone
+from decimal import Decimal
 
 import boto3
 from botocore.config import Config
@@ -56,7 +57,7 @@ async def export_database():
                 f'''SELECT COALESCE({aggregate}, '[]'::jsonb)
                     FROM "public"."{safe}" AS t'''
             )
-            export["tables"][name] = json.loads(rows) if isinstance(rows, str) else (rows or [])
+            export["tables"][name] = json.loads(rows, parse_float=Decimal) if isinstance(rows, str) else (rows or [])
     raw = json.dumps(export, default=str, separators=(",", ":")).encode("utf-8")
     compressed = gzip.compress(raw, compresslevel=6)
     return compressed, len(export["tables"])
