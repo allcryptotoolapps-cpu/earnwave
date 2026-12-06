@@ -3174,6 +3174,7 @@ async def create_web_app():
     app.router.add_get("/api/reward-transparency", api_reward_transparency)
     app.router.add_post("/api/daily-checkin/claim", api_daily_checkin)
     public_profiles.register_routes(app, core, require_admin)
+    app.router.add_get("/api/achievements", api_achievements)  # Keep the existing earning-journey milestone feed.
     app.router.add_get("/api/announcements", api_announcements)
     app.router.add_get("/api/support/tickets", api_support_tickets)
     app.router.add_post("/api/support/tickets", api_support_ticket_create)
