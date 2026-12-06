@@ -54,6 +54,8 @@ class LaunchReadinessContractTests(unittest.TestCase):
         self.assertIn('client.get_object(Bucket=os.environ["S3_BUCKET"], Key=key)', backup)
         self.assertIn("stored_digest != digest", backup)
         self.assertIn("BACKUP_RETENTION_DAYS", backup)
+        self.assertIn("ORDER BY kcu.ordinal_position", backup)
+        self.assertIn("jsonb_agg(to_jsonb(t) ORDER BY", backup)
 
     def test_campaign_destination_and_creative_are_held_for_manual_review(self):
         campaigns = (ROOT / "campaign_discovery.py").read_text(encoding="utf-8")
