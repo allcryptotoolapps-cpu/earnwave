@@ -341,23 +341,37 @@ async def api_daily_checkin(request):
                 streak_day = (int(previous["streak_day"]) % 7) + 1
             else:
                 streak_day = 1
-            reward = base_reward + (weekly_bonus if streak_day == 7 else 0)
+            desired_reward = base_reward + (weekly_bonus if streak_day == 7 else 0)
+            fund = await c.fetchrow(
+                """SELECT fund_id,remaining_points FROM daily_mission_funds
+                   WHERE remaining_points >= $1 ORDER BY fund_id LIMIT 1 FOR UPDATE""", desired_reward)
+            reward = desired_reward if fund else 0
+            if not fund and streak_day == 7 and weekly_bonus:
+                fund = await c.fetchrow(
+                    """SELECT fund_id,remaining_points FROM daily_mission_funds
+                       WHERE remaining_points >= $1 ORDER BY fund_id LIMIT 1 FOR UPDATE""", base_reward)
+                if fund:
+                    reward = base_reward
             row = await c.fetchrow(
-                """INSERT INTO daily_checkins(user_id,checkin_date,streak_day,reward_points)
-                   VALUES($1,$2,$3,$4)
+                """INSERT INTO daily_checkins(user_id,checkin_date,streak_day,reward_points,fund_id)
+                   VALUES($1,$2,$3,$4,$5)
                    ON CONFLICT(user_id,checkin_date) DO NOTHING
-                   RETURNING checkin_id""", uid, today, streak_day, reward)
+                   RETURNING checkin_id""", uid, today, streak_day, reward, fund["fund_id"] if fund and reward else None)
             if not row:
                 raise web.HTTPConflict(text="Today's check-in has already been claimed.")
-            await core.apply_points(
-                c, uid, reward, "daily_checkin", "daily_checkin",
-                str(row["checkin_id"]), f"daily_checkin:{uid}:{today.isoformat()}")
+            if reward:
+                await c.execute("UPDATE daily_mission_funds SET remaining_points=remaining_points-$1 WHERE fund_id=$2",
+                                reward, fund["fund_id"])
+                await core.apply_points(
+                    c, uid, reward, "daily_checkin", "daily_checkin",
+                    str(row["checkin_id"]), f"daily_checkin:{uid}:{today.isoformat()}")
             balance = await c.fetchval("SELECT points FROM users WHERE user_id=$1", uid)
 
     return json_response({
         "claimed": True, "already_claimed": False,
         "streak_day": streak_day, "reward_points": reward,
-        "base_reward": base_reward, "weekly_bonus": weekly_bonus,
+        "base_reward": base_reward if reward else 0, "weekly_bonus": (weekly_bonus if reward > base_reward else 0),
+        "funded": bool(reward), "message": ("Funded points reward added." if reward else "Your streak is saved. Points rewards are available when the provider-revenue pool is funded."),
         "balance": int(balance), "next_reset": "00:00 UTC",
     })
 
@@ -378,15 +392,29 @@ async def api_daily_checkin_status(request):
         streak = int(today_row["streak_day"])
         claimed = True
         reward = int(today_row["reward_points"])
+        paid_weekly = max(0,reward-base_reward)
     else:
         claimed = False
-        reward = base_reward
         streak = ((int(last["streak_day"]) % 7) + 1
                   if last and (today - last["checkin_date"]).days == 1 else 1)
+        desired = base_reward + (weekly_bonus if streak == 7 else 0)
+        async with core.db_pool.acquire() as c:
+            fund = await c.fetchrow(
+                "SELECT fund_id FROM daily_mission_funds WHERE remaining_points >= $1 ORDER BY fund_id LIMIT 1",
+                desired)
+            if not fund and streak == 7 and weekly_bonus:
+                fund = await c.fetchrow(
+                    "SELECT fund_id FROM daily_mission_funds WHERE remaining_points >= $1 ORDER BY fund_id LIMIT 1",
+                    base_reward)
+                reward = base_reward if fund else 0
+            else:
+                reward = desired if fund else 0
+        paid_weekly = max(0,reward-base_reward)
     return json_response({
         "claimed": claimed, "streak_day": streak,
-        "reward_points": reward, "base_reward": base_reward,
-        "weekly_bonus": weekly_bonus, "next_reset": "00:00 UTC",
+        "reward_points": reward, "base_reward": min(base_reward,reward),
+        "weekly_bonus": paid_weekly, "funded": reward>0,
+        "next_reset": "00:00 UTC",
     })
 
 
@@ -560,6 +588,17 @@ async def api_daily_missions(request):
                       if last and (today-last["checkin_date"]).days == 1 else 1)
         checkin_reward = base_reward + (weekly_bonus if streak_day == 7 else 0)
         checkin_status = "available"
+        async with core.db_pool.acquire() as c:
+            checkin_fund = await c.fetchrow(
+                "SELECT fund_id FROM daily_mission_funds WHERE remaining_points >= $1 ORDER BY fund_id LIMIT 1",
+                checkin_reward)
+            if not checkin_fund and streak_day == 7 and weekly_bonus:
+                checkin_fund = await c.fetchrow(
+                    "SELECT fund_id FROM daily_mission_funds WHERE remaining_points >= $1 ORDER BY fund_id LIMIT 1",
+                    base_reward)
+                checkin_reward = base_reward if checkin_fund else 0
+            elif not checkin_fund:
+                checkin_reward = 0
     ad_count = int(ad["count"] or 0)
     ad_points = int(ad["points"] or 0)
     async with core.db_pool.acquire() as c:
@@ -578,7 +617,7 @@ async def api_daily_missions(request):
         {"id":"daily_checkin","title":"Claim your daily reward","description":"Check in once today and keep your 7-day streak moving.",
          "progress":1 if checkin else 0,"target":1,"reward_points":checkin_reward,"estimated_time":"10 seconds",
          "requirement":"Open the Earn tab and claim today's check-in.","status":checkin_status,
-         "reward_timing":"Instant after claim","reward_note":"This is the existing daily check-in reward; no extra mission bonus is added."},
+         "reward_timing":"Instant after claim","reward_note":"Points are paid only from the provider-revenue-funded pool; check-in streak tracking remains available without a funded reward."},
         {"id":"rewarded_ad","title":"Watch a rewarded ad","description":"Watch one available approved rewarded ad.",
          "progress":min(ad_count,1),"target":1,"reward_points":ad_points if ad_count else 0,"estimated_time":"15–60 seconds",
          "requirement":"A provider callback must confirm the completed ad.","status":"completed" if ad_count else ("available" if ads_enabled and rewarded_today < cap else "unavailable"),
