@@ -1582,6 +1582,7 @@ function bootTelegram(){
   try { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) {}
   try { tg.onEvent("themeChanged", applyChrome); } catch (e) {}
   try { tg.onEvent("viewportChanged", applyChrome); } catch (e) {}
+  try { if(tg.BackButton&&tg.BackButton.onClick)tg.BackButton.onClick(handleTelegramBack); } catch (e) {}
 }
 function setConnection(text, kind){
   const n = el("connection");
@@ -1627,6 +1628,62 @@ function animateValue(node, end){
 function skeleton(){
   return '<div class="group"><div class="cell"><div style="flex:1"><span class="skel w80"></span><span class="skel w40"></span></div></div></div>';
 }
+let myPublicProfile=null;
+async function loadProfileEditorData(){
+  if(!tg||!tg.initData)return;
+  try{
+    myPublicProfile=await api("/api/profile/me");
+    const name=el("publicDisplayName"),avatar=el("publicAvatarStyle"),theme=el("publicProfileTheme"),frame=el("publicAvatarFrame"),visible=el("publicProfileVisible");
+    if(name)name.value=myPublicProfile.display_name||"EarnWave Member";
+    if(avatar)avatar.value=myPublicProfile.avatar_style||"obsidian";
+    if(theme)theme.value=myPublicProfile.profile_theme||"obsidian";
+    if(frame)frame.value=myPublicProfile.avatar_frame||"none";
+    if(visible)visible.checked=!!myPublicProfile.is_public;
+    const edit=el("profileEditorTitle");if(edit)edit.textContent=myPublicProfile.vip_active?"Customize VIP Profile":"Customize Profile";
+  }catch(e){console.warn("Profile settings unavailable",e);}
+}
+async function openProfileEditor(){
+  await loadProfileEditorData();
+  openSheet("profileEditorSheet");
+}
+async function savePublicProfile(){
+  const data={
+    display_name:el("publicDisplayName")?.value||"",
+    avatar_style:el("publicAvatarStyle")?.value||"obsidian",
+    profile_theme:el("publicProfileTheme")?.value||"obsidian",
+    avatar_frame:el("publicAvatarFrame")?.value||"none",
+    is_public:!!el("publicProfileVisible")?.checked
+  };
+  try{
+    myPublicProfile=await api("/api/profile/me",{method:"POST",body:JSON.stringify(data)});
+    closeSheet("profileEditorSheet");
+    toast("Your public profile was saved.");
+    haptic("success");
+  }catch(e){toast(e.message||"Could not save profile.",true);}
+}
+async function openPublicProfile(profileKey){
+  if(!/^[0-9a-f-]{36}$/i.test(String(profileKey||"")))return;
+  const box=el("publicProfileContent");
+  if(box)box.innerHTML='<div class="empty">Loading profile…</div>';
+  openSheet("publicProfileSheet");
+  try{
+    const p=await api("/api/public-profile/"+encodeURIComponent(profileKey));
+    const avatar=(p.display_name||"M").trim().slice(0,1).toUpperCase();
+    const vip=p.vip?'<span class="badge gold">VIP MEMBER</span>':"";
+    const frame=p.vip&&p.avatar_frame&&p.avatar_frame!=="none"?" · "+esc(p.avatar_frame):"";
+    const theme=esc(p.profile_theme||"obsidian");
+    const stats=p.stats||{};
+    if(box)box.innerHTML='<article class="public-profile-card" data-theme="'+theme+'"><div class="row" style="align-items:flex-start"><div class="public-avatar" data-style="'+esc(p.avatar_style||"obsidian")+'">'+esc(avatar)+'</div><div style="flex:1;min-width:0"><span class="eyebrow">EARNWAVE MEMBER</span><h2 style="margin:5px 0">'+esc(p.display_name||"Member")+'</h2>'+vip+'<p class="note">Profile frame'+frame+'</p></div></div><div class="public-profile-meta"><div><small>Leaderboard rank</small><strong>'+(p.rank?"#"+Number(p.rank).toLocaleString():"—")+'</strong></div><div><small>Total earned</small><strong>'+Number(stats.earned_points||0).toLocaleString()+' pts</strong></div><div><small>Tasks completed</small><strong>'+Number(stats.tasks||0).toLocaleString()+'</strong></div><div><small>Campaigns completed</small><strong>'+Number(stats.campaigns||0).toLocaleString()+'</strong></div><div><small>Qualified referrals</small><strong>'+Number(stats.referrals||0).toLocaleString()+'</strong></div><div><small>Member since</small><strong>'+esc(p.joined_at||"—")+'</strong></div></div></article><p class="note" style="margin-top:12px">Only information this member chose to make public is shown. Telegram account identifiers and wallet details are never displayed.</p>';
+  }catch(e){if(box)box.innerHTML='<div class="empty">'+esc(e.message||"Profile unavailable.")+'</div>';}
+}
+function handleTelegramBack(){
+  const focused=document.activeElement;
+  if(focused&&/INPUT|TEXTAREA|SELECT/.test(focused.tagName)){focused.blur();return;}
+  const sheets=[...document.querySelectorAll(".sheet-overlay:not(.hidden)")];
+  if(sheets.length){closeSheet(sheets[sheets.length-1].id);return;}
+  if(el("leaderboard")?.classList.contains("active")){navigate("home");return;}
+  if(el("profile")?.classList.contains("active")){navigate("home");return;}
+}
 function openSheet(id){
   const node = el(id);
   if (!node) return;
@@ -1635,15 +1692,16 @@ function openSheet(id){
   node.setAttribute("aria-hidden", "false");
   document.body.classList.add("sheet-open");
   haptic("light");
+  if (tg && tg.BackButton && tg.BackButton.show) { try { tg.BackButton.show(); } catch (e) {} }
   const focusable = node.querySelector("input,select,textarea");
-  if (focusable) setTimeout(() => focusable.focus(), 40);
+  if (focusable && id !== "profileEditorSheet") setTimeout(() => focusable.focus(), 40);
 }
 function closeSheet(id){
   const node = el(id);
   if (!node) return;
   node.classList.add("hidden");
   node.setAttribute("aria-hidden", "true");
-  if (!document.querySelector(".sheet-overlay:not(.hidden)")) document.body.classList.remove("sheet-open");
+  if (!document.querySelector(".sheet-overlay:not(.hidden)")) { document.body.classList.remove("sheet-open"); if (tg && tg.BackButton && tg.BackButton.hide) { try { tg.BackButton.hide(); } catch (e) {} } }
   if (lastSheetFocus && lastSheetFocus.focus) lastSheetFocus.focus();
 }
 function updateDepositAddress(){
@@ -3512,7 +3570,7 @@ async function startApp(){
 document.addEventListener("keydown", event => {
   const active = document.querySelector(".sheet-overlay:not(.hidden)");
   if (!active) return;
-  if (event.key === "Escape") { closeSheet(active.id); return; }
+  if (event.key === "Escape") { const focused=document.activeElement; if(focused&&/INPUT|TEXTAREA|SELECT/.test(focused.tagName)){focused.blur();return;} closeSheet(active.id); return; }
   if (event.key !== "Tab") return;
   const items = [...active.querySelectorAll("button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)")];
   if (!items.length) return;
