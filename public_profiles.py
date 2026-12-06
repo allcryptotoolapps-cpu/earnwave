@@ -30,9 +30,10 @@ async def setup_database(core):
           avatar_style TEXT NOT NULL DEFAULT 'obsidian',
           profile_theme TEXT NOT NULL DEFAULT 'obsidian',
           avatar_frame TEXT NOT NULL DEFAULT 'none',
-          is_public BOOLEAN NOT NULL DEFAULT TRUE,
+          is_public BOOLEAN NOT NULL DEFAULT FALSE,
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+        ALTER TABLE user_public_profiles ALTER COLUMN is_public SET DEFAULT FALSE;
         CREATE INDEX IF NOT EXISTS user_public_profiles_key_idx ON user_public_profiles(public_key);
         INSERT INTO user_public_profiles(user_id)
           SELECT user_id FROM users ON CONFLICT(user_id) DO NOTHING;
@@ -156,7 +157,7 @@ async def save_profile(request):
     avatar=str(data.get("avatar_style","obsidian")).lower()
     theme=str(data.get("profile_theme","obsidian")).lower()
     frame=str(data.get("avatar_frame","none")).lower()
-    public=data.get("is_public",True)
+    public=data.get("is_public",False)
     if avatar not in AVATAR_STYLES or theme not in PROFILE_THEMES or frame not in VIP_FRAMES or not isinstance(public,bool):
       raise web.HTTPBadRequest(text="Choose a supported profile design.")
     async with core.db_pool.acquire() as c:
