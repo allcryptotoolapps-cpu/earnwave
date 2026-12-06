@@ -78,8 +78,8 @@ class FrontendStartupTests(unittest.TestCase):
         self.assertIn('class="achievement-track"', WEB)
         self.assertIn('class="achievement-card"', WEB)
         self.assertIn('id="homeGiveawayCard" type="button" hidden', WEB)
-        self.assertIn('const active=items.find(g=>g.can_join===true)', WEB)
-        self.assertIn('if(homeCard)homeCard.hidden=!active', WEB)
+        self.assertIn('const active=items.find(g=>g.status==="active")||items.find(g=>g.can_join===true)', WEB)
+        self.assertIn('if(homeCard)homeCard.hidden=false', WEB)
         self.assertIn('data-theme="obsidian"', WEB)
         self.assertIn('data-theme="imperial"', WEB)
         self.assertIn('data-theme="jade"', WEB)
@@ -141,7 +141,7 @@ class EarnPageRedesignTests(unittest.TestCase):
             self.assertIn('id="%s"' % element_id, section)
         for handler in (
             'onclick="claimDailyCheckin()"', 'onclick="watchRewardedAd()"',
-            'onclick="watchAdsunRewardedAd()"', "onclick=\"navigate('adReports')\"",
+            'onclick="watchAdsunRewardedAd()"',
         ):
             self.assertIn(handler, section)
         self.assertIn('data-ad="monetag"', section)
@@ -167,9 +167,25 @@ class EarnPageRedesignTests(unittest.TestCase):
         self.assertIn("Your streak resets if you miss a day.", section)
         self.assertIn("Not funded yet", WEB)
         self.assertIn("The administrator-funded provider-revenue pool", WEB)
-        self.assertIn("Report an inappropriate ad", section)
+        self.assertNotIn("Report an inappropriate ad", section)
         # The long report form stays on its own page, not inside Earn.
         self.assertNotIn('id="adSafetySubmit"', section)
+
+    def test_ad_safety_report_is_easy_to_find_on_home(self):
+        home = WEB[WEB.index('<section id="home"'):WEB.index('<section id="giveaways"')]
+        earn = self.earn_section()
+        self.assertIn('class="panel report-entry-card"', home)
+        self.assertIn("navigate('adReports')", home)
+        self.assertNotIn('class="em-report"', earn)
+
+    def test_non_earn_page_headers_match_compact_earn_sizing(self):
+        self.assertIn('.section:not(#tasks) .intro h1{margin:5px 0 0;font-size:30px;', WEB)
+        self.assertIn('.section:not(#tasks) .intro .lede{margin:6px 0 0;font-size:13px;', WEB)
+
+    def test_giveaway_home_card_shows_soon_or_live(self):
+        self.assertIn('id="homeGiveawayCard" type="button" onclick="navigate(\'giveaways\')"', WEB)
+        self.assertIn('textContent=active?"LIVE":"SOON"', WEB)
+        self.assertIn('A new giveaway will be announced soon.', WEB)
 
     def test_earn_hero_uses_only_existing_frontend_data(self):
         start = WEB.index("function paintEarnHero")
