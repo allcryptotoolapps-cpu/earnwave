@@ -987,6 +987,67 @@ input:focus,textarea:focus,select:focus{border-color:rgba(225,197,140,.7);box-sh
   .achievement-card:active{transform:scale(.99)}
 }
 
+
+/* EarnWave UI customization — solid glass surfaces + semantic action colors */
+:root{
+ --surface-1:#151923;--surface-2:#1b2130;--surface-3:#222a3b;
+ --surface-border:rgba(190,202,230,.17);
+ --action-gold:#e7c56f;--action-green:#35c98b;--action-blue:#6d9cf5;
+ --action-orange:#ed9b57;--action-red:#e66b78;
+}
+/* Cards stay opaque enough to remain visually distinct. Glass is in the finish, not transparency. */
+.panel,.stat,.wallet-action,.achievement-card,.group,.earn-center,.earn-journey-panel,
+#dailyCheckinPanel,#dailyMissionList .panel,#dailyMissionBonus .panel{
+ background-color:var(--surface-1);
+ background-image:linear-gradient(145deg,#202738 0%,#171d29 58%,#141923 100%);
+ border:1px solid var(--surface-border);
+ backdrop-filter:none;-webkit-backdrop-filter:none;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.075),0 12px 28px rgba(0,0,0,.28);
+}
+.stat{background-image:linear-gradient(145deg,#202737,#171d29)}
+.wallet-action{background-image:linear-gradient(145deg,#202738,#171d29);min-height:100px}
+.earn-center,.earn-journey-panel{
+ background-image:radial-gradient(90% 100% at 100% 0%,rgba(105,127,207,.23),transparent 58%),linear-gradient(145deg,#202a40,#171e2c 62%,#151b25);
+ border-color:rgba(145,166,226,.28);
+}
+.achievement-card{
+ background-image:radial-gradient(75% 70% at 100% 0%,rgba(113,137,210,.14),transparent 60%),linear-gradient(145deg,#252c3c,#191f2b 62%,#151a24);
+ border-color:rgba(218,192,137,.24);
+}
+.sheet,.modal,.dialog{
+ background:#111620!important;
+ border:1px solid rgba(205,215,238,.2);
+ backdrop-filter:blur(26px) saturate(1.25);-webkit-backdrop-filter:blur(26px) saturate(1.25);
+}
+/* Floating chrome may use real backdrop glass; content cards do not. */
+.nav{background:rgba(8,10,15,.91);backdrop-filter:blur(24px) saturate(1.35);-webkit-backdrop-filter:blur(24px) saturate(1.35)}
+.topbar{background:transparent}
+.notification-bell{
+ color:#f5d77f;background:linear-gradient(145deg,#3a321d,#242117);
+ border:1px solid rgba(231,197,111,.48);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 14px rgba(0,0,0,.22)
+}
+.notification-bell svg{stroke:#f5d77f}
+.notification-dot{background:#ff4057;border-color:#171923}
+.btn,.hero-cta{
+ background:linear-gradient(115deg,#d9bd7c,#aa8d51 55%,#827044);
+ color:#17130b;border:1px solid rgba(255,229,170,.28);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 9px 22px rgba(0,0,0,.24)
+}
+.btn.secondary,.btn.quiet{
+ background:#252c39;color:#e6eaf2;border:1px solid rgba(197,208,230,.2);box-shadow:none
+}
+.btn.success{background:linear-gradient(120deg,#174d39,#123a2c);color:#caffdf;border:1px solid rgba(53,201,139,.42);box-shadow:none}
+.btn.danger,.btn.red{background:linear-gradient(120deg,#57252e,#391b22);color:#ffd9de;border:1px solid rgba(230,107,120,.4);box-shadow:none}
+.btn.info,.btn.blue{background:linear-gradient(120deg,#203d68,#1a2d4a);color:#d7e7ff;border:1px solid rgba(109,156,245,.4);box-shadow:none}
+.badge.green{background:rgba(53,201,139,.16);color:#a9f2cc}
+.badge.red{background:rgba(230,107,120,.16);color:#ffc3ca}
+.badge.yellow,.badge.gold{background:rgba(231,197,111,.16);color:#f5dc9b}
+.nav-btn.active{color:#f2d89a}
+.nav-btn.vip-nav,.nav-btn[data-page="vip"]{color:#e7c56f}
+input,textarea,select{background:#111722;border:1px solid rgba(197,208,230,.2)}
+input:focus,textarea:focus,select:focus{border-color:rgba(231,197,111,.65);box-shadow:0 0 0 3px rgba(231,197,111,.1)}
+
 </style>
 </head>
 <body>
