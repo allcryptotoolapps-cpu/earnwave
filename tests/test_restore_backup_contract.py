@@ -18,6 +18,10 @@ class RestoreBackupContractTests(unittest.TestCase):
         self.assertIn("ordered = dependency_order(target_tables, foreign_keys)", RESTORE)
         self.assertIn("foreign-key dependency cycle", RESTORE)
 
+    def test_restore_creates_schema_for_all_exported_community_contributions(self):
+        self.assertIn("import community_contributions", RESTORE)
+        self.assertIn("await community_contributions.setup_database(core)", RESTORE)
+
     def test_restore_rebuilds_opening_balance_and_sequences(self):
         self.assertIn("TRUNCATE TABLE", RESTORE)
         self.assertIn("opening-balance:", RESTORE)
