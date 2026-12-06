@@ -69,7 +69,8 @@ async def admin_faqs(request):
     } for r in rows]})
 
 async def admin_faq_save(request):
-    admin_id = await request.app["help_require_admin"](request)
+    await request.app["help_require_admin"](request)
+    admin_id = int(request["tg_user"]["id"])
     try:
         data = await request.json()
         slug = str(data.get("slug","")).strip().lower()
@@ -111,7 +112,8 @@ async def admin_faq_save(request):
     return web.json_response({"ok":True,"id":int(row["faq_id"])})
 
 async def admin_faq_delete(request):
-    admin_id = await request.app["help_require_admin"](request)
+    await request.app["help_require_admin"](request)
+    admin_id = int(request["tg_user"]["id"])
     try: faq_id = int(request.match_info["faq_id"])
     except Exception: raise web.HTTPBadRequest(text="Invalid FAQ ID.")
     async with request.app["help_core"].db_pool.acquire() as conn:
