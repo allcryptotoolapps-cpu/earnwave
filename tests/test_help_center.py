@@ -22,6 +22,7 @@ class HelpCenterTests(unittest.TestCase):
         seed = next(node for node in self.tree.body if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "_SEED" for t in node.targets))
         for item in ast.literal_eval(seed.value):
             with self.subTest(category=item[0], question=item[1]):
+                self.assertEqual(len(item), 5)
                 self.assertTrue(all(str(value).strip() for value in item))
 
     def test_routes_are_registered(self):
