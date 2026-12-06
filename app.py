@@ -777,9 +777,6 @@ async def admin_daily_mission_fund(request):
 
 
 async def add_notification(c, user_id, kind, title, message, dedupe_key):
-
-
-async def add_notification(c, user_id, kind, title, message, dedupe_key):
     await c.execute(
         """INSERT INTO user_notifications(user_id,kind,title,message,dedupe_key)
            VALUES($1,$2,$3,$4,$5) ON CONFLICT(dedupe_key) DO NOTHING""",
