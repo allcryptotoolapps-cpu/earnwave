@@ -57,6 +57,11 @@ class LaunchReadinessContractTests(unittest.TestCase):
         self.assertIn("ORDER BY kcu.ordinal_position", backup)
         self.assertIn("jsonb_agg(to_jsonb(t) ORDER BY", backup)
 
+    def test_scheduled_backup_preserves_exact_numeric_values(self):
+        backup = (ROOT / "scheduled_backup.py").read_text(encoding="utf-8")
+        self.assertIn("from decimal import Decimal", backup)
+        self.assertIn("json.loads(rows, parse_float=Decimal)", backup)
+
     def test_campaign_destination_and_creative_are_held_for_manual_review(self):
         campaigns = (ROOT / "campaign_discovery.py").read_text(encoding="utf-8")
         self.assertIn("VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'pending',TRUE)", campaigns)
