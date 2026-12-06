@@ -2080,12 +2080,18 @@ async def admin_finance(request):
         approved_withdrawals = await c.fetchrow(
             """SELECT COUNT(*) AS count, COALESCE(SUM(amount),0) AS points
                FROM withdrawals WHERE status='approved'""")
+        held_user_withdrawals = await c.fetchrow(
+            """SELECT COUNT(*) AS count, COALESCE(SUM(amount),0) AS points
+               FROM withdrawals WHERE status IN ('pending','approved')""")
         pending_adv = await c.fetchrow(
             """SELECT COUNT(*) AS count, COALESCE(SUM(amount),0) AS amount
                FROM advertiser_withdrawals WHERE status='pending'""")
         approved_adv = await c.fetchrow(
             """SELECT COUNT(*) AS count, COALESCE(SUM(amount),0) AS amount
                FROM advertiser_withdrawals WHERE status='approved'""")
+        held_adv_withdrawals = await c.fetchrow(
+            """SELECT COUNT(*) AS count, COALESCE(SUM(amount),0) AS amount
+               FROM advertiser_withdrawals WHERE status IN ('pending','approved')""")
         issued_rows = await c.fetch(
             """SELECT reason,
                       COALESCE(SUM(delta) FILTER (WHERE delta > 0), 0) AS total_points,
@@ -2131,8 +2137,15 @@ async def admin_finance(request):
         "day_boundary": "UTC",
         "user_points": points,
         "user_liability_usdt": usdt_points(points),
+        "user_withdrawal_liability_usdt": usdt_points(held_user_withdrawals["points"]),
+        "total_user_liability_usdt": usdt_points(points + int(held_user_withdrawals["points"] or 0)),
+        "held_user_withdrawal_points": int(held_user_withdrawals["points"]),
+        "held_user_withdrawals": {"count": int(held_user_withdrawals["count"]), "points": int(held_user_withdrawals["points"])},
         "advertiser_available_usdt": usdt_amount(available),
         "advertiser_reserved_usdt": usdt_amount(reserved),
+        "advertiser_withdrawal_liability_usdt": usdt_amount(held_adv_withdrawals["amount"]),
+        "advertiser_wallet_liability_usdt": usdt_amount(Decimal(available or 0) + Decimal(reserved or 0) + Decimal(held_adv_withdrawals["amount"] or 0)),
+        "total_platform_liabilities_usdt": usdt_amount((Decimal(points + int(held_user_withdrawals["points"] or 0)) / Decimal(1000)) + Decimal(available or 0) + Decimal(reserved or 0) + Decimal(held_adv_withdrawals["amount"] or 0)),
         "platform_revenue_usdt": usdt_amount(total_revenue),
         "ad_provider_revenue_usdt": usdt_amount(ad_provider_revenue),
         "campaign_commission_revenue_usdt": usdt_amount(campaign_commission_revenue),
