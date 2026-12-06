@@ -1832,27 +1832,29 @@ function showError(id, title, message){
 function paintPoints(id, points){ animateValue(el(id), points); }
 
 async function loadAchievements(){
-  const box = el("achievementList");
-  if (!box || !tg || !tg.initData) return;
-  try {
-    const d = await api("/api/achievements");
-    const items = Array.isArray(d.items) ? d.items : [];
-    setText("achievementCount", Number(d.unlocked || 0) + " / " + Number(d.total || items.length));
-    if (!items.length) {
-      box.innerHTML = '<div class="empty">No milestones available yet.</div>';
-      return;
-    }
-    box.innerHTML = items.map(item => {
-      const progress = Number(item.progress || 0);
-      const target = Math.max(1, Number(item.target || 1));
-      const percent = Math.min(100, Math.round(progress / target * 100));
-      const unlocked = !!item.unlocked;
-      return '<div class="panel" style="margin-bottom:10px"><div class="row"><span class="tile ' + (unlocked ? 'gold' : '') + '">' + (unlocked ? '✦' : '◇') + '</span><div style="flex:1;min-width:0"><h3>' + esc(item.title) + '</h3><p>' + esc(item.description) + '</p></div><span class="badge ' + (unlocked ? 'green' : '') + '">' + (unlocked ? 'Unlocked' : 'In progress') + '</span></div><div class="cell"><span>' + progress.toLocaleString() + ' / ' + target.toLocaleString() + '</span><strong>' + percent + '%</strong></div><div style="height:5px;border-radius:99px;background:var(--line);overflow:hidden"><div style="height:100%;width:' + percent + '%;background:var(--accent);border-radius:99px"></div></div></div>';
+  const box=el("achievementList");
+  if(!box||!tg||!tg.initData)return;
+  try{
+    const d=await api("/api/reward-achievements"),items=Array.isArray(d.items)?d.items:[];
+    setText("achievementCount",Number(d.unlocked||0)+" unlocked · "+Number(d.claimed||0)+" claimed");
+    if(!items.length){box.innerHTML='<div class="empty">No achievements are available.</div>';return;}
+    box.innerHTML=items.map(item=>{
+      const progress=Number(item.progress||0),target=Math.max(1,Number(item.target||1));
+      const pct=Math.min(100,Math.round(progress/target*100));
+      const status=item.claimed?"Reward claimed":item.claimable?"Reward ready":"In progress";
+      const action=item.claimable?'<button class="btn smallbtn" type="button" onclick="claimAchievement(\''+esc(item.code)+'\')">Claim +'+Number(item.reward_points).toLocaleString()+' pts</button>':item.claimed?'<span class="badge green">Claimed ✓</span>':'<span class="badge">'+Number(item.reward_points).toLocaleString()+' pts reward</span>';
+      return '<div class="panel" style="margin:10px 0;padding:13px"><div class="row"><div style="flex:1;min-width:0"><h3>'+esc(item.title)+'</h3><p>'+esc(item.description)+'</p></div><span class="badge '+(item.claimed?'green':item.claimable?'gold':'')+'">'+status+'</span></div><div class="cell"><span>'+progress.toLocaleString()+' / '+target.toLocaleString()+'</span><strong>'+pct+'%</strong></div><div style="height:5px;border-radius:99px;background:var(--line);overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--accent);border-radius:99px"></div></div><div class="row" style="margin-top:10px;justify-content:flex-end">'+action+'</div></div>';
     }).join("");
-  } catch (e) {
-    showError("achievementList", "Could not load achievements", e.message);
-  }
+  }catch(e){showError("achievementList","Could not load achievements",e.message);}
 }
+async function claimAchievement(code){
+  try{
+    const d=await api("/api/reward-achievements/claim",{method:"POST",body:JSON.stringify({code})});
+    toast("+"+Number(d.reward_points||0).toLocaleString()+" points added!");
+    haptic("success");await Promise.all([loadAchievements(),loadMe(),loadEarningJourney()]);
+  }catch(e){toast(e.message||"Could not claim reward.",true);await loadAchievements();}
+}
+
 async function loadEarningJourney(){
   if(!tg || !tg.initData) return;
   try{
@@ -2444,7 +2446,11 @@ async function loadLeaderboard(period,category){
     if(!d.leaderboard||!d.leaderboard.length)return showError("leaderboardList","No rankings yet",cat==="referrals"?"Invite genuine new members who complete valid activity.":"Complete verified EarnWave activities to appear here.");
     box.innerHTML=d.leaderboard.map(item=>{
       const rank=Number(item.rank),tone=rank===1?"gold":rank===2?"silver":rank===3?"bronze":"";
-      return '<div class="leaderboard-row '+(item.is_me?"me":"")+'"><span class="leaderboard-rank '+tone+'">'+rank+'</span><div class="leaderboard-person">'+esc(item.label)+(item.is_me?'<small>You</small>':"")+'</div><strong class="leaderboard-points">'+Number(item.score||0).toLocaleString("en-US")+' '+unit+'</strong></div>';
+      const clickable=!!item.profile_key;
+      const avatar='<span class="lb-avatar" data-style="'+esc(item.avatar_style||"obsidian")+'">'+esc((item.label||"M").slice(0,1).toUpperCase())+'</span>';
+      const vip=item.vip?'<small class="lb-vip">VIP</small>':"";
+      const body='<span class="leaderboard-rank '+tone+'">'+rank+'</span>'+avatar+'<div class="leaderboard-person">'+esc(item.label)+vip+(item.is_me?'<small>You</small>':"")+(clickable?'<small>View profile</small>':'<small>Private profile</small>')+'</div><strong class="leaderboard-points">'+Number(item.score||0).toLocaleString("en-US")+' '+unit+'</strong>';
+      return clickable?'<button type="button" class="leaderboard-row profile-link '+(item.is_me?"me":"")+'" onclick="openPublicProfile(\''+esc(item.profile_key)+'\')">'+body+'</button>':'<div class="leaderboard-row '+(item.is_me?"me":"")+'">'+body+'</div>';
     }).join("");
   }catch(e){showError("leaderboardList","Could not load leaderboard",e.message);self.innerHTML='<span>Your rank</span><strong>Unavailable</strong>';}
 }
@@ -3494,6 +3500,8 @@ async function startApp(){
     // when the user opens the VIP/Profile screen.
     await loadVipVisualSettings();
     await loadProfileThemes();
+    await loadAchievements();
+    await loadProfileEditorData();
     await Promise.all([loadNotificationCount(),loadAnnouncements(),loadSupportTickets()]);
   } catch (e) {
     setConnection("Offline", "bad");
