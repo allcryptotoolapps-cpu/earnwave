@@ -185,6 +185,10 @@ async def create_campaign(request, core):
     if target < 1 or target > 100000 or not reward.is_finite() or reward < Decimal("0.01") or reward.as_tuple().exponent < -8:
         raise web.HTTPBadRequest(text="Reward must be at least 0.01 USDT (10 points) and target must be within the allowed range.")
     reward = reward.quantize(Decimal("0.00000001"))
+    try:
+        core.usdt_to_points_exact(reward)
+    except ValueError:
+        raise web.HTTPBadRequest(text="Reward must use 0.001 USDT increments so the points amount is exact.")
     commission_rate = Decimal(str(await core.get_setting("campaign_commission_percent", "20")))
     gross_budget, reward_pool, commission = core.campaign_budget_breakdown(reward, target, commission_rate)
     if gross_budget < Decimal("1") or gross_budget > Decimal("999999999999.99999999"):
@@ -297,7 +301,7 @@ async def submit_campaign(request, core):
             if initial_status=="approved":
                 await _approve_locked(c,core,locked,sid,uid)
     if initial_status=="approved":
-        points=int((camp["reward_usdt"]*core.POINTS_PER_USDT).to_integral_value(rounding=ROUND_DOWN))
+        points=core.usdt_to_points_exact(camp["reward_usdt"])
         reward_usdt=Decimal(camp["reward_usdt"])
         return _json({"ok":True,"status":"approved","points_awarded":points,"reward_usdt":str(reward_usdt),
                       "message":f"Verified! +{points:,} points (" + "$" + f"{reward_usdt:.2f} USDT)."})
@@ -309,7 +313,10 @@ async def _approve_locked(c,core,campaign,submission_id,user_id):
     wallet=await c.fetchrow("SELECT reserved FROM advertiser_wallets WHERE user_id=$1 FOR UPDATE",campaign["advertiser_id"])
     if not wallet or wallet["reserved"]<reward:
         raise web.HTTPConflict(text="Campaign budget accounting needs admin review.")
-    points=int((reward*core.POINTS_PER_USDT).to_integral_value(rounding=ROUND_DOWN))
+    try:
+        points=core.usdt_to_points_exact(reward)
+    except ValueError:
+        raise web.HTTPConflict(text="Campaign reward precision needs admin review; no points were credited.")
     if points<1: raise web.HTTPConflict(text="Reward is below one point.")
     await c.execute("UPDATE discovery_campaign_submissions SET status='approved',reviewed_at=NOW() WHERE submission_id=$1",submission_id)
     await c.execute("""UPDATE discovery_campaigns SET completed_count=completed_count+1,
