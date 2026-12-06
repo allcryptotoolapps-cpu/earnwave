@@ -3089,7 +3089,7 @@ async function loadMe(){
   const adminButton = el("topbarAdminButton");
   if (adminButton) adminButton.classList.toggle("hidden", !isAdmin);
   setConnection("Connected", "ok");
-  loadEarningJourney();
+  // Earning Journey was removed; do not call its deleted loader.
 }
 function paintProvider(key, info){
   adStatus[key] = info || {configured:false};
