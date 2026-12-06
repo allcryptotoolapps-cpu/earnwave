@@ -860,7 +860,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
   </div>
 
   <div class="section-head"><div><span class="eyebrow">Daily challenges</span><h2>Daily Missions</h2></div><span class="badge">UTC reset</span></div>
-  <p class="note">Complete available activities and track verification. Each reward is credited only by its original earning source—missions do not mint extra bonus points.</p>
+  <p class="note">Complete activities, track verified progress, and claim a small daily completion bonus when the provider-revenue-funded pool is available.</p>
   <div id="dailyMissionList"><div class="empty">Loading daily missions…</div></div>
   <div id="dailyMissionBonus"></div>
 
@@ -1860,6 +1860,14 @@ async function saveDailyGoal(){
     await Promise.all([loadEarningJourney(),loadDailyMissions()]);
   }catch(e){toast(e.message||"Could not save daily goal.",true);}
 }
+async function claimDailyMissionBonus(){
+  if(!tg||!tg.initData)return toast("Open EarnWave from Telegram first.",true);
+  try{
+    const d=await api("/api/daily-missions/claim",{method:"POST",body:"{}"});
+    toast(d.already_claimed?"Today's bonus was already claimed.":"+"+Number(d.points_awarded||0).toLocaleString()+" points added!");
+    await Promise.all([loadMe(),loadEarningJourney(),loadDailyMissions(),loadHistory()]);
+  }catch(e){toast(e.message||"Could not claim the daily bonus.",true);}
+}
 async function loadDailyMissions(){
   const box=el("dailyMissionList");if(!box)return;
   if(!tg||!tg.initData){showError("dailyMissionList","Daily missions unavailable","Open EarnWave from Telegram to view your progress.");return;}
@@ -1868,7 +1876,13 @@ async function loadDailyMissions(){
     const items=Array.isArray(d.missions)?d.missions:[];
     if(!items.length){showError("dailyMissionList","No missions today","Come back after the next UTC reset.");return;}
     const labels={completed:"Completed",pending:"Pending",available:"Available",unavailable:"Unavailable",in_progress:"In progress"};
-    box.innerHTML=items.map(m=>{
+    const bonus=d.completion_bonus||{};
+    const bonusPoints=Number(bonus.points||0);
+    const bonusState=bonus.claimed?"Claimed":bonus.claimable?"Ready to claim":bonus.funded?"Complete the requirements":"Bonus pool unavailable";
+    const bonusButton=bonus.claimable?'<button class="btn" type="button" onclick="claimDailyMissionBonus()">Claim +'+bonusPoints.toLocaleString()+' pts</button>':'';
+    const bonusNote=bonus.claimed?"Today's funded completion bonus has already been credited.":bonus.claimable?"Your check-in and verified activity are complete.":bonus.funded?esc(bonus.requirement||"Complete today's requirements to unlock the bonus."):"EarnWave will show this bonus when the administrator-funded provider revenue pool has enough points.";
+    const bonusCard='<div class="panel" style="margin-bottom:12px"><div class="row"><div style="flex:1"><span class="eyebrow">Funded daily reward</span><h3>Daily Completion Bonus</h3></div><span class="badge '+(bonus.claimed?"green":bonus.claimable?"green":"")+'">'+esc(bonusState)+'</span></div><div class="cell"><span>One claim per UTC day</span><strong>+'+bonusPoints.toLocaleString()+' pts</strong></div><p class="note">'+bonusNote+'</p>'+bonusButton+'<p class="sub">'+esc(bonus.funding_note||"Paid only from the funded mission pool; no unfunded points are created.")+'</p></div>';
+    box.innerHTML=bonusCard+items.map(m=>{
       const progress=Number(m.progress||0),target=Math.max(1,Number(m.target||1));
       const pct=Math.min(100,Math.round(progress/target*100));
       const amount=Number(m.reward_points||0)>0?"+"+Number(m.reward_points).toLocaleString()+" pts":(m.id==="campaign"?"Varies":"Progress only");
