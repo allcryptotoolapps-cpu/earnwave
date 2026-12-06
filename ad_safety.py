@@ -9,7 +9,7 @@ MAX_IMAGE_BYTES = 1024 * 1024
 ALLOWED_MIME = {"image/jpeg", "image/png", "image/webp"}
 DEFAULT_REWARD_POINTS = 100
 VALID_PROVIDERS = {"monetag", "adsun", "other"}
-VALID_CATEGORIES = {"adult", "sexual", "gambling", "betting", "casino", "alcohol", "nicotine", "drugs", "weapons", "scam", "other"}
+VALID_CATEGORIES = {"adult", "sexual", "gambling", "betting", "casino", "alcohol", "nicotine", "drugs", "weapons", "scam", "extremism", "self_harm", "counterfeit", "unsafe_supplements", "illegal_services", "other"}
 
 
 def _json(data, status=200):
@@ -33,7 +33,7 @@ async def setup_database(core):
           report_id BIGSERIAL PRIMARY KEY,
           user_id BIGINT NOT NULL,
           provider TEXT NOT NULL CHECK(provider IN ('monetag','adsun','other')),
-          category TEXT NOT NULL CHECK(category IN ('adult','sexual','gambling','betting','casino','alcohol','nicotine','drugs','weapons','scam','other')),
+          category TEXT NOT NULL CHECK(category IN ('adult','sexual','gambling','betting','casino','alcohol','nicotine','drugs','weapons','scam','extremism','self_harm','counterfeit','unsafe_supplements','illegal_services','other')),
           description TEXT NOT NULL DEFAULT '',
           image_mime TEXT NOT NULL,
           image_bytes BYTEA NOT NULL,
@@ -61,7 +61,7 @@ async def setup_database(core):
         """)
         await c.execute("ALTER TABLE ad_safety_reports DROP CONSTRAINT IF EXISTS ad_safety_reports_category_check")
         await c.execute("""ALTER TABLE ad_safety_reports ADD CONSTRAINT ad_safety_reports_category_check
-          CHECK(category IN ('adult','sexual','gambling','betting','casino','alcohol','nicotine','drugs','weapons','scam','other'))""")
+          CHECK(category IN ('adult','sexual','gambling','betting','casino','alcohol','nicotine','drugs','weapons','scam','extremism','self_harm','counterfeit','unsafe_supplements','illegal_services','other'))""")
         await c.execute("""CREATE INDEX IF NOT EXISTS ad_safety_reports_queue
             ON ad_safety_reports(status, created_at DESC)""")
         await c.execute("""CREATE INDEX IF NOT EXISTS ad_safety_reports_user_time
