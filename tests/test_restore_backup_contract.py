@@ -14,7 +14,7 @@ class RestoreBackupContractTests(unittest.TestCase):
 
     def test_restore_orders_tables_by_foreign_key_dependencies(self):
         self.assertIn("def dependency_order(target_tables, foreign_keys):", RESTORE)
-        self.assertIn("information_schema.table_constraints", RESTORE)
+        self.assertIn("FROM pg_constraint fk", RESTORE)
         self.assertIn("ordered = dependency_order(target_tables, foreign_keys)", RESTORE)
         self.assertIn("foreign-key dependency cycle", RESTORE)
 
