@@ -1613,6 +1613,8 @@ function bootTelegram(){
   try { tg.onEvent("viewportChanged", applyChrome); } catch (e) {}
   setupTelegramBackNavigation();
   try { if(tg.BackButton&&tg.BackButton.onClick)tg.BackButton.onClick(handleTelegramBack); } catch (e) {}
+  document.addEventListener("focusin",syncTelegramBackButton);
+  document.addEventListener("focusout",()=>setTimeout(syncTelegramBackButton,0));
 }
 function setConnection(text, kind){
   const n = el("connection");
@@ -1659,6 +1661,15 @@ function skeleton(){
   return '<div class="group"><div class="cell"><div style="flex:1"><span class="skel w80"></span><span class="skel w40"></span></div></div></div>';
 }
 let myPublicProfile=null;
+let pageHistory=["home"];
+let currentPage="home";
+function syncTelegramBackButton(){
+  if(!tg||!tg.BackButton)return;
+  const sheetOpen=!!document.querySelector(".sheet-overlay:not(.hidden)");
+  const focused=document.activeElement;
+  const inputFocused=!!(focused&&/INPUT|TEXTAREA|SELECT/.test(focused.tagName));
+  try{if(sheetOpen||inputFocused||pageHistory.length>1)tg.BackButton.show();else tg.BackButton.hide();}catch(e){}
+}
 async function loadProfileEditorData(){
   if(!tg||!tg.initData)return;
   try{
@@ -1708,11 +1719,11 @@ async function openPublicProfile(profileKey){
 }
 function handleTelegramBack(){
   const focused=document.activeElement;
-  if(focused&&/INPUT|TEXTAREA|SELECT/.test(focused.tagName)){focused.blur();return;}
+  if(focused&&/INPUT|TEXTAREA|SELECT/.test(focused.tagName)){focused.blur();syncTelegramBackButton();return;}
   const sheets=[...document.querySelectorAll(".sheet-overlay:not(.hidden)")];
   if(sheets.length){closeSheet(sheets[sheets.length-1].id);return;}
-  if(el("leaderboard")?.classList.contains("active")){navigate("home");return;}
-  if(el("profile")?.classList.contains("active")){navigate("home");return;}
+  if(pageHistory.length>1){pageHistory.pop();const previous=pageHistory[pageHistory.length-1]||"home";navigate(previous,true);return;}
+  if(currentPage!=="home")navigate("home",true);
 }
 
 let ewBackBound=false,ewBackStack=[];
@@ -1749,7 +1760,7 @@ function openSheet(id){
   node.setAttribute("aria-hidden", "false");
   document.body.classList.add("sheet-open");
   haptic("light");
-  if (tg && tg.BackButton && tg.BackButton.show) { try { tg.BackButton.show(); } catch (e) {} }
+  syncTelegramBackButton();
   const focusable = node.querySelector("input,select,textarea");
   if (focusable && id !== "profileEditorSheet") setTimeout(() => focusable.focus(), 40);
 }
@@ -1758,7 +1769,7 @@ function closeSheet(id){
   if (!node) return;
   node.classList.add("hidden");
   node.setAttribute("aria-hidden", "true");
-  if (!document.querySelector(".sheet-overlay:not(.hidden)")) { document.body.classList.remove("sheet-open"); if (tg && tg.BackButton && tg.BackButton.hide) { try { tg.BackButton.hide(); } catch (e) {} } }
+  if (!document.querySelector(".sheet-overlay:not(.hidden)")) { document.body.classList.remove("sheet-open"); syncTelegramBackButton(); }
   if (lastSheetFocus && lastSheetFocus.focus) lastSheetFocus.focus();
 }
 function updateDepositAddress(){
@@ -1787,7 +1798,9 @@ async function loadReferralQuality(){
  try{const d=await api("/api/referral/quality");setText("refTotal",Number(d.total||0));setText("paidRefTotal",Number(d.rewarded||0));setText("refPendingReview",Number(d.pending_review||0));setText("refNotQualified",Number(d.not_qualified||0));setText("refRewardedQuality",Number(d.rewarded||0));}
  catch(e){toast(e.message,true);}
 }
-function navigate(page){
+function navigate(page,fromBack){
+  if(!fromBack&&page!==currentPage){pageHistory.push(page);if(pageHistory.length>20)pageHistory.shift();}
+  currentPage=page;
   const note = el("toast");
   if (note) note.className = "toast";
   const visible = ["referral","help","admin"].includes(page) ? "profile"
@@ -1814,6 +1827,7 @@ function navigate(page){
   if (page === "home") { loadNotificationCount(); loadGiveaways(); loadAchievements(); loadEarningJourney(); }
   if (page === "giveaways") loadGiveaways();
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
+  syncTelegramBackButton();
 }
 function openAdsSheet(){ refreshAdUi(); openSheet("adsSheet"); }
 function openEarnAds(){ openAdsSheet(); }
