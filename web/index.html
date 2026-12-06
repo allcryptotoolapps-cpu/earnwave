@@ -3182,26 +3182,19 @@ async function loadAdminAdRevenue(){
     const reportSelect=el("missionFundReport");
     if(reportSelect){
       const selected=reportSelect.value;
-      const options=items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>
-        '<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider||"").toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>'
-      ).join("");
+      const options=items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>'<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider||"").toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>').join("");
       reportSelect.innerHTML='<option value="">Select a revenue report</option>'+options;
       if(selected&&Array.from(reportSelect.options).some(o=>o.value===selected))reportSelect.value=selected;
     }
-    if(!items.length){
-      box.innerHTML='<div class="empty">No provider revenue records yet.</div>';
-      return;
-    }
-    box.innerHTML='<div class="group">'+items.map(r=>{
+    box.innerHTML=items.length?'<div class="group">'+items.map(r=>{
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
       const cpm=Number(r.cpm_usdt||0).toFixed(6);
-      const allocated=Number(r.allocated_usdt||0).toFixed(3);
-      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+' · Allocated '+allocated+' USDT</div></div><strong>'+amount+' USDT</strong></div>';
-    }).join("")+'</div>';
-  }catch(e){
-    showError("adRevenueList","Could not load revenue records.",e.message);
-  }
+      const allocated=Number(r.allocated_usdt||0).toFixed(8);
+      const unallocated=Number(r.unallocated_usdt||0).toFixed(8);
+      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · Revenue $'+amount+' · Allocated '+allocated+' USDT</div></div><strong>'+unallocated+' USDT available</strong></div>';
+    }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
+  }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
 }
 async function loadAdminMissionFunds(){
   const box=el("dailyMissionFundList");if(!box||!isAdmin)return;
@@ -4299,14 +4292,17 @@ async function loadAdminAdRevenue(){
     const reportSelect=el("missionFundReport");
     if(reportSelect){
       const selected=reportSelect.value;
-      reportSelect.innerHTML='<option value="">Select a revenue report</option>'+items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>'<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider).toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>').join("");
+      const options=items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>'<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider||"").toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>').join("");
+      reportSelect.innerHTML='<option value="">Select a revenue report</option>'+options;
       if(selected&&Array.from(reportSelect.options).some(o=>o.value===selected))reportSelect.value=selected;
     }
     box.innerHTML=items.length?'<div class="group">'+items.map(r=>{
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
       const cpm=Number(r.cpm_usdt||0).toFixed(6);
-      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+' · Allocated '+allocated+' USDT</div></div><strong>'+amount+' USDT</strong></div>';
+      const allocated=Number(r.allocated_usdt||0).toFixed(8);
+      const unallocated=Number(r.unallocated_usdt||0).toFixed(8);
+      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · Revenue $'+amount+' · Allocated '+allocated+' USDT</div></div><strong>'+unallocated+' USDT available</strong></div>';
     }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
   }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
 }
@@ -5409,14 +5405,17 @@ async function loadAdminAdRevenue(){
     const reportSelect=el("missionFundReport");
     if(reportSelect){
       const selected=reportSelect.value;
-      reportSelect.innerHTML='<option value="">Select a revenue report</option>'+items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>'<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider).toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>').join("");
+      const options=items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>'<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider||"").toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>').join("");
+      reportSelect.innerHTML='<option value="">Select a revenue report</option>'+options;
       if(selected&&Array.from(reportSelect.options).some(o=>o.value===selected))reportSelect.value=selected;
     }
     box.innerHTML=items.length?'<div class="group">'+items.map(r=>{
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
       const cpm=Number(r.cpm_usdt||0).toFixed(6);
-      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+' · Allocated '+allocated+' USDT</div></div><strong>'+amount+' USDT</strong></div>';
+      const allocated=Number(r.allocated_usdt||0).toFixed(8);
+      const unallocated=Number(r.unallocated_usdt||0).toFixed(8);
+      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · Revenue $'+amount+' · Allocated '+allocated+' USDT</div></div><strong>'+unallocated+' USDT available</strong></div>';
     }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
   }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
 }
@@ -7443,14 +7442,17 @@ async function loadAdminAdRevenue(){
     const reportSelect=el("missionFundReport");
     if(reportSelect){
       const selected=reportSelect.value;
-      reportSelect.innerHTML='<option value="">Select a revenue report</option>'+items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>'<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider).toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>').join("");
+      const options=items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>'<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider||"").toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>').join("");
+      reportSelect.innerHTML='<option value="">Select a revenue report</option>'+options;
       if(selected&&Array.from(reportSelect.options).some(o=>o.value===selected))reportSelect.value=selected;
     }
     box.innerHTML=items.length?'<div class="group">'+items.map(r=>{
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
       const cpm=Number(r.cpm_usdt||0).toFixed(6);
-      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+' · Allocated '+allocated+' USDT</div></div><strong>'+amount+' USDT</strong></div>';
+      const allocated=Number(r.allocated_usdt||0).toFixed(8);
+      const unallocated=Number(r.unallocated_usdt||0).toFixed(8);
+      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · Revenue $'+amount+' · Allocated '+allocated+' USDT</div></div><strong>'+unallocated+' USDT available</strong></div>';
     }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
   }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
 }
@@ -8553,14 +8555,17 @@ async function loadAdminAdRevenue(){
     const reportSelect=el("missionFundReport");
     if(reportSelect){
       const selected=reportSelect.value;
-      reportSelect.innerHTML='<option value="">Select a revenue report</option>'+items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>'<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider).toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>').join("");
+      const options=items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>'<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider||"").toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>').join("");
+      reportSelect.innerHTML='<option value="">Select a revenue report</option>'+options;
       if(selected&&Array.from(reportSelect.options).some(o=>o.value===selected))reportSelect.value=selected;
     }
     box.innerHTML=items.length?'<div class="group">'+items.map(r=>{
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
       const cpm=Number(r.cpm_usdt||0).toFixed(6);
-      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+' · Allocated '+allocated+' USDT</div></div><strong>'+amount+' USDT</strong></div>';
+      const allocated=Number(r.allocated_usdt||0).toFixed(8);
+      const unallocated=Number(r.unallocated_usdt||0).toFixed(8);
+      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · Revenue $'+amount+' · Allocated '+allocated+' USDT</div></div><strong>'+unallocated+' USDT available</strong></div>';
     }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
   }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
 }
@@ -10591,14 +10596,17 @@ async function loadAdminAdRevenue(){
     const reportSelect=el("missionFundReport");
     if(reportSelect){
       const selected=reportSelect.value;
-      reportSelect.innerHTML='<option value="">Select a revenue report</option>'+items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>'<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider).toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>').join("");
+      const options=items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>'<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider||"").toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>').join("");
+      reportSelect.innerHTML='<option value="">Select a revenue report</option>'+options;
       if(selected&&Array.from(reportSelect.options).some(o=>o.value===selected))reportSelect.value=selected;
     }
     box.innerHTML=items.length?'<div class="group">'+items.map(r=>{
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
       const cpm=Number(r.cpm_usdt||0).toFixed(6);
-      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+' · Allocated '+allocated+' USDT</div></div><strong>'+amount+' USDT</strong></div>';
+      const allocated=Number(r.allocated_usdt||0).toFixed(8);
+      const unallocated=Number(r.unallocated_usdt||0).toFixed(8);
+      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · Revenue $'+amount+' · Allocated '+allocated+' USDT</div></div><strong>'+unallocated+' USDT available</strong></div>';
     }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
   }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
 }
@@ -11701,14 +11709,17 @@ async function loadAdminAdRevenue(){
     const reportSelect=el("missionFundReport");
     if(reportSelect){
       const selected=reportSelect.value;
-      reportSelect.innerHTML='<option value="">Select a revenue report</option>'+items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>'<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider).toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>').join("");
+      const options=items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>'<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider||"").toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>').join("");
+      reportSelect.innerHTML='<option value="">Select a revenue report</option>'+options;
       if(selected&&Array.from(reportSelect.options).some(o=>o.value===selected))reportSelect.value=selected;
     }
     box.innerHTML=items.length?'<div class="group">'+items.map(r=>{
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
       const cpm=Number(r.cpm_usdt||0).toFixed(6);
-      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+' · Allocated '+allocated+' USDT</div></div><strong>'+amount+' USDT</strong></div>';
+      const allocated=Number(r.allocated_usdt||0).toFixed(8);
+      const unallocated=Number(r.unallocated_usdt||0).toFixed(8);
+      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · Revenue $'+amount+' · Allocated '+allocated+' USDT</div></div><strong>'+unallocated+' USDT available</strong></div>';
     }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
   }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
 }
@@ -13738,14 +13749,17 @@ async function loadAdminAdRevenue(){
     const reportSelect=el("missionFundReport");
     if(reportSelect){
       const selected=reportSelect.value;
-      reportSelect.innerHTML='<option value="">Select a revenue report</option>'+items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>'<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider).toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>').join("");
+      const options=items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>'<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider||"").toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>').join("");
+      reportSelect.innerHTML='<option value="">Select a revenue report</option>'+options;
       if(selected&&Array.from(reportSelect.options).some(o=>o.value===selected))reportSelect.value=selected;
     }
     box.innerHTML=items.length?'<div class="group">'+items.map(r=>{
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
       const cpm=Number(r.cpm_usdt||0).toFixed(6);
-      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+' · Allocated '+allocated+' USDT</div></div><strong>'+amount+' USDT</strong></div>';
+      const allocated=Number(r.allocated_usdt||0).toFixed(8);
+      const unallocated=Number(r.unallocated_usdt||0).toFixed(8);
+      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · Revenue $'+amount+' · Allocated '+allocated+' USDT</div></div><strong>'+unallocated+' USDT available</strong></div>';
     }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
   }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
 }
@@ -15779,14 +15793,17 @@ async function loadAdminAdRevenue(){
     const reportSelect=el("missionFundReport");
     if(reportSelect){
       const selected=reportSelect.value;
-      reportSelect.innerHTML='<option value="">Select a revenue report</option>'+items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>'<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider).toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>').join("");
+      const options=items.filter(r=>Number(r.unallocated_usdt||0)>0).map(r=>'<option value="'+Number(r.id)+'">#'+Number(r.id)+' · '+esc(String(r.provider||"").toUpperCase())+' · '+esc(r.date)+' · '+Number(r.unallocated_usdt).toFixed(3)+' USDT available</option>').join("");
+      reportSelect.innerHTML='<option value="">Select a revenue report</option>'+options;
       if(selected&&Array.from(reportSelect.options).some(o=>o.value===selected))reportSelect.value=selected;
     }
     box.innerHTML=items.length?'<div class="group">'+items.map(r=>{
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
       const cpm=Number(r.cpm_usdt||0).toFixed(6);
-      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+' · Allocated '+allocated+' USDT</div></div><strong>'+amount+' USDT</strong></div>';
+      const allocated=Number(r.allocated_usdt||0).toFixed(8);
+      const unallocated=Number(r.unallocated_usdt||0).toFixed(8);
+      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · Revenue $'+amount+' · Allocated '+allocated+' USDT</div></div><strong>'+unallocated+' USDT available</strong></div>';
     }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
   }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
 }
