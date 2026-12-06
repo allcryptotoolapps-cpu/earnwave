@@ -30,9 +30,10 @@ async def setup_database(core):
           avatar_style TEXT NOT NULL DEFAULT 'obsidian',
           profile_theme TEXT NOT NULL DEFAULT 'obsidian',
           avatar_frame TEXT NOT NULL DEFAULT 'none',
-          is_public BOOLEAN NOT NULL DEFAULT TRUE,
+          is_public BOOLEAN NOT NULL DEFAULT FALSE,
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+        ALTER TABLE user_public_profiles ALTER COLUMN is_public SET DEFAULT FALSE;
         CREATE INDEX IF NOT EXISTS user_public_profiles_key_idx ON user_public_profiles(public_key);
         INSERT INTO user_public_profiles(user_id)
           SELECT user_id FROM users ON CONFLICT(user_id) DO NOTHING;
@@ -83,12 +84,17 @@ async def _stats(conn, uid):
         SELECT 1 FROM points_ledger pl WHERE pl.user_id=referred.user_id AND pl.delta>0
         AND pl.reason=ANY(ARRAY['task','campaign','ad_monetag','ad_adsun','daily_checkin','official_task']::text[])
       )""",uid) or 0)
-    campaigns = int(await conn.fetchval(
-      "SELECT COUNT(*) FROM campaign_joins WHERE user_id=$1 AND status='approved'",uid) or 0)
+    campaigns = int(await conn.fetchval("""
+      SELECT
+        (SELECT COUNT(*) FROM campaign_joins WHERE user_id=$1 AND status='approved')
+        +
+        (SELECT COUNT(*) FROM discovery_campaign_submissions WHERE user_id=$1 AND status='approved')
+      """,uid) or 0)
     points = int(await conn.fetchval("""SELECT COALESCE(SUM(delta),0) FROM points_ledger
       WHERE user_id=$1 AND delta>0 AND reason=ANY($2::text[])""",uid,
       ["task","campaign","referral","ad_monetag","ad_adsun","daily_checkin","daily_mission_bonus",
-       "daily_knowledge","skill_challenge","community_job","sponsor_challenge","community_contribution","official_task"]) or 0)
+       "daily_knowledge","skill_challenge","community_job","sponsor_challenge","community_contribution",
+       "official_task","community_quiz","community_skill","community_sponsor"]) or 0)
     return {"tasks":tasks,"referrals":referrals,"campaigns":campaigns,"points":points}
 
 async def achievements(request):
@@ -156,7 +162,7 @@ async def save_profile(request):
     avatar=str(data.get("avatar_style","obsidian")).lower()
     theme=str(data.get("profile_theme","obsidian")).lower()
     frame=str(data.get("avatar_frame","none")).lower()
-    public=data.get("is_public",True)
+    public=data.get("is_public",False)
     if avatar not in AVATAR_STYLES or theme not in PROFILE_THEMES or frame not in VIP_FRAMES or not isinstance(public,bool):
       raise web.HTTPBadRequest(text="Choose a supported profile design.")
     async with core.db_pool.acquire() as c:
