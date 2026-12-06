@@ -138,6 +138,38 @@ def valid_wallet(network, wallet):
     return False
 
 
+async def backfill_legacy_opening_balances(conn):
+    """Record pre-ledger points as an idempotent opening entry for each user."""
+    await conn.execute("""
+        WITH first_entries AS (
+            SELECT DISTINCT ON (user_id) user_id,ledger_id,delta,balance_after,created_at
+            FROM points_ledger
+            ORDER BY user_id,ledger_id
+        ), opening AS (
+            SELECT u.user_id,
+                   CASE WHEN f.user_id IS NULL THEN u.points
+                        ELSE f.balance_after-f.delta END AS opening_points,
+                   f.created_at AS first_ledger_at
+            FROM users u LEFT JOIN first_entries f USING(user_id)
+            WHERE (f.user_id IS NULL AND u.points>0)
+               OR (f.user_id IS NOT NULL AND f.balance_after-f.delta>0)
+        ), numbered AS (
+            SELECT *,ROW_NUMBER() OVER(ORDER BY user_id) AS rn FROM opening
+        )
+        INSERT INTO points_ledger(
+            ledger_id,user_id,delta,balance_after,reason,reference_type,
+            reference_id,idempotency_key,created_at
+        )
+        SELECT COALESCE((SELECT MIN(ledger_id) FROM points_ledger),0)-rn,
+               user_id,opening_points,opening_points,'Opening balance',
+               'migration','pre-ledger','opening-balance:'||user_id::TEXT,
+               COALESCE(first_ledger_at-INTERVAL '1 microsecond',NOW()-INTERVAL '1 microsecond')
+        FROM numbered
+        WHERE opening_points>0
+        ON CONFLICT(idempotency_key) DO NOTHING
+    """)
+
+
 async def setup_database():
     global db_pool
     ssl_mode = os.getenv("DATABASE_SSL_MODE", "require").strip().lower()
@@ -278,6 +310,7 @@ async def setup_database():
         CREATE INDEX IF NOT EXISTS daily_checkins_user_date
           ON daily_checkins(user_id, checkin_date DESC);
         """)
+        await backfill_legacy_opening_balances(c)
         await c.execute("ALTER TABLE daily_checkins DROP CONSTRAINT IF EXISTS daily_checkins_reward_points_check")
         await c.execute("ALTER TABLE daily_checkins DROP CONSTRAINT IF EXISTS daily_checkins_reward_points_nonnegative")
         await c.execute("ALTER TABLE daily_checkins ADD CONSTRAINT daily_checkins_reward_points_nonnegative CHECK(reward_points>=0)")
