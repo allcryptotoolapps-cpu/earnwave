@@ -1571,8 +1571,8 @@ async def admin_vip_stars_refund(request):
                    FROM vip_stars_orders WHERE order_id=$1 FOR UPDATE""",
                 order_id
             )
-            if not row or row["status"]!="paid" or not row["telegram_payment_charge_id"]:
-                raise web.HTTPConflict(text="Only completed VIP Stars purchases can be refunded.")
+            if not row or row["status"] not in ("paid","refund_pending") or not row["telegram_payment_charge_id"]:
+                raise web.HTTPConflict(text="Only paid or previously failed VIP Stars refunds can be retried.")
             await c.execute(
                 "UPDATE vip_stars_orders SET status='refund_pending' WHERE order_id=$1",
                 order_id
@@ -1582,13 +1582,10 @@ async def admin_vip_stars_refund(request):
             user_id=row["user_id"],telegram_payment_charge_id=row["telegram_payment_charge_id"]
         )
     except Exception as exc:
-        async with core.db_pool.acquire() as c:
-            await c.execute(
-                "UPDATE vip_stars_orders SET status='paid' WHERE order_id=$1 AND status='refund_pending'",
-                order_id
-            )
-        print("VIP Stars admin refund failed:",repr(exc))
-        raise web.HTTPBadGateway(text="Telegram refund failed. The order remains unchanged.")
+        # Keep refund_pending so an admin can retry from the VIP Stars orders panel.
+        # Never mark the order paid again after a refund attempt has failed.
+        print("VIP Stars admin refund failed; retry remains available:",repr(exc))
+        raise web.HTTPBadGateway(text="Telegram refund failed. This order remains marked refund_pending; you can retry the refund from Admin → VIP Stars orders.")
     async with core.db_pool.acquire() as c:
         async with c.transaction():
             current=await c.fetchrow(

@@ -65,6 +65,17 @@ class VipPlanContractTests(unittest.TestCase):
         self.assertIn("refund_star_payment(", handler)
         self.assertIn("F.successful_payment", self.app)
 
+    def test_admin_can_retry_failed_vip_stars_refunds(self):
+        start = self.app.index("async def admin_vip_stars_refund")
+        end = self.app.index("\n\nasync def admin_vip_payments", start)
+        handler = self.app[start:end]
+        self.assertIn('row["status"] not in ("paid","refund_pending")', handler)
+        self.assertIn('WHERE order_id=$1 AND status=\'refund_pending\'', handler)
+        self.assertIn("refund_pending; you can retry the refund", handler)
+        self.assertNotIn("SET status='paid' WHERE order_id=$1 AND status='refund_pending'", handler)
+        self.assertIn('o.status==="refund_pending"', self.frontend)
+        self.assertIn('"Retry Refund"', self.frontend)
+
     def test_vip_visual_controls_cover_app_wide_effects_themes_and_profile_frames(self):
         for option in ('data-effect="rain"', 'data-effect="snow"', 'data-effect="galaxy"', 'data-effect="aurora"'):
             with self.subTest(option=option):
