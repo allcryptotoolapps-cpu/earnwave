@@ -167,7 +167,7 @@ class EarnPageRedesignTests(unittest.TestCase):
         self.assertIn("Your streak resets if you miss a day.", section)
         self.assertIn("Not funded yet", WEB)
         self.assertIn("The administrator-funded provider-revenue pool", WEB)
-        self.assertIn("Report an inappropriate ad", section)
+        self.assertNotIn("Report an inappropriate ad", section)
         # The long report form stays on its own page, not inside Earn.
         self.assertNotIn('id="adSafetySubmit"', section)
 
