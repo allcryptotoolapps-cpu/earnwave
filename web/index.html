@@ -840,6 +840,15 @@ body[data-vip-active="true"] .panel{border-color:rgba(214,189,131,.13);box-shado
 body[data-vip-active="true"] .section.active .section-head h2{text-shadow:0 0 18px rgba(214,189,131,.10)}
 @media(prefers-reduced-motion:reduce){#vipLiveEffect{display:none!important}*{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
 
+
+/* Keep the dedicated leaderboard destination visible while scrolling. */
+header.topbar{position:sticky;top:0;z-index:32;padding:8px 0;background:rgba(0,0,0,.84);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.public-avatar[data-frame="halo"]{outline:2px solid rgba(214,189,131,.8);outline-offset:4px;box-shadow:0 0 0 7px rgba(214,189,131,.10),0 0 22px rgba(214,189,131,.25)}
+.public-avatar[data-frame="filigree"]{border:2px double #d6bd83;box-shadow:0 0 0 4px rgba(214,189,131,.12)}
+.public-avatar[data-frame="crown"]{border:2px solid #e8d09c;box-shadow:0 0 0 5px rgba(214,189,131,.16),0 7px 24px rgba(214,189,131,.18)}
+.public-avatar[data-frame="monolith"]{border:2px solid #9da8b8;box-shadow:0 0 0 4px rgba(157,168,184,.13)}
+@media(max-width:390px){#topbarLeaderboardButton{font-size:0!important;padding:7px 9px!important}#topbarLeaderboardButton::first-letter{font-size:15px}}
+
 </style>
 </head>
 <body>
@@ -1744,7 +1753,7 @@ async function openPublicProfile(profileKey){
     const frame=p.vip&&p.avatar_frame&&p.avatar_frame!=="none"?" · "+esc(p.avatar_frame):"";
     const theme=esc(p.profile_theme||"obsidian");
     const stats=p.stats||{};
-    if(box)box.innerHTML='<article class="public-profile-card" data-theme="'+theme+'"><div class="row" style="align-items:flex-start"><div class="public-avatar" data-style="'+esc(p.avatar_style||"obsidian")+'">'+esc(avatar)+'</div><div style="flex:1;min-width:0"><span class="eyebrow">EARNWAVE MEMBER</span><h2 style="margin:5px 0">'+esc(p.display_name||"Member")+'</h2>'+vip+'<p class="note">Profile frame'+frame+'</p></div></div><div class="public-profile-meta"><div><small>Leaderboard rank</small><strong>'+(p.rank?"#"+Number(p.rank).toLocaleString():"—")+'</strong></div><div><small>Total earned</small><strong>'+Number(stats.earned_points||0).toLocaleString()+' pts</strong></div><div><small>Tasks completed</small><strong>'+Number(stats.tasks||0).toLocaleString()+'</strong></div><div><small>Campaigns completed</small><strong>'+Number(stats.campaigns||0).toLocaleString()+'</strong></div><div><small>Qualified referrals</small><strong>'+Number(stats.referrals||0).toLocaleString()+'</strong></div><div><small>Member since</small><strong>'+esc(p.joined_at||"—")+'</strong></div></div></article><p class="note" style="margin-top:12px">Only information this member chose to make public is shown. Telegram account identifiers and wallet details are never displayed.</p>';
+    if(box)box.innerHTML='<article class="public-profile-card" data-theme="'+theme+'"><div class="row" style="align-items:flex-start"><div class="public-avatar" data-style="'+esc(p.avatar_style||"obsidian")+'" data-frame="'+esc(p.avatar_frame||"none")+'">'+esc(avatar)+'</div><div style="flex:1;min-width:0"><span class="eyebrow">EARNWAVE MEMBER</span><h2 style="margin:5px 0">'+esc(p.display_name||"Member")+'</h2>'+vip+'<p class="note">Profile frame'+frame+'</p></div></div><div class="public-profile-meta"><div><small>Leaderboard rank</small><strong>'+(p.rank?"#"+Number(p.rank).toLocaleString():"—")+'</strong></div><div><small>Total earned</small><strong>'+Number(stats.earned_points||0).toLocaleString()+' pts</strong></div><div><small>Tasks completed</small><strong>'+Number(stats.tasks||0).toLocaleString()+'</strong></div><div><small>Campaigns completed</small><strong>'+Number(stats.campaigns||0).toLocaleString()+'</strong></div><div><small>Qualified referrals</small><strong>'+Number(stats.referrals||0).toLocaleString()+'</strong></div><div><small>Member since</small><strong>'+esc(p.joined_at||"—")+'</strong></div></div></article><p class="note" style="margin-top:12px">Only information this member chose to make public is shown. Telegram account identifiers and wallet details are never displayed.</p>';
   }catch(e){if(box)box.innerHTML='<div class="empty">'+esc(e.message||"Profile unavailable.")+'</div>';}
 }
 function handleTelegramBack(){
