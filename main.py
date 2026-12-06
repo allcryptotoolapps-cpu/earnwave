@@ -278,6 +278,9 @@ async def setup_database():
         CREATE INDEX IF NOT EXISTS daily_checkins_user_date
           ON daily_checkins(user_id, checkin_date DESC);
         """)
+        await c.execute("ALTER TABLE daily_checkins DROP CONSTRAINT IF EXISTS daily_checkins_reward_points_check")
+        await c.execute("ALTER TABLE daily_checkins DROP CONSTRAINT IF EXISTS daily_checkins_reward_points_nonnegative")
+        await c.execute("ALTER TABLE daily_checkins ADD CONSTRAINT daily_checkins_reward_points_nonnegative CHECK(reward_points>=0)")
         await c.execute("""
           INSERT INTO settings(key,value) VALUES
           ('min_withdraw','5000'),('points_per_usdt','1000'),
