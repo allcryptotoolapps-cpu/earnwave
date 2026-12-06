@@ -6,7 +6,7 @@ The GitHub Actions workflow `.github/workflows/daily-backup.yml` runs every day 
 
 Add these under **GitHub → Settings → Secrets and variables → Actions → New repository secret**:
 
-- `EARNWAVE_DATABASE_URL`: production PostgreSQL external connection URL used by the Render service.
+- `EARNWAVE_DATABASE_URL`: production Neon PostgreSQL connection URL for the active EarnWave database (use the pooled or direct external connection string with SSL enabled).
 - `BACKUP_S3_BUCKET`: S3-compatible bucket name.
 - `BACKUP_S3_ENDPOINT_URL`: provider endpoint URL (for Cloudflare R2, use `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`).
 - `BACKUP_AWS_ACCESS_KEY_ID`: restricted access key for the backup bucket.
