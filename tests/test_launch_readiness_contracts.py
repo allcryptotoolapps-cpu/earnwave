@@ -51,6 +51,12 @@ class LaunchReadinessContractTests(unittest.TestCase):
         self.assertIn("SELECT campaign_id,advertiser_id,title,description,platform,category,", campaigns)
         self.assertIn("target_url,image_url", campaigns)
 
+    def test_ad_report_categories_cover_expanded_prohibited_content(self):
+        safety = (ROOT / "ad_safety.py").read_text(encoding="utf-8")
+        for category in ("extremism", "self_harm", "counterfeit", "unsafe_supplements", "illegal_services"):
+            with self.subTest(category=category):
+                self.assertIn(category, safety)
+
 
 if __name__ == "__main__":
     unittest.main()
