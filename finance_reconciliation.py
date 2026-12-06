@@ -26,10 +26,11 @@ async def _run_checks(core, admin_id):
         checks.append({"key":"point_ledger_balance_mismatch","label":"Points ledger vs current balance","description":"Compares each user's current points with their latest ledger balance. Users with no ledger history are excluded.","count":int(await conn.fetchval("""WITH latest AS (SELECT DISTINCT ON(user_id) user_id,balance_after FROM points_ledger ORDER BY user_id,ledger_id DESC) SELECT COUNT(*) FROM latest l JOIN users u USING(user_id) WHERE l.balance_after<>u.points""") or 0)})
         checks.append({"key":"point_ledger_sequence_mismatch","label":"Points ledger sequence integrity","description":"Every ledger balance must equal the prior balance plus the current delta.","count":int(await conn.fetchval("""WITH ordered AS (
             SELECT user_id,delta,balance_after,
-                   LAG(balance_after,1,0) OVER(PARTITION BY user_id ORDER BY ledger_id) AS prior_balance
+                   LAG(balance_after) OVER(PARTITION BY user_id ORDER BY ledger_id) AS prior_balance
             FROM points_ledger
           )
-          SELECT COUNT(*) FROM ordered WHERE balance_after<>prior_balance+delta""") or 0)})
+          SELECT COUNT(*) FROM ordered
+          WHERE prior_balance IS NOT NULL AND balance_after<>prior_balance+delta""") or 0)})
         checks.append({"key":"negative_advertiser_wallets","label":"Negative advertiser wallet amounts","description":"Available and reserved USDT balances must not be negative.","count":int(await conn.fetchval("SELECT COUNT(*) FROM advertiser_wallets WHERE available < 0 OR reserved < 0") or 0)})
         checks.append({"key":"paid_user_withdrawals_missing_txid","label":"Paid user withdrawals missing TXID","description":"Every withdrawal marked paid should retain its transaction hash.","count":int(await conn.fetchval("SELECT COUNT(*) FROM withdrawals WHERE status='paid' AND COALESCE(BTRIM(txid),'')=''") or 0)})
         checks.append({"key":"paid_advertiser_withdrawals_missing_txid","label":"Paid advertiser withdrawals missing TXID","description":"Every advertiser withdrawal marked paid should retain its transaction hash.","count":int(await conn.fetchval("SELECT COUNT(*) FROM advertiser_withdrawals WHERE status='paid' AND COALESCE(BTRIM(txid),'')=''") or 0)})
