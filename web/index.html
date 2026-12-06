@@ -821,6 +821,25 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
 .official-task-proof label{margin:2px 0 0}
 .official-task-proof input{width:100%;min-width:0}
 .official-task-status{display:flex;align-items:center;min-height:42px;padding:0 2px}
+
+/* Final VIP atmosphere tuning: low-density, natural rain and quiet app-wide premium accents. */
+body.vip-effect-rain #vipLiveEffect{opacity:.10!important}
+body.vip-effect-rain #vipLiveEffect::before{inset:-20%;background-image:
+  linear-gradient(102deg,transparent 0 48%,rgba(191,219,255,.36) 49%,rgba(191,219,255,.08) 50%,transparent 51%),
+  linear-gradient(105deg,transparent 0 48%,rgba(191,219,255,.22) 49%,transparent 50%),
+  linear-gradient(100deg,transparent 0 48%,rgba(191,219,255,.16) 49%,transparent 50%);
+  background-size:73px 190px,119px 260px,181px 310px;
+  background-position:0 0,37px 20px,81px 60px;
+  animation:ew-natural-rain 1.35s linear infinite}
+body.vip-effect-rain #vipLiveEffect::after{inset:-20%;opacity:.35;
+  background-image:radial-gradient(ellipse at center,rgba(210,231,255,.28) 0 1px,transparent 2px);
+  background-size:113px 151px;animation:ew-rain-mist 7s ease-in-out infinite alternate}
+@keyframes ew-natural-rain{from{transform:translate3d(1%,-8%,0)}to{transform:translate3d(-2%,12%,0)}}
+@keyframes ew-rain-mist{from{opacity:.12;transform:translateY(-1%)}to{opacity:.38;transform:translateY(2%)}}
+body[data-vip-active="true"] .panel{border-color:rgba(214,189,131,.13);box-shadow:0 14px 34px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.09)}
+body[data-vip-active="true"] .section.active .section-head h2{text-shadow:0 0 18px rgba(214,189,131,.10)}
+@media(prefers-reduced-motion:reduce){#vipLiveEffect{display:none!important}*{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
 </style>
 </head>
 <body>
