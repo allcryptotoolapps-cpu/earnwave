@@ -50,6 +50,13 @@ async def _run_checks(core, admin_id):
           WHERE i.status='approved'
             AND (t.tx_id IS NULL OR t.status<>'approved'
               OR LOWER(COALESCE(t.reference,''))<>LOWER(COALESCE(i.txid,'')))""") or 0)})
+        checks.append({"key":"vip_deposit_txid_collision","label":"VIP and advertiser deposit TXID collision","description":"A blockchain transaction hash must not be reserved or approved in both VIP membership and advertiser deposit flows.","count":int(await conn.fetchval("""SELECT COUNT(*) FROM vip_purchase_orders v
+          WHERE v.payment_method='usdt' AND v.status IN ('pending','approved')
+            AND (EXISTS(SELECT 1 FROM deposit_txid_registry d
+                        WHERE d.txid=LOWER(REPLACE(v.txid,'0x','')))
+              OR EXISTS(SELECT 1 FROM advertiser_transactions t
+                        WHERE t.tx_type='deposit'
+                          AND LOWER(REPLACE(t.reference,'0x',''))=LOWER(REPLACE(v.txid,'0x',''))))""") or 0)})
         checks.append({"key":"scheduled_backup_stale","label":"No successful off-site backup in the last 36 hours","description":"A scheduled S3-compatible backup should complete at least once every 36 hours.","count":int(await conn.fetchval("""SELECT CASE WHEN MAX(created_at) IS NULL OR MAX(created_at)<NOW()-INTERVAL '36 hours' THEN 1 ELSE 0 END
           FROM scheduled_backup_runs WHERE status='success'""") or 0)})
         checks.append({"key":"campaign_reserved_wallet_mismatch","label":"Advertiser reserved wallets vs campaign finance ledger","description":"The net advertiser-reserved entries in the campaign ledger must equal reserved balances across advertiser wallets.","count":int(await conn.fetchval("""WITH wallet AS (
