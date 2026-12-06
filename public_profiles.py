@@ -232,8 +232,8 @@ async def admin_save_achievement(request):
 def register_routes(app,core,require_admin):
     app["public_profile_core"]=core
     app["public_profile_require_admin"]=require_admin
-    app.router.add_get("/api/achievements",achievements)
-    app.router.add_post("/api/achievements/claim",claim_achievement)
+    app.router.add_get("/api/reward-achievements",achievements)
+    app.router.add_post("/api/reward-achievements/claim",claim_achievement)
     app.router.add_get("/api/profile/me",profile_me)
     app.router.add_post("/api/profile/me",save_profile)
     app.router.add_get("/api/public-profile/{public_key}",public_profile)
