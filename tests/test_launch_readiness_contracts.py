@@ -57,6 +57,12 @@ class LaunchReadinessContractTests(unittest.TestCase):
             with self.subTest(category=category):
                 self.assertIn(category, safety)
 
+    def test_provider_exclusion_policy_is_configurable_and_audited(self):
+        ads = (ROOT / "advanced_ads.py").read_text(encoding="utf-8")
+        self.assertIn("provider_exclusions", ads)
+        self.assertIn("predatory_loans", ads)
+        self.assertIn("update_ad_provider_policy", ads)
+
 
 if __name__ == "__main__":
     unittest.main()
