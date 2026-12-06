@@ -69,6 +69,7 @@ async def setup_database(core):
             UNIQUE(user_id,mission_date)
         )""")
         await c.execute("CREATE INDEX IF NOT EXISTS daily_mission_claims_user ON daily_mission_claims(user_id,mission_date DESC)")
+        await c.execute("ALTER TABLE daily_checkins ADD COLUMN IF NOT EXISTS fund_id BIGINT REFERENCES daily_mission_funds(fund_id)")
         await c.execute("""CREATE TABLE IF NOT EXISTS user_daily_goals(
             user_id BIGINT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
             goal_points INTEGER NOT NULL DEFAULT 100 CHECK(goal_points BETWEEN 10 AND 100000),
