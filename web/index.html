@@ -1237,6 +1237,22 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 #profile .achievement-card .achievement-progress span{background:linear-gradient(90deg,#b49aff,#55d7e8)!important}
 
 
+/* UX cleanup — focused report destination, useful invite action and less VIP repetition */
+.report-entry-card,.invite-first-friend{
+ width:100%;display:flex;align-items:center;gap:12px;margin:16px 0;padding:15px;
+ text-align:left;color:var(--text);cursor:pointer;
+}
+.report-entry-card{display:block}
+.report-entry-card .row{margin-bottom:7px}
+.report-entry-card .note,.invite-first-friend small{display:block;margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.report-entry-link{display:block;margin-top:8px;color:var(--gold);font-size:13px;font-weight:750}
+.invite-first-friend{background:linear-gradient(135deg,rgba(46,196,166,.12),rgba(17,24,39,.98))!important;border-color:rgba(46,196,166,.32)!important}
+.invite-first-friend strong{display:block;margin-bottom:3px}
+.invite-first-friend .report-entry-link{margin:0 0 0 auto;white-space:nowrap;color:var(--teal,#2ec4a6)}
+.invite-mark{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:12px;background:rgba(46,196,166,.14);color:#5eead4;font-size:22px}
+#adReports .back{margin-bottom:12px}
+#adReports #adSafetyReportPanel{margin-top:8px}
+
 /* EarnWave visual refresh — Gold + Teal brand system (PR 1)
    Presentation-only overrides. No application logic, API, points or wallet rules changed. */
 :root{
@@ -1375,6 +1391,7 @@ input::placeholder,textarea::placeholder{color:#9ba9bf;opacity:1}
  .btn:active,.hero-cta:active,.chip-action:active,.wallet-action:active{transform:translateY(1px);filter:brightness(.97)}
 }
 
+
 </style>
 </head>
 <body>
@@ -1400,6 +1417,11 @@ input::placeholder,textarea::placeholder{color:#9ba9bf;opacity:1}
     <div class="stat"><small>Available tasks</small><strong id="taskCount">0</strong><em>Ready to do</em></div>
     <div class="stat"><small>Active campaigns</small><strong id="campaignCount">0</strong><em>Open now</em></div>
   </div>
+  <button class="panel invite-first-friend" type="button" onclick="copyReferral()" aria-label="Invite friends">
+    <span class="invite-mark">↗</span>
+    <span><strong>Invite your friends</strong><small>Share your referral link and earn referral bonuses.</small></span>
+    <span class="report-entry-link">Invite →</span>
+  </button>
   <div class="home-shortcuts">
     <button class="wallet-action" type="button" onclick="navigate('notifications')"><span class="tile gold">✦</span><strong>Notifications <span class="badge" id="homeUnread">0 new</span></strong><small>Rewards and account updates</small></button>
     <button class="wallet-action" type="button" onclick="openHistory()"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><strong>Reward Transparency &amp; History</strong><small>Why each reward was credited or is pending</small></button>
@@ -1461,9 +1483,24 @@ input::placeholder,textarea::placeholder{color:#9ba9bf;opacity:1}
   <div class="section-head"><div><span class="eyebrow">EarnWave official</span><h2>Official Tasks</h2></div><span class="badge">10 pts each</span></div>
   <p class="note">Join official EarnWave channels and communities. Completion is verified before points are added.</p>
   <div id="officialTaskList"><div class="empty">Loading official tasks…</div></div>
+  <button class="panel report-entry-card" type="button" onclick="navigate('adReports')" aria-label="Open ad safety reports">
+    <span class="row" style="justify-content:space-between;align-items:center"><strong>Report an inappropriate ad</strong><span class="badge">Ad safety</span></span>
+    <span class="note">Seen an unsuitable ad? Send a report and attach a screenshot.</span>
+    <span class="report-entry-link">Open report form →</span>
+  </button>
+</section>
+
+
+<section id="adReports" class="section" aria-label="Ad safety reports">
+  <button class="back" type="button" onclick="navigate('tasks')">← Back to Earn</button>
+  <div class="intro">
+    <span class="eyebrow">Community safety</span>
+    <h1>Ad safety report</h1>
+    <p class="lede">Help keep EarnWave safe by reporting unsuitable ads.</p>
+  </div>
   <div class="panel" id="adSafetyReportPanel">
     <h3>Report an inappropriate ad</h3>
-    <p class="note">Report adult/sexual, gambling/betting, alcohol, nicotine, drugs, weapons, scam or other unsuitable ads from Monetag, AdSun or any other advertiser. For Other advertiser, include the advertiser or app/site name in your description. Attach a screenshot; verified reports earn 100 points.</p>
+    <p class="note">Report adult, gambling, alcohol, nicotine, drug, weapon, scam or other unsuitable ads. Select the provider, describe what you saw and attach a screenshot. Verified reports earn 100 points.</p>
     <label for="adSafetyProvider">Ad provider</label>
     <select id="adSafetyProvider" onchange="toggleOtherAdProvider()"><option value="monetag">Monetag</option><option value="adsun">AdSun</option><option value="other">Other advertiser</option></select>
     <label for="adSafetyCategory">What did you see?</label>
@@ -1666,11 +1703,6 @@ input::placeholder,textarea::placeholder{color:#9ba9bf;opacity:1}
           <div class="cell"><span>Profile identity</span><strong>Theme · Frame · Name accent</strong></div>
           <div class="cell"><span>Membership badge</span><strong>VIP MEMBER</strong></div>
         </div>
-      </div>
-      <div class="panel">
-        <span class="eyebrow">Included with membership</span>
-        <h3>All premium profile themes</h3>
-        <p>Every premium theme is included with the 365-day VIP Experience. Choose and switch themes anytime in My style while your VIP membership is active. No separate theme purchase is required.</p>
       </div>
       <div class="panel" id="starsAffiliateInfo">
         <span class="eyebrow">Telegram-native rewards</span>
@@ -2358,6 +2390,7 @@ function navigate(page,fromBack){
   haptic("select");
   if (page === "wallet") refreshWallet();
   if (page === "tasks") { loadTasks(); loadAdStatus(); loadDailyCheckin(); loadDailyMissions(); loadOfficialTasks(); loadAchievements(); loadEarningJourney(); }
+  if (page === "adReports") loadMyAdSafetyReports();
   if (page === "campaigns") { loadCampaigns(); }
   if (page === "profile") { loadVipMembership(); loadProfileThemes(); }
   if (page === "notifications") loadNotifications();
