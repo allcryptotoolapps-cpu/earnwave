@@ -2914,25 +2914,43 @@ async def main():
 
 
 async def _run_bot():
+    # A PostgreSQL session-level advisory lock prevents overlapping Render
+    # instances from polling the same Telegram bot during deploy/restart.
+    lock_key = 726593021
     core.dp.pre_checkout_query.register(vip_stars_pre_checkout)
-    core.dp.message.register(vip_stars_successful_payment,F.successful_payment)
-    try:
-        await core.bot.set_chat_menu_button(
-            menu_button=MenuButtonWebApp(
-                text="Open EarnWave",
-                web_app=WebAppInfo(url=MINI_APP_URL),
+    core.dp.message.register(vip_stars_successful_payment, F.successful_payment)
+
+    async with core.db_pool.acquire() as lock_conn:
+        while not await lock_conn.fetchval("SELECT pg_try_advisory_lock($1)", lock_key):
+            print("Another EarnWave instance owns the Telegram polling lock; waiting.")
+            await asyncio.sleep(5)
+
+        try:
+            try:
+                await core.bot.set_chat_menu_button(
+                    menu_button=MenuButtonWebApp(
+                        text="Open EarnWave",
+                        web_app=WebAppInfo(url=MINI_APP_URL),
+                    )
+                )
+                print("Telegram menu button points at the Mini App")
+            except Exception as exc:
+                print("Telegram menu button was not updated:", repr(exc))
+
+            print("Telegram polling lock acquired; starting bot polling")
+            await core.dp.start_polling(
+                core.bot, handle_signals=False, close_bot_session=False
             )
-        )
-        print("Telegram menu button points at the Mini App")
-    except Exception as exc:
-        print("Telegram menu button was not updated:", repr(exc))
-    try:
-        print("Starting Telegram bot polling")
-        await core.dp.start_polling(core.bot, handle_signals=False, close_bot_session=False)
-    except asyncio.CancelledError:
-        raise
-    except Exception as exc:
-        print("Telegram bot polling stopped:", repr(exc))
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            print("Telegram bot polling stopped:", repr(exc))
+        finally:
+            try:
+                await lock_conn.fetchval("SELECT pg_advisory_unlock($1)", lock_key)
+                print("Telegram polling lock released")
+            except Exception as exc:
+                print("Could not explicitly release Telegram polling lock:", repr(exc))
 
 
 if __name__ == "__main__":
