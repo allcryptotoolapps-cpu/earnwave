@@ -2279,6 +2279,12 @@ async def api_wallet(request):
       "bep20":str(await core.get_setting("deposit_address_BEP20",core.USDT_BEP20_ADDRESS) or "")})
 
 
+async def _fetch_if_table(conn, table_name, query, *args):
+    """Fetch optional feature rows without breaking lean test or migration schemas."""
+    exists = await conn.fetchval("SELECT to_regclass($1) IS NOT NULL", "public." + table_name)
+    return await conn.fetch(query, *args) if exists else []
+
+
 async def api_history(request):
     uid=request["tg_user"]["id"]
     async with core.db_pool.acquire() as c:
@@ -2308,6 +2314,18 @@ async def api_history(request):
                FROM campaign_joins j JOIN campaigns c USING(campaign_id)
                WHERE j.user_id=$1 AND j.status='pending'
                ORDER BY j.created_at DESC LIMIT 10""", uid)
+        pending_discovery = await _fetch_if_table(c,"discovery_campaign_submissions",
+            """SELECT s.submission_id,s.created_at,d.title,d.reward_usdt
+               FROM discovery_campaign_submissions s JOIN discovery_campaigns d USING(campaign_id)
+               WHERE s.user_id=$1 AND s.status='pending' ORDER BY s.created_at DESC LIMIT 10""",uid)
+        pending_jobs = await _fetch_if_table(c,"community_job_submissions",
+            """SELECT s.submission_id,s.created_at,j.title,j.reward_points
+               FROM community_job_submissions s JOIN community_jobs j USING(job_id)
+               WHERE s.user_id=$1 AND s.status='pending' ORDER BY s.created_at DESC LIMIT 10""",uid)
+        pending_skills = await _fetch_if_table(c,"community_skill_submissions",
+            """SELECT s.submission_id,s.created_at,ch.title,ch.reward_points
+               FROM community_skill_submissions s JOIN community_skill_challenges ch USING(challenge_id)
+               WHERE s.user_id=$1 AND s.status='pending' ORDER BY s.created_at DESC LIMIT 10""",uid)
     def signed_points(value):
         number = int(value)
         if number == 0:
@@ -2377,6 +2395,20 @@ async def api_history(request):
         items.append({"id":r["join_id"],"type":"Campaign reward","amount":amount_label,
             "network":"","status":"pending","explanation":f"{r['title']}: Telegram membership verification is still pending. The advertiser-funded reward is credited after verification.",
             "pending_reason":"Waiting for campaign verification.","txid":"","created_at":r["created_at"].isoformat()})
+    for r in pending_discovery:
+        points = reward_points_or_none(r["reward_usdt"])
+        amount_label = f"+{points:,} points if approved" if points is not None else f"USDT {Decimal(r['reward_usdt']):.3f} if approved"
+        items.append({"id":r["submission_id"],"type":"Discovery campaign","amount":amount_label,
+            "network":"","status":"pending","explanation":f"{r['title']}: proof is awaiting advertiser/admin review. No points have been credited yet.",
+            "pending_reason":"Waiting for discovery campaign proof review.","txid":"","created_at":r["created_at"].isoformat()})
+    for r in pending_jobs:
+        items.append({"id":r["submission_id"],"type":"Community job","amount":f"+{int(r['reward_points']):,} points if approved",
+            "network":"","status":"pending","explanation":f"{r['title']}: submitted proof is waiting for review. Points are credited only after approval.",
+            "pending_reason":"Waiting for community job verification.","txid":"","created_at":r["created_at"].isoformat()})
+    for r in pending_skills:
+        items.append({"id":r["submission_id"],"type":"Skill challenge","amount":f"+{int(r['reward_points']):,} points if approved",
+            "network":"","status":"pending","explanation":f"{r['title']}: your proof is waiting for review. No points have been credited yet.",
+            "pending_reason":"Waiting for skill challenge review.","txid":"","created_at":r["created_at"].isoformat()})
     items.sort(key=lambda x:x["created_at"],reverse=True)
     return json_response({"items":items[:25]})
 
