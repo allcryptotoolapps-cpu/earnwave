@@ -1236,6 +1236,145 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 #profile .achievement-card .achievement-medal{background:linear-gradient(145deg,#6653a4,#3e356b);color:#f0e9ff;border-radius:12px;padding:8px}
 #profile .achievement-card .achievement-progress span{background:linear-gradient(90deg,#b49aff,#55d7e8)!important}
 
+
+/* EarnWave visual refresh — Gold + Teal brand system (PR 1)
+   Presentation-only overrides. No application logic, API, points or wallet rules changed. */
+:root{
+  --brand-gold:#e8b54a;
+  --brand-gold-light:#f5c96a;
+  --brand-gold-deep:#b8862b;
+  --brand-teal:#2ec4a6;
+  --brand-teal-light:#5eead4;
+  --brand-teal-deep:#14806e;
+  --brand-bg:#070b16;
+  --brand-card:#111827;
+  --brand-card-raised:#1a2338;
+  --brand-border:#2a3855;
+  --text:#f4f6fb;
+  --muted:#b9c4d8;
+  --faint:#929fb5;
+  --gold:var(--brand-gold);
+  --teal:var(--brand-teal);
+  --accent:linear-gradient(135deg,var(--brand-teal-light),var(--brand-teal) 58%,var(--brand-teal-deep));
+  --line:rgba(151,174,213,.20);
+  --line-strong:rgba(151,174,213,.34);
+  --surface-1:var(--brand-card);
+  --surface-2:var(--brand-card-raised);
+  --surface-3:#243450;
+  --surface-border:rgba(120,145,184,.24);
+  --action-gold:var(--brand-gold);
+  --action-green:var(--brand-teal);
+  --action-blue:var(--brand-teal);
+  --action-orange:var(--brand-gold-deep);
+}
+html,body{background:var(--brand-bg);color:var(--text)}
+body{
+ background:
+  radial-gradient(ellipse 90% 34% at 50% -10%,rgba(232,181,74,.075),transparent 68%),
+  var(--brand-bg);
+}
+.app{background:transparent}
+.topbar{
+ min-height:38px;margin:0 0 8px;padding:5px 0;
+ background:rgba(7,11,22,.94);
+ border-bottom:1px solid rgba(120,145,184,.13);
+ backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+.brand{color:var(--brand-gold);font-size:11px;letter-spacing:.19em}
+.brand b{
+ width:28px;height:28px;border-radius:9px;
+ background:linear-gradient(145deg,#ffe39a,var(--brand-gold) 58%,var(--brand-gold-deep));
+ color:#211706;box-shadow:0 3px 12px rgba(232,181,74,.2);
+}
+.topbar-actions{gap:7px}
+.notification-bell{
+ width:36px;height:36px;border-radius:12px;
+ background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025));
+ border:1px solid var(--line-strong);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+}
+.notification-bell svg{width:18px;height:18px}
+.pill{min-height:28px;padding:5px 9px;font-size:11px}
+.intro{margin:11px 0 15px}
+h1{color:var(--text)}
+.eyebrow{color:var(--brand-gold)}
+.lede,.note,.panel p,.stat em,.wallet-action small{color:var(--muted)}
+.panel,.stat,.wallet-action,.achievement-card,.group,.earn-center,.earn-journey-panel,
+#dailyCheckinPanel,#dailyMissionList .panel,#dailyMissionBonus .panel{
+ background-color:var(--brand-card);
+ background-image:linear-gradient(145deg,rgba(35,49,75,.78),rgba(17,24,39,.98) 72%);
+ border-color:var(--brand-border);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 10px 24px rgba(0,0,0,.16);
+}
+.balance{
+ background:radial-gradient(100% 90% at 100% 0%,rgba(232,181,74,.14),transparent 55%),
+ linear-gradient(155deg,#1a2338 0%,#111827 64%,#0c1424 100%);
+ border-color:rgba(232,181,74,.28);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 16px 34px rgba(0,0,0,.3);
+}
+.btn,.hero-cta,.linkish{
+ color:#06251f;
+ background:linear-gradient(135deg,var(--brand-teal-light),var(--brand-teal) 58%,var(--brand-teal-deep));
+ border:1px solid rgba(94,234,212,.36);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 8px 20px rgba(20,128,110,.18);
+}
+.btn{font-weight:750}
+.btn.secondary,.btn.quiet{
+ color:var(--text);background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025));
+ border:1px solid var(--line-strong);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+.btn.danger{color:#ffd9dc;background:rgba(190,54,70,.14);border-color:rgba(230,107,120,.4);box-shadow:none}
+.btn:disabled,.btn.secondary:disabled{background:#273247;color:#8794aa;border-color:rgba(151,174,213,.12);box-shadow:none}
+.hero-cta{color:#06251f}
+.chip-action{
+ color:var(--muted);background:linear-gradient(145deg,#1a2338,#111827);
+ border-color:var(--brand-border);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+}
+.chip-action.active{color:#06251f;background:linear-gradient(135deg,var(--brand-teal-light),var(--brand-teal));border-color:rgba(94,234,212,.55)}
+/* Money and VIP actions use Gold. */
+.chip-action[onclick*="withdrawSheet"],
+.wallet-action[onclick*="withdrawSheet"],
+#vipPurchaseStarsButton,.achievement-reward .btn,
+#home .balance .chip-action:first-child{
+ color:#241906;background:linear-gradient(135deg,#f5d47e,var(--brand-gold) 58%,var(--brand-gold-deep));
+ border:1px solid rgba(245,201,106,.52);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 20px rgba(184,134,43,.17);
+}
+.wallet-action[onclick*="depositSheet"],
+#checkinButton,#watchAdButton,#watchAdsunButton,
+#officialTaskList .official-task-open,#officialTaskList .official-task-verify,
+#officialTaskList .official-task-submit,
+#campaigns .campaign-advertiser-panel .btn{
+ color:#06251f;background:linear-gradient(135deg,var(--brand-teal-light),var(--brand-teal) 58%,var(--brand-teal-deep));
+ border-color:rgba(94,234,212,.4);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 8px 18px rgba(20,128,110,.16);
+}
+#vipPurchaseStarsButton{color:#241906!important}
+.quiet-link{color:var(--brand-teal-light)}
+input,textarea,select{color:var(--text);border-color:rgba(151,174,213,.25);background:#0d1524}
+input::placeholder,textarea::placeholder{color:#9ba9bf;opacity:1}
+.nav{
+ padding:7px 5px calc(8px + var(--sab));
+ background:rgba(7,11,22,.96);border-top:1px solid rgba(120,145,184,.2);
+ box-shadow:0 -8px 24px rgba(0,0,0,.24);
+}
+.nav-btn{
+ min-height:54px;gap:4px;padding:5px 1px;
+ color:#a9b6ca;font-size:10px;font-weight:650;
+}
+.nav-btn svg{width:25px;height:25px;stroke-width:1.9}
+.nav-btn.active{color:var(--brand-teal-light)}
+.nav-btn.vip-nav,.nav-btn.vip-nav.active{color:var(--brand-gold-light)}
+@media(max-width:380px){
+ .nav-btn{font-size:9px;min-height:52px}
+ .nav-btn svg{width:24px;height:24px}
+ .topbar{min-height:36px}
+ .brand b{width:26px;height:26px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .btn,.hero-cta,.chip-action,.wallet-action,.nav-btn,.notification-bell{transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+ .btn:active,.hero-cta:active,.chip-action:active,.wallet-action:active{transform:translateY(1px);filter:brightness(.97)}
+}
+
 </style>
 </head>
 <body>
