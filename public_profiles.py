@@ -37,6 +37,21 @@ async def setup_database(core):
         CREATE INDEX IF NOT EXISTS user_public_profiles_key_idx ON user_public_profiles(public_key);
         INSERT INTO user_public_profiles(user_id)
           SELECT user_id FROM users ON CONFLICT(user_id) DO NOTHING;
+        CREATE TABLE IF NOT EXISTS public_profile_migrations(
+          migration_key TEXT PRIMARY KEY,
+          applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        """)
+        async with c.transaction():
+            privacy_migration = await c.fetchval("""
+              INSERT INTO public_profile_migrations(migration_key)
+              VALUES('public_profiles_default_private_v1')
+              ON CONFLICT(migration_key) DO NOTHING
+              RETURNING migration_key
+            """)
+            if privacy_migration:
+                await c.execute("UPDATE user_public_profiles SET is_public=FALSE")
+        await c.execute("""
         CREATE TABLE IF NOT EXISTS achievement_definitions(
           achievement_code TEXT PRIMARY KEY,
           title TEXT NOT NULL,
