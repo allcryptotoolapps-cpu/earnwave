@@ -81,10 +81,23 @@ async def _run_checks(core, admin_id):
           JOIN points_ledger p ON p.reference_type='withdrawal'
             AND p.reference_id=w.withdrawal_id::text AND p.reason='withdraw_hold'
           WHERE p.delta<>-w.amount""") or 0)})
-        checks.append({"key":"daily_mission_pool_accounting","label":"Daily mission funded pool accounting","description":"Funded points minus all successful mission claims must equal the remaining funded pool.","count":int(await conn.fetchval("""SELECT COUNT(*) FROM daily_mission_funds f
-          LEFT JOIN (SELECT fund_id,COALESCE(SUM(points_awarded),0) AS claimed
-                     FROM daily_mission_claims GROUP BY fund_id) c USING(fund_id)
-          WHERE f.funded_points-COALESCE(c.claimed,0)<>f.remaining_points""") or 0)})
+        checks.append({"key":"daily_mission_pool_accounting","label":"Daily reward funded pool accounting","description":"Funded points minus mission bonuses and funded daily check-ins must equal the remaining pool balance.","count":int(await conn.fetchval("""WITH usage AS (
+            SELECT fund_id,SUM(points) AS used FROM (
+              SELECT fund_id,points_awarded AS points FROM daily_mission_claims
+              UNION ALL
+              SELECT fund_id,reward_points AS points FROM daily_checkins
+                WHERE fund_id IS NOT NULL AND reward_points>0
+            ) entries GROUP BY fund_id
+          )
+          SELECT COUNT(*) FROM daily_mission_funds f
+          LEFT JOIN usage u USING(fund_id)
+          WHERE f.funded_points-COALESCE(u.used,0)<>f.remaining_points""") or 0)})
+        checks.append({"key":"campaign_reward_point_precision","label":"Channel campaign reward precision","description":"Active or pending campaign rewards must convert exactly to whole points at 1,000 points per USDT.","count":int(await conn.fetchval("""SELECT COUNT(*) FROM campaigns
+          WHERE status IN ('pending_payment','pending_review','active') AND is_test=FALSE
+            AND reward_per_join*1000<>TRUNC(reward_per_join*1000)""") or 0)})
+        checks.append({"key":"discovery_reward_point_precision","label":"Discovery campaign reward precision","description":"Active or pending discovery campaign rewards must convert exactly to whole points at 1,000 points per USDT.","count":int(await conn.fetchval("""SELECT COUNT(*) FROM discovery_campaigns
+          WHERE status IN ('pending','active','pending_review')
+            AND reward_usdt*1000<>TRUNC(reward_usdt*1000)""") or 0)})
         checks.append({"key":"pending_user_withdrawals","label":"User withdrawals awaiting review","description":"Informational queue count; pending requests are not accounting errors.","count":int(await conn.fetchval("SELECT COUNT(*) FROM withdrawals WHERE status='pending'") or 0),"informational":True})
         checks.append({"key":"pending_advertiser_deposits","label":"Advertiser deposits awaiting review","description":"Informational queue count; pending deposits are not accounting errors.","count":int(await conn.fetchval("SELECT COUNT(*) FROM advertiser_transactions WHERE tx_type='deposit' AND status='pending'") or 0),"informational":True})
         checks.append({"key":"pending_late_deposits","label":"Late deposits awaiting manual review","description":"Informational queue count; late or unmatched chain transfers require admin review.","count":int(await conn.fetchval("SELECT COUNT(*) FROM unmatched_deposits WHERE status='pending'") or 0),"informational":True})
