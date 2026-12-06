@@ -1022,6 +1022,23 @@ async def _record_unmatched(conn, network, amount, txid, sender, chain_time, rea
     }
 
 
+async def vip_txid_reserved(conn, network, txid):
+    """Return whether a TXID is already reserved by a VIP USDT order.
+
+    The helper is tolerant of isolated deposit tests/maintenance contexts where
+    the optional VIP schema has not been initialized yet.
+    """
+    exists = await conn.fetchval("SELECT to_regclass('public.vip_purchase_orders') IS NOT NULL")
+    if not exists:
+        return False
+    return bool(await conn.fetchval(
+        """SELECT 1 FROM vip_purchase_orders
+           WHERE network=$1 AND LOWER(REPLACE(txid,'0x',''))=$2
+             AND status IN ('pending','approved') LIMIT 1""",
+        str(network).upper(), normalize_txid(txid),
+    ))
+
+
 async def classify_and_record_deposit(network, txid, submitter_id=None):
     """Record a hash against the invoice it pays, or as unmatched. Never credits.
 
@@ -1041,10 +1058,7 @@ async def classify_and_record_deposit(network, txid, submitter_id=None):
             # Shared lock with VIP payment approval prevents one TXID being used in both systems.
             await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", raw)
             await refresh_deposit_invoice_windows(conn)
-            vip_reused = await conn.fetchval(
-                """SELECT 1 FROM vip_purchase_orders
-                   WHERE network=$1 AND LOWER(REPLACE(txid,'0x',''))=$2
-                     AND status IN ('pending','approved') LIMIT 1""", network, raw)
+            vip_reused = await vip_txid_reserved(conn, network, raw)
             if vip_reused:
                 return {"ok": False, "status": "not_accepted", "reason": "This transaction hash is already reserved for a VIP membership payment."}
             existing = await conn.fetchrow("SELECT kind, record_id FROM deposit_txid_registry WHERE txid=$1", raw)
@@ -1212,12 +1226,7 @@ async def approve_pending_deposit(admin_id, proof_id):
     async with db_pool.acquire() as conn:
         async with conn.transaction():
             await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", normalize_txid(row["reference"]))
-            vip_reused = await conn.fetchval(
-                """SELECT 1 FROM vip_purchase_orders
-                   WHERE network=$1 AND LOWER(REPLACE(txid,'0x',''))=$2
-                     AND status IN ('pending','approved') LIMIT 1""",
-                row["network"], normalize_txid(row["reference"]),
-            )
+            vip_reused = await vip_txid_reserved(conn, row["network"], row["reference"])
             if vip_reused:
                 return {"ok": False, "error": "This transaction hash is already reserved for a VIP membership payment."}
             current = await conn.fetchrow(
@@ -1288,12 +1297,7 @@ async def credit_late_deposit(admin_id, record_id):
     async with db_pool.acquire() as conn:
         async with conn.transaction():
             await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", normalize_txid(record["txid"]))
-            vip_reused = await conn.fetchval(
-                """SELECT 1 FROM vip_purchase_orders
-                   WHERE network=$1 AND LOWER(REPLACE(txid,'0x',''))=$2
-                     AND status IN ('pending','approved') LIMIT 1""",
-                record["network"], normalize_txid(record["txid"]),
-            )
+            vip_reused = await vip_txid_reserved(conn, record["network"], record["txid"])
             if vip_reused:
                 return {"ok": False, "error": "This transaction hash is already reserved for a VIP membership payment."}
             current = await conn.fetchrow(
