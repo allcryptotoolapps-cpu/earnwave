@@ -36,6 +36,11 @@ class LaunchReadinessContractTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertIn(key, finance)
 
+    def test_withdrawal_reconciliation_excludes_pre_ledger_legacy_requests(self):
+        finance = (ROOT / "finance_reconciliation.py").read_text(encoding="utf-8")
+        self.assertIn("w.created_at >= COALESCE((SELECT MIN(created_at) FROM points_ledger),NOW())", finance)
+        self.assertIn("holds.hold_count<>1", finance)
+
     def test_finance_api_exposes_withdrawal_and_platform_liabilities(self):
         app = (ROOT / "app.py").read_text(encoding="utf-8")
         self.assertIn("user_withdrawal_liability_usdt", app)
