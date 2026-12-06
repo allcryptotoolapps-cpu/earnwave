@@ -393,7 +393,9 @@ async def api_achievements(request):
         campaign_joins = int(await c.fetchval(
             "SELECT COUNT(*) FROM campaign_joins WHERE user_id=$1 AND status='approved'", uid) or 0)
         earned_points = int(await c.fetchval(
-            "SELECT COALESCE(SUM(delta),0) FROM points_ledger WHERE user_id=$1 AND delta>0", uid) or 0)
+            """SELECT COALESCE(SUM(delta),0) FROM points_ledger
+               WHERE user_id=$1 AND delta>0 AND reason=ANY($2::text[])""",
+            uid, ["task","campaign","referral","ad_monetag","ad_adsun","daily_checkin","daily_knowledge","skill_challenge","community_job","sponsor_challenge","community_contribution","official_task"]) or 0)
 
     definitions = [
         ("first_task", "First Steps", "Complete your first approved task", completed_tasks, 1, "task"),
@@ -422,11 +424,14 @@ async def api_earning_journey(request):
     uid = request["tg_user"]["id"]
     today_start = core.utc_day_start()
     async with core.db_pool.acquire() as c:
+        eligible_reasons = ["task","campaign","referral","ad_monetag","ad_adsun","daily_checkin","daily_knowledge","skill_challenge","community_job","sponsor_challenge","community_contribution","official_task"]
         total = int(await c.fetchval(
-            "SELECT COALESCE(SUM(delta),0) FROM points_ledger WHERE user_id=$1 AND delta>0", uid) or 0)
+            """SELECT COALESCE(SUM(delta),0) FROM points_ledger
+               WHERE user_id=$1 AND delta>0 AND reason=ANY($2::text[])""", uid, eligible_reasons) or 0)
         today = int(await c.fetchval(
-            "SELECT COALESCE(SUM(delta),0) FROM points_ledger WHERE user_id=$1 AND delta>0 AND created_at >= $2",
-            uid, today_start) or 0)
+            """SELECT COALESCE(SUM(delta),0) FROM points_ledger
+               WHERE user_id=$1 AND delta>0 AND created_at >= $2 AND reason=ANY($3::text[])""",
+            uid, today_start, eligible_reasons) or 0)
         goal = await c.fetchval("SELECT goal_points FROM user_daily_goals WHERE user_id=$1", uid)
         tasks = int(await c.fetchval(
             "SELECT COUNT(*) FROM submissions WHERE user_id=$1 AND status='approved'", uid) or 0)
@@ -503,21 +508,33 @@ async def api_daily_missions(request):
                FROM points_ledger WHERE user_id=$1 AND reason IN ('ad_monetag','ad_adsun')
                  AND created_at >= $2""", uid, today_start)
         official = await c.fetchrow(
-            """SELECT COUNT(*) FILTER (WHERE status='approved' AND created_at >= $2) AS approved_today,
-                      COUNT(*) FILTER (WHERE status='pending') AS pending,
-                      COUNT(*) FILTER (WHERE status='approved') AS approved_total
-               FROM official_task_completions WHERE user_id=$1""", uid, today_start)
-        official_open = int(await c.fetchval("SELECT COUNT(*) FROM official_tasks WHERE active=TRUE") or 0)
+            """SELECT COUNT(*) FILTER (WHERE status='pending') AS pending
+               FROM official_task_completions WHERE user_id=$1""", uid)
+        official_open = int(await c.fetchval(
+            """SELECT COUNT(*) FROM official_tasks t
+               WHERE t.active=TRUE AND NOT EXISTS(
+                 SELECT 1 FROM official_task_completions x
+                 WHERE x.task_id=t.task_id AND x.user_id=$1 AND x.status IN ('pending','approved'))""", uid) or 0)
+        official_approved_today = int(await c.fetchval(
+            """SELECT COUNT(*) FROM points_ledger WHERE user_id=$1 AND reason='official_task'
+               AND delta>0 AND created_at >= $2""", uid, today_start) or 0)
         campaign = await c.fetchrow(
-            """SELECT COUNT(*) FILTER (WHERE status='approved' AND created_at >= $2) AS approved_today,
-                      COUNT(*) FILTER (WHERE status='pending') AS pending
-               FROM campaign_joins WHERE user_id=$1""", uid, today_start)
+            """SELECT COUNT(*) FILTER (WHERE status='pending') AS pending
+               FROM campaign_joins WHERE user_id=$1""", uid)
         campaigns_open = int(await c.fetchval(
-            "SELECT COUNT(*) FROM campaigns WHERE status='active' AND is_test=FALSE AND verified_joins<target_members") or 0)
+            """SELECT COUNT(*) FROM campaigns c
+               WHERE c.status='active' AND c.is_test=FALSE AND c.verified_joins<c.target_members
+                 AND NOT EXISTS(SELECT 1 FROM campaign_joins j
+                   WHERE j.campaign_id=c.campaign_id AND j.user_id=$1 AND j.status IN ('pending','approved'))""", uid) or 0)
+        campaign_approved_today = int(await c.fetchval(
+            """SELECT COUNT(*) FROM points_ledger WHERE user_id=$1 AND reason='campaign'
+               AND delta>0 AND created_at >= $2""", uid, today_start) or 0)
         goal = await c.fetchval("SELECT goal_points FROM user_daily_goals WHERE user_id=$1", uid)
         today_points = int(await c.fetchval(
-            "SELECT COALESCE(SUM(delta),0) FROM points_ledger WHERE user_id=$1 AND delta>0 AND created_at >= $2",
-            uid, today_start) or 0)
+            """SELECT COALESCE(SUM(delta),0) FROM points_ledger
+               WHERE user_id=$1 AND delta>0 AND created_at >= $2
+                 AND reason=ANY($3::text[])""", uid, today_start,
+            ["task","campaign","referral","ad_monetag","ad_adsun","daily_checkin","daily_knowledge","skill_challenge","community_job","sponsor_challenge","community_contribution","official_task"]) or 0)
     goal = int(goal or 100)
     if checkin:
         streak_day = int(checkin["streak_day"])
@@ -538,9 +555,9 @@ async def api_daily_missions(request):
         policy = int(await core.get_setting(f"ads_{provider}_policy_confirmed", 0))
         if flag and policy and os.getenv(secret, "").strip():
             ads_enabled = True
-    official_approved = int(official["approved_today"] or 0)
+    official_approved = official_approved_today
     official_pending = int(official["pending"] or 0)
-    campaign_approved = int(campaign["approved_today"] or 0)
+    campaign_approved = campaign_approved_today
     campaign_pending = int(campaign["pending"] or 0)
     missions = [
         {"id":"daily_checkin","title":"Claim your daily reward","description":"Check in once today and keep your 7-day streak moving.",
