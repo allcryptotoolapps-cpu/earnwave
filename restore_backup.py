@@ -150,6 +150,7 @@ async def restore(path):
     await web_app.ad_safety.setup_database(core)
     await web_app.finance_reconciliation.setup_database(core)
     await web_app.help_center.setup_database(core)
+    await web_app.app_database.setup_database(core)
     try:
         async with core.db_pool.acquire() as c:
             await c.execute(APP_TABLE_DDL)
