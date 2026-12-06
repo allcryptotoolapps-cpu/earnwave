@@ -1650,7 +1650,9 @@ async function loadReferralQuality(){
 function navigate(page){
   const note = el("toast");
   if (note) note.className = "toast";
-  const visible = page === "referral" || page === "help" || page === "admin" ? "profile" : page;
+  const visible = ["referral","help","admin"].includes(page) ? "profile"
+    : page === "activity" ? "wallet"
+    : ["leaderboard","giveaways","notifications"].includes(page) ? "home" : page;
   document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
   document.querySelectorAll(".nav-btn").forEach(b => {
     const on = b.dataset.page === visible;
