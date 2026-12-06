@@ -49,7 +49,7 @@ async def setup_database(core):
 
         await c.execute("""CREATE TABLE IF NOT EXISTS daily_mission_funds(
             fund_id BIGSERIAL PRIMARY KEY,
-            source_revenue_id BIGINT NOT NULL REFERENCES provider_revenue_entries(revenue_id),
+            source_revenue_id BIGINT NOT NULL UNIQUE REFERENCES provider_revenue_entries(revenue_id),
             provider TEXT NOT NULL CHECK(provider IN ('monetag','adsun')),
             report_date DATE NOT NULL,
             funded_usdt NUMERIC(20,8) NOT NULL CHECK(funded_usdt>0),
@@ -58,7 +58,6 @@ async def setup_database(core):
             created_by BIGINT NOT NULL,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )""")
-        await c.execute("ALTER TABLE daily_mission_funds DROP CONSTRAINT IF EXISTS daily_mission_funds_source_revenue_id_key")
         await c.execute("CREATE INDEX IF NOT EXISTS daily_mission_funds_available ON daily_mission_funds(remaining_points,fund_id)")
         await c.execute("""CREATE TABLE IF NOT EXISTS daily_mission_claims(
             claim_id BIGSERIAL PRIMARY KEY,
