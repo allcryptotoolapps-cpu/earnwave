@@ -47,6 +47,12 @@ async def setup_database(core):
             UNIQUE(provider,report_date)
         )""")
 
+        await c.execute("""CREATE TABLE IF NOT EXISTS user_daily_goals(
+            user_id BIGINT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+            goal_points INTEGER NOT NULL DEFAULT 100 CHECK(goal_points BETWEEN 10 AND 100000),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )""")
+
         await c.execute("""CREATE TABLE IF NOT EXISTS vip_plans(
             plan_id BIGSERIAL PRIMARY KEY,
             code TEXT NOT NULL UNIQUE,
