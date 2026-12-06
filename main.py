@@ -271,7 +271,7 @@ async def setup_database():
         await c.execute("""
           INSERT INTO settings(key,value) VALUES
           ('min_withdraw','5000'),('points_per_usdt','1000'),
-          ('referral_bonus','10'),('adv_min_withdraw','10'),
+          ('referral_bonus','10'),('adv_min_withdraw','5'),
           ('campaign_commission_percent','20')
           ON CONFLICT(key) DO NOTHING
         """)
@@ -1794,7 +1794,7 @@ async def adv_withdraw(message: Message):
         _,amt,network,wallet=message.text.split(maxsplit=3)
         amount=parse_usdt(amt); network=network.upper()
         if network not in {"TRC20","BEP20"} or not valid_wallet(network,wallet): raise ValueError
-        minimum=Decimal(str(await get_setting("adv_min_withdraw","10")))
+        minimum=Decimal(str(await get_setting("adv_min_withdraw","5")))
         if amount<minimum: await message.answer(f"Minimum advertiser withdrawal: {minimum} USDT."); return
         uid=message.from_user.id
         async with db_pool.acquire() as c:
