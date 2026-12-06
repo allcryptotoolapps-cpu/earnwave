@@ -45,11 +45,16 @@ class FrontendStartupTests(unittest.TestCase):
         self.assertIn("X-Telegram-Init-Data", WEB)
         self.assertIn("downloadDatabaseBackup()", WEB)
 
-    def test_redesign_keeps_six_tabs_and_honest_ads(self):
+    def test_redesign_keeps_five_tabs_and_honest_ads(self):
         nav = re.search(r'<nav class="nav".*?</nav>', WEB, re.S)
         self.assertIsNotNone(nav)
         pages = re.findall(r'data-page="([^"]+)"', nav.group(0))
-        self.assertEqual(pages, ["home", "tasks", "campaigns", "leaderboard", "wallet", "profile"])
+        self.assertEqual(pages, ["profile", "home", "tasks", "campaigns", "wallet"])
+        self.assertIn('<span>Profile</span>', nav.group(0))
+        self.assertIn('<span>Campaigns</span>', nav.group(0))
+        self.assertIn('id="profileNavIcon"', WEB)
+        self.assertIn('onclick="navigate(\'leaderboard\')"', WEB)
+        self.assertIn("if(profileIcon)profileIcon.innerHTML=vipActive", WEB)
         self.assertIn('id="monetagCard" hidden', WEB)
         self.assertIn('id="adsunCard" hidden', WEB)
         self.assertIn('if (card) card.hidden = false;', WEB)
