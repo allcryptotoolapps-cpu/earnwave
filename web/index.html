@@ -1482,6 +1482,19 @@ body{
   #tasks .achievement-track,#tasks .daily-mission-track{scroll-behavior:auto}
 }
 
+/* Earn page: daily check-in first; missions and official tasks share one compact section. */
+#tasks #dailyCheckinPanel{margin-top:0}
+#tasks .daily-tasks-group{padding:14px;margin-top:18px;border:1px solid rgba(85,215,232,.22);background:linear-gradient(145deg,rgba(20,47,59,.78),rgba(13,23,34,.92))}
+#tasks .daily-tasks-heading{margin-bottom:12px}
+#tasks .daily-tasks-subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 7px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
+#tasks .daily-tasks-subhead strong{font-size:13px;color:#d9f8ff}
+#tasks .daily-tasks-subhead .badge{flex:0 0 auto}
+#tasks .daily-tasks-group #dailyMissionList,#tasks .daily-tasks-group #officialTaskList{margin-top:7px}
+#tasks .daily-tasks-group #dailyMissionBonus{margin-top:8px}
+#tasks .daily-tasks-note{margin:0 0 6px;font-size:11.5px}
+#tasks .daily-tasks-group .official-subhead{margin-top:14px}
+#tasks .daily-tasks-group #officialTaskList .official-task-card{margin-bottom:9px}
+#tasks .daily-tasks-group #officialTaskList .official-task-card:last-child{margin-bottom:0}
 </style>
 </head>
 <body>
@@ -4483,17 +4496,3 @@ async function verifyLegacyCampaign(id){
 <div id="vipLiveEffect" aria-hidden="true"></div>
 </body>
 </html>
-
-/* Earn page: daily check-in first; missions and official tasks share one compact section. */
-#tasks #dailyCheckinPanel{margin-top:0}
-#tasks .daily-tasks-group{padding:14px;margin-top:18px;border:1px solid rgba(85,215,232,.22);background:linear-gradient(145deg,rgba(20,47,59,.78),rgba(13,23,34,.92))}
-#tasks .daily-tasks-heading{margin-bottom:12px}
-#tasks .daily-tasks-subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 7px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
-#tasks .daily-tasks-subhead strong{font-size:13px;color:#d9f8ff}
-#tasks .daily-tasks-subhead .badge{flex:0 0 auto}
-#tasks .daily-tasks-group #dailyMissionList,#tasks .daily-tasks-group #officialTaskList{margin-top:7px}
-#tasks .daily-tasks-group #dailyMissionBonus{margin-top:8px}
-#tasks .daily-tasks-note{margin:0 0 6px;font-size:11.5px}
-#tasks .daily-tasks-group .official-subhead{margin-top:14px}
-#tasks .daily-tasks-group #officialTaskList .official-task-card{margin-bottom:9px}
-#tasks .daily-tasks-group #officialTaskList .official-task-card:last-child{margin-bottom:0}
