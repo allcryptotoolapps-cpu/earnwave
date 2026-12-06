@@ -1033,7 +1033,7 @@ async def vip_txid_reserved(conn, network, txid):
         return False
     return bool(await conn.fetchval(
         """SELECT 1 FROM vip_purchase_orders
-           WHERE network=$1 AND LOWER(REPLACE(txid,'0x',''))=$2
+           WHERE network=$1 AND LOWER(REPLACE(LOWER(txid),'0x',''))=$2
              AND status IN ('pending','approved') LIMIT 1""",
         str(network).upper(), normalize_txid(txid),
     ))
