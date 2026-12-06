@@ -2251,6 +2251,7 @@ function navigate(page,fromBack){
   haptic("select");
   if (page === "wallet") refreshWallet();
   if (page === "tasks") { loadTasks(); loadAdStatus(); loadDailyCheckin(); loadDailyMissions(); loadOfficialTasks(); loadAchievements(); loadEarningJourney(); }
+  if (page === "adReports") loadMyAdSafetyReports();
   if (page === "campaigns") { loadCampaigns(); }
   if (page === "profile") { loadVipMembership(); loadProfileThemes(); }
   if (page === "notifications") loadNotifications();
