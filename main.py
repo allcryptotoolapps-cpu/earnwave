@@ -1038,6 +1038,8 @@ async def classify_and_record_deposit(network, txid, submitter_id=None):
     amount = _observation_amount(found)
     async with db_pool.acquire() as conn:
         async with conn.transaction():
+            # Shared lock with VIP payment approval prevents one TXID being used in both systems.
+            await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", raw)
             await refresh_deposit_invoice_windows(conn)
             vip_reused = await conn.fetchval(
                 """SELECT 1 FROM vip_purchase_orders
