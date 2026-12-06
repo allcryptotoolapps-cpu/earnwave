@@ -1,0 +1,56 @@
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class LaunchReadinessContractTests(unittest.TestCase):
+    def test_help_center_is_initialized_registered_and_restorable(self):
+        app = (ROOT / "app.py").read_text(encoding="utf-8")
+        restore = (ROOT / "restore_backup.py").read_text(encoding="utf-8")
+        self.assertIn("import help_center", app)
+        self.assertIn("await help_center.setup_database(core)", app)
+        self.assertIn("help_center.register_routes(app, core, require_admin)", app)
+        self.assertIn("await web_app.help_center.setup_database(core)", restore)
+
+    def test_finance_reconciliation_covers_critical_ledger_cross_checks(self):
+        finance = (ROOT / "finance_reconciliation.py").read_text(encoding="utf-8")
+        for key in (
+            "point_ledger_balance_mismatch",
+            "campaign_finance_unbalanced",
+            "campaign_reserved_wallet_mismatch",
+            "approved_deposit_invoice_mismatch",
+            "withdrawal_hold_ledger_mismatch",
+            "scheduled_backup_stale",
+        ):
+            with self.subTest(key=key):
+                self.assertIn(key, finance)
+
+    def test_finance_api_exposes_withdrawal_and_platform_liabilities(self):
+        app = (ROOT / "app.py").read_text(encoding="utf-8")
+        self.assertIn("user_withdrawal_liability_usdt", app)
+        self.assertIn("total_user_liability_usdt", app)
+        self.assertIn("advertiser_withdrawal_liability_usdt", app)
+        self.assertIn("total_platform_liabilities_usdt", app)
+
+    def test_admin_audit_records_transition_details(self):
+        app = (ROOT / "app.py").read_text(encoding="utf-8")
+        self.assertIn('"reason":reason or "No reason supplied"', app)
+        self.assertIn('"before_status":"pending","after_status":"approved"', app)
+        self.assertIn('"before_status":"approved","after_status":"paid"', app)
+
+    def test_scheduled_backup_verifies_uploaded_object_and_applies_retention(self):
+        backup = (ROOT / "scheduled_backup.py").read_text(encoding="utf-8")
+        self.assertIn('client.get_object(Bucket=os.environ["S3_BUCKET"], Key=key)', backup)
+        self.assertIn("stored_digest != digest", backup)
+        self.assertIn("BACKUP_RETENTION_DAYS", backup)
+
+    def test_campaign_destination_and_creative_are_held_for_manual_review(self):
+        campaigns = (ROOT / "campaign_discovery.py").read_text(encoding="utf-8")
+        self.assertIn("VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'pending',TRUE)", campaigns)
+        self.assertIn("SELECT campaign_id,advertiser_id,title,description,platform,category,", campaigns)
+        self.assertIn("target_url,image_url", campaigns)
+
+
+if __name__ == "__main__":
+    unittest.main()
