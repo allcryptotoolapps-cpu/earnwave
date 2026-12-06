@@ -36,6 +36,7 @@ import content_policy
 import ad_safety
 import giveaways
 import finance_reconciliation
+import help_center
 
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
@@ -2587,6 +2588,7 @@ async def create_web_app():
     ad_safety.register_routes(app, core, require_admin)
     giveaways.register_routes(app, core, require_admin, activate_vip_membership)
     finance_reconciliation.register_routes(app, core, require_admin)
+    help_center.register_routes(app, core, require_admin)
     app.router.add_get("/api/tasks", api_tasks)
     app.router.add_get("/api/leaderboard", api_leaderboard)
     app.router.add_post("/api/tasks/submit", api_submit_task)
@@ -2646,6 +2648,7 @@ async def main():
     await official_tasks.setup_database(core)
     await ad_safety.setup_database(core)
     await finance_reconciliation.setup_database(core)
+    await help_center.setup_database(core)
 
     async with core.db_pool.acquire() as c:
         await c.execute("ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS rejection_reason TEXT NOT NULL DEFAULT ''")
