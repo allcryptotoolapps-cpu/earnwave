@@ -530,7 +530,8 @@ async def api_daily_missions(request):
         checkin_status = "available"
     ad_count = int(ad["count"] or 0)
     ad_points = int(ad["points"] or 0)
-    rewarded_today = await core.rewarded_ads_today_connless(uid)
+    async with core.db_pool.acquire() as c:
+        rewarded_today = await core.rewarded_ads_today(c, uid)
     ads_enabled = False
     for provider, secret in (("monetag","MONETAG_POSTBACK_SECRET"),("adsun","ADSUN_REWARD_SECRET")):
         flag = int(await core.get_setting(f"ads_{provider}_enabled", 0))
