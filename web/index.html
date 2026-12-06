@@ -2002,7 +2002,7 @@ async function claimAchievement(code){
 async function loadEarningJourney(){
   if(!tg || !tg.initData) return;
   try{
-    const [d,a]=await Promise.all([api("/api/earning-journey"),api("/api/achievements")]);
+    const [d,a]=await Promise.all([api("/api/earning-journey"),api("/api/reward-achievements")]);
     setText("journeyLevel","Level "+Number(d.level||1)+" · "+(d.level_name||"Starter"));
     setText("journeyTotal",Number(d.total_earned||0).toLocaleString()+" pts");
     setText("journeyUsdt","$"+Number(d.total_earned_usdt||0).toFixed(3)+" USDT");
