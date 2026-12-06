@@ -433,6 +433,13 @@ async def api_earning_journey(request):
                WHERE user_id=$1 AND delta>0 AND created_at >= $2 AND reason=ANY($3::text[])""",
             uid, today_start, eligible_reasons) or 0)
         goal = await c.fetchval("SELECT goal_points FROM user_daily_goals WHERE user_id=$1", uid)
+        mission_claim = await c.fetchrow(
+            "SELECT points_awarded,created_at FROM daily_mission_claims WHERE user_id=$1 AND mission_date=$2",
+            uid, today)
+        bonus_fund = await c.fetchrow(
+            """SELECT fund_id,remaining_points FROM daily_mission_funds
+               WHERE remaining_points >= $1 ORDER BY fund_id LIMIT 1""",
+            mission_bonus_points)
         tasks = int(await c.fetchval(
             "SELECT COUNT(*) FROM submissions WHERE user_id=$1 AND status='approved'", uid) or 0)
         referrals = int(await c.fetchval(
@@ -497,6 +504,7 @@ async def api_daily_missions(request):
     base_reward = max(1, int(await core.get_setting("daily_checkin_reward", 10)))
     weekly_bonus = max(0, int(await core.get_setting("daily_checkin_weekly_bonus", 40)))
     cap = int(await core.get_setting("ads_daily_cap", core.AD_DAILY_CAP))
+    mission_bonus_points = max(1, int(await core.get_setting("daily_mission_bonus_points", 10)))
     async with core.db_pool.acquire() as c:
         checkin = await c.fetchrow(
             "SELECT streak_day,reward_points FROM daily_checkins WHERE user_id=$1 AND checkin_date=$2", uid, today)
@@ -581,8 +589,194 @@ async def api_daily_missions(request):
          "requirement":"Earn points from eligible, verified activities.","status":"completed" if today_points>=goal else "in_progress",
          "reward_timing":"Progress only","reward_note":"A personal goal tracks progress and does not create extra points."},
     ]
+    required_action_done = bool(checkin) and (ad_count > 0 or official_approved > 0)
+    bonus_claimed = bool(mission_claim)
     return json_response({"date":today.isoformat(),"timezone":"UTC","goal_points":goal,
-                          "today_earned":today_points,"missions":missions})
+                          "today_earned":today_points,"missions":missions,
+                          "completion_bonus":{"points":mission_bonus_points,
+                              "usdt":f"{Decimal(mission_bonus_points)/core.POINTS_PER_USDT:.3f}",
+                              "claimed":bonus_claimed,
+                              "claimable":bool(required_action_done and not bonus_claimed and bonus_fund),
+                              "funded":bool(bonus_fund),
+                              "requirement":"Claim today's check-in and complete at least one verified official task or one provider-confirmed rewarded ad.",
+                              "funding_note":"Bonus points are paid only from the administrator-funded pool backed by recorded provider revenue."}})
+
+
+async def api_daily_missions_claim(request):
+    uid = request["tg_user"]["id"]
+    today_start = core.utc_day_start()
+    today = today_start.date()
+    bonus_points = max(1, int(await core.get_setting("daily_mission_bonus_points", 10)))
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            await c.fetchrow("SELECT user_id FROM users WHERE user_id=$1 FOR UPDATE", uid)
+            existing = await c.fetchrow(
+                "SELECT points_awarded FROM daily_mission_claims WHERE user_id=$1 AND mission_date=$2",
+                uid, today)
+            if existing:
+                return json_response({"ok":True,"already_claimed":True,"points_awarded":int(existing["points_awarded"])})
+            checkin = await c.fetchval(
+                "SELECT 1 FROM daily_checkins WHERE user_id=$1 AND checkin_date=$2", uid, today)
+            ad = await c.fetchval(
+                """SELECT 1 FROM points_ledger WHERE user_id=$1
+                   AND reason IN ('ad_monetag','ad_adsun') AND delta>0 AND created_at >= $2 LIMIT 1""",
+                uid, today_start)
+            official = await c.fetchval(
+                """SELECT 1 FROM official_task_completions
+                   WHERE user_id=$1 AND status='approved' AND created_at >= $2 LIMIT 1""",
+                uid, today_start)
+            if not checkin or not (ad or official):
+                raise web.HTTPConflict(text="Complete today's check-in and one verified official task or rewarded ad first.")
+            fund = await c.fetchrow(
+                """SELECT fund_id,remaining_points FROM daily_mission_funds
+                   WHERE remaining_points >= $1 ORDER BY fund_id LIMIT 1 FOR UPDATE""",
+                bonus_points)
+            if not fund:
+                raise web.HTTPConflict(text="The daily mission bonus pool is currently empty. Your completed activities remain credited normally.")
+            claim = await c.fetchrow(
+                """INSERT INTO daily_mission_claims(user_id,mission_date,fund_id,points_awarded)
+                   VALUES($1,$2,$3,$4) ON CONFLICT(user_id,mission_date) DO NOTHING
+                   RETURNING claim_id""", uid, today, fund["fund_id"], bonus_points)
+            if not claim:
+                existing = await c.fetchrow(
+                    "SELECT points_awarded FROM daily_mission_claims WHERE user_id=$1 AND mission_date=$2",
+                    uid, today)
+                return json_response({"ok":True,"already_claimed":True,"points_awarded":int(existing["points_awarded"])})
+            await c.execute(
+                "UPDATE daily_mission_funds SET remaining_points=remaining_points-$1 WHERE fund_id=$2",
+                bonus_points, fund["fund_id"])
+            await core.apply_points(c, uid, bonus_points, "daily_mission_bonus",
+                                    "daily_mission", str(claim["claim_id"]),
+                                    f"daily_mission_bonus:{uid}:{today.isoformat()}")
+            balance = await c.fetchval("SELECT points FROM users WHERE user_id=$1", uid)
+            await add_notification(c, uid, "reward", "Daily mission completed",
+                                   f"You received {bonus_points:,} bonus points from the funded mission pool.",
+                                   f"daily-mission:{uid}:{today.isoformat()}")
+    return json_response({"ok":True,"already_claimed":False,"points_awarded":bonus_points,
+                          "balance":int(balance),"usdt":f"{Decimal(bonus_points)/core.POINTS_PER_USDT:.3f}"})
+
+
+async def api_reward_transparency(request):
+    uid = request["tg_user"]["id"]
+    minimum = max(5000, int(await core.get_setting("min_withdraw", core.MIN_WITHDRAWAL)))
+    async with core.db_pool.acquire() as c:
+        user = await c.fetchrow("SELECT points FROM users WHERE user_id=$1", uid)
+        wallet = await c.fetchrow("SELECT available,reserved FROM advertiser_wallets WHERE user_id=$1", uid)
+        withdrawals = await c.fetch(
+            """SELECT withdrawal_id,amount,status,created_at FROM withdrawals
+               WHERE user_id=$1 AND status IN ('pending','approved') ORDER BY withdrawal_id DESC LIMIT 10""", uid)
+        ledger = await c.fetch(
+            """SELECT ledger_id,delta,reason,reference_type,reference_id,balance_after,created_at
+               FROM points_ledger WHERE user_id=$1 ORDER BY ledger_id DESC LIMIT 50""", uid)
+        pending_official = int(await c.fetchval(
+            "SELECT COUNT(*) FROM official_task_completions WHERE user_id=$1 AND status='pending'", uid) or 0)
+        pending_campaigns = int(await c.fetchval(
+            "SELECT COUNT(*) FROM campaign_joins WHERE user_id=$1 AND status='pending'", uid) or 0)
+        pending_tasks = int(await c.fetchval(
+            "SELECT COUNT(*) FROM submissions WHERE user_id=$1 AND status='pending'", uid) or 0)
+    points = int(user["points"] if user else 0)
+    open_withdrawal = bool(withdrawals)
+    labels = {
+        "ad_monetag":"Monetag rewarded ad","ad_adsun":"AdSun rewarded ad",
+        "task":"Task reward","campaign":"Sponsored campaign reward",
+        "referral":"Referral reward","daily_checkin":"Daily check-in",
+        "daily_mission_bonus":"Daily mission completion bonus",
+        "official_task":"Official EarnWave task","daily_knowledge":"Daily knowledge challenge",
+        "skill_challenge":"Skill challenge","community_job":"Community job",
+        "sponsor_challenge":"Sponsor challenge","community_contribution":"Community contribution",
+        "withdraw_hold":"Withdrawal reserved","withdraw_refund":"Withdrawal refund",
+        "admin":"Admin adjustment",
+    }
+    entries = []
+    for row in ledger:
+        delta = int(row["delta"])
+        entries.append({
+            "id":int(row["ledger_id"]), "source":labels.get(row["reason"],str(row["reason"]).replace("_"," ").title()),
+            "reason":str(row["reason"]), "points":delta,
+            "usdt":f"{Decimal(abs(delta))/core.POINTS_PER_USDT:.3f}",
+            "direction":"credit" if delta>0 else ("debit" if delta<0 else "info"),
+            "status":"reserved" if row["reason"]=="withdraw_hold" else "posted",
+            "balance_after":int(row["balance_after"]),
+            "reference_type":row["reference_type"], "reference_id":row["reference_id"],
+            "created_at":row["created_at"].isoformat() if row["created_at"] else "",
+        })
+    return json_response({
+        "conversion":{"points_per_usdt":1000,"usdt_per_point":"0.001"},
+        "points":{"current":points,"current_usdt":f"{Decimal(points)/core.POINTS_PER_USDT:.3f}",
+                  "withdrawal_minimum":minimum,"withdrawal_minimum_usdt":f"{Decimal(minimum)/core.POINTS_PER_USDT:.3f}",
+                  "withdrawable":points>=minimum and not open_withdrawal,
+                  "open_withdrawal":open_withdrawal},
+        "advertiser_wallet":{"available_usdt":str(wallet["available"]) if wallet else "0",
+                             "reserved_usdt":str(wallet["reserved"]) if wallet else "0"},
+        "pending":{"official_tasks":pending_official,"campaigns":pending_campaigns,
+                   "manual_tasks":pending_tasks,
+                   "note":"Pending activities are not included in your credited points until verified."},
+        "withdrawals":[{"id":int(x["withdrawal_id"]),"points":int(x["amount"]),
+                        "usdt":f"{Decimal(int(x['amount']))/core.POINTS_PER_USDT:.3f}",
+                        "status":x["status"],"created_at":x["created_at"].isoformat()} for x in withdrawals],
+        "entries":entries,
+        "note":"Only posted ledger credits count toward your current points. Advertiser wallet deposits are separate from earning points. Withdrawals are processed manually; network fees are paid by the user."
+    })
+
+
+async def admin_daily_mission_funds(request):
+    await require_admin(request)
+    async with core.db_pool.acquire() as c:
+        rows = await c.fetch(
+            """SELECT f.fund_id,f.provider,f.report_date,f.funded_usdt,f.funded_points,
+                      f.remaining_points,f.created_at,r.revenue_usdt
+               FROM daily_mission_funds f JOIN provider_revenue_entries r
+                 ON r.revenue_id=f.source_revenue_id
+               ORDER BY f.fund_id DESC LIMIT 100""")
+    return json_response({"bonus_points":int(await core.get_setting("daily_mission_bonus_points",10)),
+        "items":[{"id":int(x["fund_id"]),"provider":x["provider"],"date":x["report_date"].isoformat(),
+                  "funded_usdt":str(x["funded_usdt"]),"funded_points":int(x["funded_points"]),
+                  "remaining_points":int(x["remaining_points"]),"source_report_usdt":str(x["revenue_usdt"]),
+                  "created_at":x["created_at"].isoformat()} for x in rows]})
+
+
+async def admin_daily_mission_fund(request):
+    admin_id = await require_admin(request)
+    data = await body_json(request)
+    try:
+        revenue_id = int(data.get("revenue_id"))
+        amount = parse_amount(data.get("amount_usdt"))
+        bonus_points = int(data.get("bonus_points", await core.get_setting("daily_mission_bonus_points",10)))
+    except (TypeError,ValueError):
+        raise web.HTTPBadRequest(text="Enter a valid revenue report, funding amount and bonus.")
+    if bonus_points < 1 or bonus_points > 10000:
+        raise web.HTTPBadRequest(text="Mission completion bonus must be between 1 and 10,000 points.")
+    points = int(amount * core.POINTS_PER_USDT)
+    if points < bonus_points:
+        raise web.HTTPBadRequest(text="Fund at least one full mission bonus.")
+    async with core.db_pool.acquire() as c:
+        async with c.transaction():
+            report = await c.fetchrow(
+                "SELECT revenue_id,provider,report_date,revenue_usdt FROM provider_revenue_entries WHERE revenue_id=$1 FOR UPDATE",
+                revenue_id)
+            if not report:
+                raise web.HTTPNotFound(text="Provider revenue report not found.")
+            allocated = await c.fetchval(
+                "SELECT COALESCE(SUM(funded_usdt),0) FROM daily_mission_funds WHERE source_revenue_id=$1",
+                revenue_id)
+            if amount > report["revenue_usdt"] - Decimal(allocated or 0):
+                raise web.HTTPConflict(text="Funding exceeds the unallocated confirmed provider revenue.")
+            row = await c.fetchrow(
+                """INSERT INTO daily_mission_funds(source_revenue_id,provider,report_date,funded_usdt,
+                   funded_points,remaining_points,created_by)
+                   VALUES($1,$2,$3,$4,$5,$5,$6) RETURNING fund_id""",
+                revenue_id,report["provider"],report["report_date"],amount,points,admin_id)
+            await c.execute(
+                """INSERT INTO settings(key,value) VALUES('daily_mission_bonus_points',$1)
+                   ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value""",str(bonus_points))
+            await core.write_audit(c,admin_id,"fund_daily_missions","daily_mission_fund",row["fund_id"],
+                {"revenue_id":revenue_id,"provider":report["provider"],"report_date":report["report_date"].isoformat(),
+                 "funded_usdt":str(amount),"funded_points":points,"bonus_points":bonus_points})
+    return json_response({"ok":True,"fund_id":int(row["fund_id"]),"funded_usdt":str(amount),
+                          "funded_points":points,"bonus_points":bonus_points})
+
+
+async def add_notification(c, user_id, kind, title, message, dedupe_key):
 
 
 async def add_notification(c, user_id, kind, title, message, dedupe_key):
@@ -2483,15 +2677,25 @@ async def admin_ad_revenue_save(request):
         raise web.HTTPBadRequest(text="Revenue supports up to 8 decimal places.")
     note = " ".join(str(data.get("note","")).split())[:300]
     async with core.db_pool.acquire() as c:
-        row = await c.fetchrow(
-            """INSERT INTO provider_revenue_entries(provider,report_date,impressions,revenue_usdt,note,recorded_by)
-               VALUES($1,$2,$3,$4,$5,$6)
-               ON CONFLICT(provider,report_date) DO UPDATE SET
-                 impressions=EXCLUDED.impressions,revenue_usdt=EXCLUDED.revenue_usdt,
-                 note=EXCLUDED.note,recorded_by=EXCLUDED.recorded_by,updated_at=NOW()
-               RETURNING revenue_id""",
-            provider,report_date,impressions,revenue,note,request["tg_user"]["id"],
-        )
+        async with c.transaction():
+            existing = await c.fetchrow(
+                "SELECT revenue_id FROM provider_revenue_entries WHERE provider=$1 AND report_date=$2 FOR UPDATE",
+                provider, report_date)
+            if existing:
+                allocated = await c.fetchval(
+                    "SELECT COALESCE(SUM(funded_usdt),0) FROM daily_mission_funds WHERE source_revenue_id=$1",
+                    existing["revenue_id"])
+                if revenue < Decimal(allocated or 0):
+                    raise web.HTTPConflict(text="Revenue cannot be reduced below the amount already allocated to daily mission rewards.")
+            row = await c.fetchrow(
+                """INSERT INTO provider_revenue_entries(provider,report_date,impressions,revenue_usdt,note,recorded_by)
+                   VALUES($1,$2,$3,$4,$5,$6)
+                   ON CONFLICT(provider,report_date) DO UPDATE SET
+                     impressions=EXCLUDED.impressions,revenue_usdt=EXCLUDED.revenue_usdt,
+                     note=EXCLUDED.note,recorded_by=EXCLUDED.recorded_by,updated_at=NOW()
+                   RETURNING revenue_id""",
+                provider,report_date,impressions,revenue,note,request["tg_user"]["id"],
+            )
     return json_response({"ok":True,"id":int(row["revenue_id"]),"message":"Provider revenue saved from the dashboard report."})
 
 
@@ -2791,6 +2995,11 @@ async def create_web_app():
     app.router.add_static("/assets/", WEB_DIR, show_index=False)
     app.router.add_get("/health", lambda r: web.Response(text="EarnWave Mini App is running"))
     app.router.add_get("/api/daily-checkin", api_daily_checkin_status)
+    app.router.add_get("/api/daily-missions", api_daily_missions)
+    app.router.add_post("/api/daily-missions/claim", api_daily_missions_claim)
+    app.router.add_get("/api/earning-journey", api_earning_journey)
+    app.router.add_post("/api/daily-goal", api_daily_goal_save)
+    app.router.add_get("/api/reward-transparency", api_reward_transparency)
     app.router.add_post("/api/daily-checkin/claim", api_daily_checkin)
     app.router.add_get("/api/achievements", api_achievements)
     app.router.add_get("/api/earning-journey", api_earning_journey)
@@ -2859,6 +3068,8 @@ async def create_web_app():
     app.router.add_post("/api/admin/campaign-settings", admin_campaign_settings_save)
     app.router.add_get("/api/admin/ad-revenue", admin_ad_revenue_list)
     app.router.add_post("/api/admin/ad-revenue", admin_ad_revenue_save)
+    app.router.add_get("/api/admin/daily-missions/funds", admin_daily_mission_funds)
+    app.router.add_post("/api/admin/daily-missions/fund", admin_daily_mission_fund)
     advanced_ads.register_routes(app, core, require_admin)
     app.router.add_get("/api/admin/{kind}", admin_list)
     app.router.add_post("/api/admin/action/{action}", admin_action)
