@@ -1650,7 +1650,7 @@ async def admin_vip_payment_action(request):
             normalized_txid=core.normalize_txid(order["txid"])
             await c.execute("SELECT pg_advisory_xact_lock(hashtext($1))",normalized_txid)
             reused=await c.fetchval("""SELECT 1 FROM advertiser_transactions
-                WHERE tx_type='deposit' AND LOWER(REPLACE(reference,'0x',''))=$1 LIMIT 1""",
+                WHERE tx_type='deposit' AND LOWER(REPLACE(LOWER(reference),'0x',''))=$1 LIMIT 1""",
                 normalized_txid)
             registry_reused=await c.fetchval(
                 "SELECT 1 FROM deposit_txid_registry WHERE txid=$1 LIMIT 1",normalized_txid)
