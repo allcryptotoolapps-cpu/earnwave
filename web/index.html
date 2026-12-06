@@ -3000,13 +3000,32 @@ function svgIcon(name){
   return '<svg viewBox="0 0 24 24">' + (paths[name] || paths.task) + "</svg>";
 }
 async function loadHistory(){
-  const box = el("historyList");
-  if (!box) return;
-  box.innerHTML = skeleton();
-  try {
-    const [d,t] = await Promise.all([api("/api/history"),api("/api/reward-transparency")]);
-    const summary=el("rewardTransparencySummary"),p=t.points||{},pending=t.pending||{},wallet=t.advertiser_wallet||{};
-    if(summary)summary.innerHTML='<div class="panel"><div class="stats"><div class="stat"><small>Current points</small><strong>'+Number(p.current||0).toLocaleString()+'</strong><em>  } catch (e) { showError("historyList", "Could not load activity", e.message); }
+  const box=el("historyList");
+  if(!box)return;
+  box.innerHTML=skeleton();
+  try{
+    const [d,t]=await Promise.all([api("/api/history"),api("/api/reward-transparency")]);
+    const summary=el("rewardTransparencySummary");
+    const p=t.points||{},pending=t.pending||{},wallet=t.advertiser_wallet||{};
+    if(summary){
+      const pendingCount=Number(pending.official_tasks||0)+Number(pending.campaigns||0)+Number(pending.manual_tasks||0);
+      summary.innerHTML=
+        '<div class="panel"><div class="stats">'+
+        '<div class="stat"><small>Current points</small><strong>'+Number(p.current||0).toLocaleString()+'</strong><em>$'+Number(p.current_usdt||0).toFixed(3)+' USDT</em></div>'+
+        '<div class="stat"><small>Minimum withdrawal</small><strong>'+Number(p.withdrawal_minimum||5000).toLocaleString()+'</strong><em>$'+Number(p.withdrawal_minimum_usdt||5).toFixed(3)+' USDT</em></div>'+
+        '<div class="stat"><small>Pending reviews</small><strong>'+pendingCount.toLocaleString()+'</strong><em>No points credited yet</em></div>'+
+        '</div><div class="cell"><span>Advertiser funds available</span><strong>'+Number(wallet.available_usdt||0).toFixed(3)+' USDT</strong></div>'+
+        '<div class="cell"><span>Locked in campaigns</span><strong>'+Number(wallet.reserved_usdt||0).toFixed(3)+' USDT</strong></div>'+
+        '<p class="note">'+esc(t.note||"Every points change is recorded in the ledger.")+'</p></div>';
+    }
+    if(!d.items||!d.items.length){
+      showError("historyList","No activity yet","Rewards, deposits, and withdrawals show up here.");
+      return;
+    }
+    box.innerHTML=historyHTML(d.items);
+  }catch(e){
+    showError("historyList","Could not load activity",e.message);
+  }
 }
 async function copyText(id){
   const value = (el(id) && el(id).textContent) || "";
