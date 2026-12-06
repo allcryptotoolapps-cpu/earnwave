@@ -243,10 +243,18 @@ async def list_campaigns(request, core):
             "platform":r["platform"],"category":r["category"],"task_type":r["task_type"],
             "task_label":TASK_TYPES.get(r["task_type"],"Campaign Task"),"url":r["target_url"],
             "image_url":r["image_url"],"target":r["target_count"],"completed":r["completed_count"],
-            "reward_points":int((r["reward_usdt"]*core.POINTS_PER_USDT).to_integral_value(rounding=ROUND_DOWN)),
+            "reward_points":_reward_points_or_none(core,r["reward_usdt"]),
+            "reward_points_exact":_reward_points_or_none(core,r["reward_usdt"]) is not None,
             "reward_usdt":str(r["reward_usdt"]),"status":r["my_status"] or "",
             "created_at":r["created_at"].isoformat()})
     return _json({"campaigns":items})
+
+
+def _reward_points_or_none(core, amount):
+    try:
+        return core.usdt_to_points_exact(amount)
+    except ValueError:
+        return None
 
 
 async def submit_campaign(request, core):
@@ -343,7 +351,8 @@ async def admin_queue(request, core, require_admin):
             WHERE s.status='pending' ORDER BY s.created_at ASC LIMIT 100""")
     return _json({"items":[{"id":r["submission_id"],"campaign_id":r["campaign_id"],"user_id":r["user_id"],
         "proof":r["proof"],"title":r["title"],"reward_usdt":str(r["reward_usdt"]),
-        "reward_points":int((r["reward_usdt"]*core.POINTS_PER_USDT).to_integral_value(rounding=ROUND_DOWN)),
+        "reward_points":_reward_points_or_none(core,r["reward_usdt"]),
+        "reward_points_exact":_reward_points_or_none(core,r["reward_usdt"]) is not None,
         "advertiser_id":r["advertiser_id"]} for r in rows]})
 
 
