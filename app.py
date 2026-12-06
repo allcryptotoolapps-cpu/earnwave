@@ -38,6 +38,7 @@ import giveaways
 import finance_reconciliation
 import help_center
 import app_database
+import public_profiles
 
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
@@ -3149,7 +3150,7 @@ async def create_web_app():
     app.router.add_post("/api/daily-goal", api_daily_goal_save)
     app.router.add_get("/api/reward-transparency", api_reward_transparency)
     app.router.add_post("/api/daily-checkin/claim", api_daily_checkin)
-    app.router.add_get("/api/achievements", api_achievements)
+    public_profiles.register_routes(app, core, require_admin)
     app.router.add_get("/api/announcements", api_announcements)
     app.router.add_get("/api/support/tickets", api_support_tickets)
     app.router.add_post("/api/support/tickets", api_support_ticket_create)
@@ -3246,6 +3247,7 @@ async def main():
     await help_center.setup_database(core)
 
     await app_database.setup_database(core)
+    await public_profiles.setup_database(core)
 
     runner = web.AppRunner(await create_web_app())
     await runner.setup()
