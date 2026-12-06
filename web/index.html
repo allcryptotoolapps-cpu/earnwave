@@ -1048,6 +1048,104 @@ input:focus,textarea:focus,select:focus{border-color:rgba(225,197,140,.7);box-sh
 input,textarea,select{background:#111722;border:1px solid rgba(197,208,230,.2)}
 input:focus,textarea:focus,select:focus{border-color:rgba(231,197,111,.65);box-shadow:0 0 0 3px rgba(231,197,111,.1)}
 
+
+
+/* EarnWave UI customization — remaining pages pass 2 */
+/* Shared section rhythm and opaque content surfaces */
+.section{padding-bottom:calc(104px + var(--sab))}
+.section>.intro{margin:13px 0 17px}
+.section>.back{margin:2px 0 10px}
+.section .panel,.section .group{border-radius:20px}
+.section .section-head{gap:10px}
+.section .section-head h2{letter-spacing:-.035em}
+.section .note{color:#aeb6c8;line-height:1.5}
+.section .empty{padding:20px 14px;border:1px dashed rgba(190,202,230,.2);border-radius:16px;background:#131925;color:#aeb6c8}
+/* Earn page */
+#tasks>.intro{margin-bottom:12px}
+#tasks .earn-journey-panel{margin-bottom:18px}
+#tasks #achievementPanel{margin-top:5px}
+#tasks #dailyCheckinPanel{padding:16px;background:linear-gradient(145deg,#202738,#171d29)}
+#tasks #dailyCheckinPanel .tile{flex:0 0 42px;height:42px;border-radius:14px}
+#tasks #dailyMissionList .panel,#tasks #dailyMissionBonus .panel{padding:15px}
+#tasks .provider{padding:15px;border-radius:18px;background:linear-gradient(145deg,#202738,#171d29);border:1px solid var(--surface-border)}
+#tasks .provider .btn{min-height:42px}
+/* Campaign marketplace */
+#campaigns .campaign-mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;border-radius:16px;background:#111722;border:1px solid var(--surface-border)}
+#campaigns .campaign-mode-tabs .chip-action{width:100%;border-radius:12px;background:transparent;border-color:transparent;color:#aeb6c8}
+#campaigns .campaign-mode-tabs .chip-action.active{background:linear-gradient(120deg,#3b3424,#29283a);border-color:rgba(231,197,111,.35);color:#f5dfaa}
+#campaigns .campaign-toolbar{padding:12px;border-radius:17px;background:#151b27;border:1px solid var(--surface-border)}
+#campaigns .campaign-categories{display:flex;gap:8px;overflow-x:auto;padding:4px 1px 8px}
+#campaigns .campaign-categories>*{flex:0 0 auto}
+#campaigns .discovery-feed{display:grid;gap:12px}
+#campaigns .discovery-card{overflow:hidden;padding:0;background:linear-gradient(145deg,#222a3a,#171d29 68%,#141923)}
+#campaigns .discovery-cover{display:block;width:100%;max-height:160px;object-fit:cover;background:#20283a}
+#campaigns .discovery-card-body{padding:15px}
+#campaigns .discovery-card-body h3{font-size:17px;line-height:1.3;margin:10px 0 6px}
+#campaigns .discovery-card-body p{font-size:12px;line-height:1.5;color:#b2bacb}
+#campaigns .discovery-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#aeb6c8;font-size:10px}
+#campaigns .discovery-reward{font-size:20px;font-weight:800;color:#f0d69c;letter-spacing:-.03em}
+#campaigns .discovery-actions{display:flex;gap:8px;margin-top:12px}
+#campaigns .discovery-actions .btn{flex:1;min-width:0}
+#campaigns .campaign-advertiser-panel{padding:15px;background:linear-gradient(145deg,#202738,#171d29)}
+#campaigns .fold{border-radius:16px;border:1px solid var(--surface-border);background:#171e2a}
+#campaigns .form-grid{gap:11px}
+#campaigns .campaign-image-preview{border-radius:14px;overflow:hidden}
+/* Leaderboard */
+#leaderboardPanel{padding:16px;background:linear-gradient(145deg,#202738,#171d29 65%,#141923)}
+#leaderboard .leaderboard-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;border:1px solid var(--surface-border);background:#10151e}
+#leaderboard .leaderboard-tabs button{min-height:39px;border-radius:11px;color:#aeb6c8;font-size:12px}
+#leaderboard .leaderboard-tabs button.active{background:linear-gradient(120deg,#403923,#282c40);color:#f4dda7;border:1px solid rgba(231,197,111,.32)}
+#leaderboard .leaderboard-self{margin:12px 0;padding:13px;border-radius:15px;background:linear-gradient(120deg,#2b2a25,#20283a);border:1px solid rgba(231,197,111,.25)}
+#leaderboard #leaderboardList{display:grid;gap:8px}
+#leaderboard #leaderboardList>.panel,#leaderboard #leaderboardList>div{border-radius:15px}
+#leaderboard #leaderboardList .row{gap:10px;align-items:center}
+#leaderboard #leaderboardList .rank{color:#e8ce91;font-weight:800}
+/* Wallet */
+#wallet .balance{margin-bottom:14px}
+#wallet .wallet-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#wallet .wallet-action{min-width:0;min-height:108px;padding:14px;background:linear-gradient(145deg,#222a3a,#171d29)}
+#wallet .wallet-action strong{font-size:14px}
+#wallet .wallet-action small{font-size:11px;line-height:1.4;color:#aeb6c8}
+#wallet>.panel{padding:15px;background:linear-gradient(145deg,#202738,#171d29)}
+#wallet .cell{padding:12px 0;border-bottom:1px solid rgba(190,202,230,.1)}
+#wallet .cell:last-child{border-bottom:0}
+/* Profile and VIP experience */
+#profile .vip{border-radius:23px;background:linear-gradient(145deg,#252b3a,#171d29 62%,#141923);border:1px solid rgba(220,197,143,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 16px 32px rgba(0,0,0,.27)}
+#profile .edition{border-radius:20px}
+#profile .segment{display:flex;gap:6px;padding:5px;border-radius:15px;background:#10151e;border:1px solid var(--surface-border)}
+#profile .segment button{flex:1;min-height:39px;border-radius:11px;color:#aeb6c8}
+#profile .segment button.active{background:#303348;color:#f4dda7;border:1px solid rgba(231,197,111,.27)}
+#profile .profile-pane{padding-top:13px}
+#profile .group{padding:13px;background:linear-gradient(145deg,#202738,#171d29)}
+#profile .group .cell{padding:11px 0;border-bottom:1px solid rgba(190,202,230,.1)}
+#profile .group .cell:last-child{border-bottom:0}
+#profile .vip-membership-card{border-radius:22px;background:radial-gradient(90% 100% at 100% 0%,rgba(225,197,140,.2),transparent 60%),linear-gradient(145deg,#292b36,#171d29 65%,#111720);border:1px solid rgba(225,197,140,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 34px rgba(0,0,0,.3)}
+#profile #vipLiveEffectsPanel,#profile .vip-plan-card{padding:15px;background:linear-gradient(145deg,#202738,#171d29)}
+#profile .vip-visual-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#profile .vip-visual-option{min-height:76px;padding:12px;border-radius:15px;background:#252c3b;border:1px solid var(--surface-border);color:#e5e9f2}
+#profile .vip-visual-option.active{border-color:rgba(231,197,111,.55);background:linear-gradient(145deg,#3b3425,#242b3c);color:#f4dda7}
+#profile .themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#profile .theme-choice{border-radius:15px;border:1px solid var(--surface-border);background:#1c2330}
+#profile .theme-choice.selected{border-color:rgba(231,197,111,.55);box-shadow:0 0 0 2px rgba(231,197,111,.1)}
+#profile .frame-option{border-radius:14px;background:#1c2330;border:1px solid var(--surface-border)}
+#profile .frame-option.selected{border-color:rgba(231,197,111,.55)}
+#profile .vip-entitlements{border-radius:17px;background:#171e2a;border:1px solid var(--surface-border)}
+/* Notifications, history and help */
+#notifications>.panel,#activity>.panel,#help>.panel,#referral>.panel{padding:15px;background:linear-gradient(145deg,#202738,#171d29)}
+#notifications .section-head,#activity .section-head{margin-top:0}
+#notifications .badge,#activity .badge{white-space:nowrap}
+#referral .quiet-link,#notifications .quiet-link{color:#e8cd91}
+/* Admin panels retain clarity without introducing extra glass layers */
+#admin .panel,#admin .group{background:linear-gradient(145deg,#202738,#171d29);border:1px solid var(--surface-border)}
+/* Keep hidden/disabled states authoritative even under the refreshed component styles. */
+[hidden],.hidden{display:none!important}
+button:disabled,.btn:disabled{opacity:.46;filter:saturate(.45);cursor:not-allowed;transform:none}
+@media(max-width:380px){
+ #campaigns .discovery-actions{flex-direction:column}
+ #profile .vip-visual-controls{grid-template-columns:1fr 1fr}
+ #wallet .wallet-action{padding:11px}
+}
+
 </style>
 </head>
 <body>
