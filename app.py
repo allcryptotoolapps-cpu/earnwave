@@ -470,6 +470,8 @@ async def api_earning_journey(request):
         goal = await c.fetchval("SELECT goal_points FROM user_daily_goals WHERE user_id=$1", uid)
         tasks = int(await c.fetchval(
             "SELECT COUNT(*) FROM submissions WHERE user_id=$1 AND status='approved'", uid) or 0)
+        tasks += int(await c.fetchval(
+            "SELECT COUNT(*) FROM official_task_completions WHERE user_id=$1 AND status='approved'", uid) or 0)
         referrals = int(await c.fetchval(
             "SELECT COUNT(*) FROM users WHERE referred_by=$1", uid) or 0)
         joins = int(await c.fetchval(
@@ -494,6 +496,8 @@ async def api_earning_journey(request):
         level_progress = level_target = 0
         next_milestone = None
     streak = int(checkin["streak_day"]) if checkin and (today_start.date()-checkin["checkin_date"]).days <= 1 else 0
+    achievement_count = sum((tasks >= 1, tasks >= 10, referrals >= 1, referrals >= 10,
+                             joins >= 1, joins >= 10, total >= 1000, total >= 10000))
     return json_response({
         "total_earned": total, "total_earned_usdt": f"{Decimal(total)/core.POINTS_PER_USDT:.3f}",
         "today_earned": today, "daily_goal": goal, "daily_goal_progress": min(today, goal),
@@ -501,6 +505,7 @@ async def api_earning_journey(request):
         "level": level_index+1, "level_name": level_name,
         "level_progress": level_progress, "level_target": level_target,
         "next_milestone": next_milestone, "streak_day": streak,
+        "achievements": {"unlocked": achievement_count, "total": 8},
         "stats": {"approved_tasks": tasks, "referrals": referrals, "campaigns": joins},
     })
 
