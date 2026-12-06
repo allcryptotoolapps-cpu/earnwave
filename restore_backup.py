@@ -115,6 +115,42 @@ RESTORE_ORDER = [
 ]
 
 
+def dependency_order(target_tables, foreign_keys):
+    """Return a safe parent-before-child restore order from live FK metadata."""
+    priority = {name: index for index, name in enumerate(RESTORE_ORDER)}
+    children = {name: set() for name in target_tables}
+    indegree = {name: 0 for name in target_tables}
+
+    for child, parent in foreign_keys:
+        if child not in target_tables or parent not in target_tables or child == parent:
+            continue
+        if child not in children[parent]:
+            children[parent].add(child)
+            indegree[child] += 1
+
+    def sort_key(name):
+        return (priority.get(name, len(priority)), name)
+
+    ready = sorted((name for name, degree in indegree.items() if degree == 0), key=sort_key)
+    ordered = []
+    while ready:
+        parent = ready.pop(0)
+        ordered.append(parent)
+        for child in sorted(children[parent], key=sort_key):
+            indegree[child] -= 1
+            if indegree[child] == 0:
+                ready.append(child)
+        ready.sort(key=sort_key)
+
+    if len(ordered) != len(target_tables):
+        unresolved = sorted(name for name, degree in indegree.items() if degree > 0)
+        raise ValueError(
+            "Cannot safely restore because the database has a foreign-key dependency cycle: "
+            + ", ".join(unresolved)
+        )
+    return ordered
+
+
 def load_archive(path):
     with gzip.open(path, "rt", encoding="utf-8") as handle:
         backup = json.load(handle)
@@ -183,8 +219,20 @@ async def restore(path):
                 print("Restore cancelled.")
                 return
 
-            ordered = [name for name in RESTORE_ORDER if name in target_tables]
-            ordered.extend(sorted(target_tables - set(ordered)))
+            foreign_key_rows = await c.fetch(
+                """SELECT tc.table_name AS child_table, ccu.table_name AS parent_table
+                   FROM information_schema.table_constraints tc
+                   JOIN information_schema.constraint_column_usage ccu
+                     ON tc.constraint_name=ccu.constraint_name
+                    AND tc.constraint_schema=ccu.constraint_schema
+                   WHERE tc.constraint_type='FOREIGN KEY'
+                     AND tc.table_schema='public' AND ccu.table_schema='public'"""
+            )
+            foreign_keys = [
+                (item["child_table"], item["parent_table"])
+                for item in foreign_key_rows
+            ]
+            ordered = dependency_order(target_tables, foreign_keys)
             quoted_tables = ", ".join(f'"public"."{name}"' for name in sorted(target_tables))
             async with c.transaction():
                 await c.execute(f"TRUNCATE TABLE {quoted_tables} RESTART IDENTITY CASCADE")
