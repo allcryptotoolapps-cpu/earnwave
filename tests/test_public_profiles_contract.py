@@ -41,7 +41,8 @@ class PublicProfilesContractTests(unittest.TestCase):
 
     def test_safe_assets_and_back_navigation_are_present(self):
         self.assertIn("Only abstract, geometric and gradient avatar designs", self.html)
-        self.assertIn("setupTelegramBackNavigation", self.html)
+        self.assertIn("syncTelegramBackButton", self.html)
+        self.assertIn("handleTelegramBack", self.html)
         self.assertIn('event.key==="Escape"', self.html)
         self.assertIn('id="vipLiveEffect"', self.html)
 
