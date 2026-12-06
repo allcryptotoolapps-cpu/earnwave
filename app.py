@@ -1099,24 +1099,47 @@ async def api_leaderboard(request):
         my_query = query.replace("LIMIT 50", "")
         my_sql = my_query.rsplit("SELECT user_id,score,rank FROM ranked",1)[0] + \
                  "SELECT user_id,score,rank FROM ranked WHERE user_id=$" + str(4 if category == "earnings" else 3)
-        my_args = (*args, uid)
-        my_row = await c.fetchrow(my_sql, *my_args)
+        my_row = await c.fetchrow(my_sql, *args, uid)
 
-    def member_label(user_id):
-        return "Member •" + str(user_id)[-4:]
+        user_ids = [int(row["user_id"]) for row in rows]
+        if user_ids:
+            await c.execute("""INSERT INTO user_public_profiles(user_id)
+                SELECT user_id FROM users WHERE user_id=ANY($1::bigint[])
+                ON CONFLICT(user_id) DO NOTHING""", user_ids)
+            profile_rows = await c.fetch("""SELECT p.user_id,p.public_key,p.display_name,p.avatar_style,
+                p.profile_theme,p.avatar_frame,p.is_public,
+                (EXISTS(SELECT 1 FROM vip_memberships m WHERE m.user_id=p.user_id
+                    AND m.status='active' AND m.expires_at>NOW())
+                 OR EXISTS(SELECT 1 FROM vip_test_access t WHERE t.user_id=p.user_id
+                    AND t.expires_at>NOW())) AS vip
+                FROM user_public_profiles p WHERE p.user_id=ANY($1::bigint[])""", user_ids)
+            profiles = {int(p["user_id"]):p for p in profile_rows}
+        else:
+            profiles = {}
 
     unit = "referrals" if category == "referrals" else ("campaigns" if category == "campaigns" else "points")
+    leaderboard=[]
+    for row in rows:
+        p=profiles.get(int(row["user_id"]))
+        visible=bool(p and p["is_public"])
+        leaderboard.append({
+            "rank":int(row["rank"]),
+            "label":p["display_name"] if visible else "Private Member",
+            "profile_key":str(p["public_key"]) if visible else None,
+            "avatar_style":p["avatar_style"] if visible else "obsidian",
+            "profile_theme":p["profile_theme"] if visible else "obsidian",
+            "avatar_frame":p["avatar_frame"] if visible and p["vip"] else "none",
+            "vip":bool(p["vip"]) if visible else False,
+            "score":int(row["score"]),
+            "points":int(row["score"]),
+            "is_me":int(row["user_id"])==uid,
+        })
     return json_response({
-        "period": period, "category": category, "unit": unit,
-        "my_rank": int(my_row["rank"]) if my_row else None,
-        "my_score": int(my_row["score"]) if my_row else 0,
-        "my_points": int(my_row["score"]) if my_row else 0,
-        "leaderboard": [
-            {"rank": int(row["rank"]), "label": member_label(row["user_id"]),
-             "score": int(row["score"]), "points": int(row["score"]),
-             "is_me": int(row["user_id"]) == uid}
-            for row in rows
-        ],
+        "period":period,"category":category,"unit":unit,
+        "my_rank":int(my_row["rank"]) if my_row else None,
+        "my_score":int(my_row["score"]) if my_row else 0,
+        "my_points":int(my_row["score"]) if my_row else 0,
+        "leaderboard":leaderboard,
     })
 
 
