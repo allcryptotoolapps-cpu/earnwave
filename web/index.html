@@ -819,7 +819,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
   </div>
   <div class="home-shortcuts">
     <button class="wallet-action" type="button" onclick="navigate('notifications')"><span class="tile gold">✦</span><strong>Notifications <span class="badge" id="homeUnread">0 new</span></strong><small>Rewards and account updates</small></button>
-    <button class="wallet-action" type="button" onclick="openHistory()"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><strong>Activity &amp; History</strong><small>All rewards and transactions</small></button>
+    <button class="wallet-action" type="button" onclick="openHistory()"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><strong>Reward Transparency &amp; History</strong><small>Why each reward was credited or is pending</small></button>
   </div>
   <div class="panel" id="earningJourneyPanel" style="margin-top:16px">
     <div class="section-head"><div><span class="eyebrow">Your progress</span><h2>My Earning Journey</h2></div><span class="badge gold" id="journeyLevel">Level 1 · Starter</span></div>
@@ -987,7 +987,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
 </section>
 <section id="activity" class="section" aria-label="Activity and history">
   <button class="back" type="button" onclick="navigate('home')">Back</button>
-  <div class="intro"><span class="eyebrow">Your account record</span><h1>Activity &amp; History</h1><p class="lede">All rewards, deposits, withdrawals and transactions in one place.</p></div>
+  <div class="intro"><span class="eyebrow">Your account record</span><h1>Reward Transparency</h1><p class="lede">See every credited reward, its source, and why any reward is still pending.</p></div>
   <div id="historyList"><div class="empty">Loading your activity…</div></div>
 </section>
 <section id="leaderboard" class="section" aria-label="Leaderboard">
@@ -1030,6 +1030,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <button class="wallet-action" type="button" onclick="openSheet('withdrawSheet')"><span class="tile gold"><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg></span><strong>Withdraw</strong><small>Request a points payout</small></button>
     </div>
     <p class="note">EarnWave does not add a withdrawal fee. You pay the network fee.</p>
+    <button class="wallet-action" type="button" onclick="openHistory()" style="width:100%;margin:12px 0"><span class="tile gold">↗</span><strong>Reward Transparency</strong><small>View reward sources, points and pending reasons</small></button>
     <div class="panel">
       <div class="section-head" style="margin-top:0"><div><span class="eyebrow">Advertiser account</span><h3>Campaign funds</h3></div><button class="quiet-link" type="button" onclick="openSheet('advWithdrawSheet')">Withdraw</button></div>
       <div class="cell" style="padding-left:0;padding-right:0"><span>Available</span><strong id="advAvailable">0.00 USDT</strong></div>
@@ -2355,6 +2356,7 @@ async function claimDailyCheckin(){
     const d = await api("/api/daily-checkin/claim", {method:"POST", body:JSON.stringify({})});
     await loadMe();
     await loadDailyCheckin();
+    await loadDailyMissions();
     toast(d.already_claimed ? "Today's reward was already claimed." : "+" + Number(d.reward_points || 0).toLocaleString() + " points added.");
   } catch (e) {
     toast(e.message || "Could not claim daily reward.", true);
