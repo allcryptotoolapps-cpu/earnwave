@@ -43,7 +43,7 @@ class PublicProfilesContractTests(unittest.TestCase):
         self.assertIn("Only abstract, geometric and gradient avatar designs", self.html)
         self.assertIn("syncTelegramBackButton", self.html)
         self.assertIn("handleTelegramBack", self.html)
-        self.assertIn('event.key==="Escape"', self.html)
+        self.assertIn('event.key === "Escape"', self.html)
         self.assertIn('id="vipLiveEffect"', self.html)
 
 
