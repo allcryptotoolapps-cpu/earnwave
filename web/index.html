@@ -1273,7 +1273,19 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <p class="note">Automatic checks flag repeated screenshots and suspicious report patterns. Review the screenshot before approving. An approved violation automatically pauses that provider and credits 100 points once per screenshot.</p>
       <div id="adminAdSafetyQueue"><p class="note">Loading reports…</p></div>
     </div>
-<div class="panel" id="giveawayAdminPanel">
+<div class="panel" id="adminAchievementPanel">
+      <h3>Achievement Rewards</h3>
+      <p class="note">Manage real milestone rewards. Each user can claim each achievement once; reward credits are recorded in the Points Ledger.</p>
+      <div id="adminAchievementList"><p class="note">Loading achievement rules…</p></div>
+      <label for="adminAchievementCode">Achievement code</label><input id="adminAchievementCode" maxlength="64" placeholder="e.g. task_twenty">
+      <label for="adminAchievementTitle">Title</label><input id="adminAchievementTitle" maxlength="80">
+      <label for="adminAchievementDescription">Requirement description</label><textarea id="adminAchievementDescription" rows="2" maxlength="240"></textarea>
+      <label for="adminAchievementCategory">Requirement type</label><select id="adminAchievementCategory"><option value="tasks">Approved tasks</option><option value="referrals">Qualified referrals</option><option value="campaigns">Approved campaigns</option><option value="points">Eligible earned points</option></select>
+      <div class="form-grid"><div><label for="adminAchievementTarget">Target</label><input id="adminAchievementTarget" type="number" min="1" max="1000000000"></div><div><label for="adminAchievementReward">Reward Points</label><input id="adminAchievementReward" type="number" min="1" max="100000"></div></div>
+      <label class="checkline"><input id="adminAchievementActive" type="checkbox" checked> Active and claimable</label>
+      <button class="btn" type="button" onclick="saveAdminAchievement()">Save Achievement</button>
+    </div>
+    <div class="panel" id="giveawayAdminPanel">
       <h3>VIP Giveaway Management</h3>
       <p class="note">Create free-entry VIP giveaways. Entries are tied to the authenticated Telegram account. Draws are available only after the end time and grant VIP automatically.</p>
       <label for="giveawayTitle">Giveaway title</label><input id="giveawayTitle" maxlength="120" placeholder="Win 365 Days VIP">
@@ -1825,7 +1837,7 @@ function navigate(page,fromBack){
   if (page === "activity") loadHistory();
   if (page === "referral") loadReferralQuality();
   if (page === "leaderboard") { loadLeaderboard("weekly","referrals"); }
-  if (page === "admin") { loadGiveawayAdmin(); loadAdminSummary(); loadAdminList(); loadAdminVipOverview();loadAdminVipTestAccess(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); }
+  if (page === "admin") { loadGiveawayAdmin(); loadAdminSummary(); loadAdminList(); loadAdminVipOverview();loadAdminVipTestAccess(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadAdminAchievements(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); }
   if (page === "home") { loadNotificationCount(); loadGiveaways(); loadAchievements(); loadEarningJourney(); }
   if (page === "giveaways") loadGiveaways();
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
@@ -2148,6 +2160,29 @@ async function submitVipStars(){
       window.location.href=d.invoice_url;
     }
   }catch(e){toast(e.message,true);}
+}
+async function loadAdminAchievements(){
+  const box=el("adminAchievementList");if(!box)return;
+  try{
+    const d=await api("/api/admin/achievements");
+    box.innerHTML=(d.items||[]).map(a=>'<button class="wallet-action" type="button" style="width:100%;min-height:0;margin:7px 0" onclick="editAdminAchievement(\''+esc(a.achievement_code)+'\')"><strong>'+esc(a.title)+'</strong><small>'+esc(a.category)+' · target '+Number(a.target).toLocaleString()+' · reward '+Number(a.reward_points).toLocaleString()+' pts · '+(a.is_active?'Active':'Paused')+'</small></button>').join("")||'<p class="note">No achievement definitions.</p>';
+    window.adminAchievementCache=d.items||[];
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+function editAdminAchievement(code){
+  const a=(window.adminAchievementCache||[]).find(x=>x.achievement_code===code);if(!a)return;
+  el("adminAchievementCode").value=a.achievement_code;el("adminAchievementTitle").value=a.title;
+  el("adminAchievementDescription").value=a.description;el("adminAchievementCategory").value=a.category;
+  el("adminAchievementTarget").value=a.target;el("adminAchievementReward").value=a.reward_points;
+  el("adminAchievementActive").checked=!!a.is_active;
+}
+async function saveAdminAchievement(){
+  const data={code:el("adminAchievementCode").value.trim(),title:el("adminAchievementTitle").value,
+    description:el("adminAchievementDescription").value,category:el("adminAchievementCategory").value,
+    target:Number(el("adminAchievementTarget").value),reward_points:Number(el("adminAchievementReward").value),
+    is_active:!!el("adminAchievementActive").checked};
+  try{await api("/api/admin/achievements",{method:"POST",body:JSON.stringify(data)});toast("Achievement settings saved.");await loadAdminAchievements();}
+  catch(e){toast(e.message||"Could not save achievement.",true);}
 }
 async function loadAdminVipStarsOrders(){
   if(!isAdmin)return;
