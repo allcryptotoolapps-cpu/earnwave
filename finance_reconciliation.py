@@ -24,6 +24,12 @@ async def _run_checks(core, admin_id):
     async with core.db_pool.acquire() as conn:
         checks.append({"key":"negative_user_balances","label":"Negative user point balances","description":"User balances must never be below zero.","count":int(await conn.fetchval("SELECT COUNT(*) FROM users WHERE points < 0") or 0)})
         checks.append({"key":"point_ledger_balance_mismatch","label":"Points ledger vs current balance","description":"Compares each user's current points with their latest ledger balance. Users with no ledger history are excluded.","count":int(await conn.fetchval("""WITH latest AS (SELECT DISTINCT ON(user_id) user_id,balance_after FROM points_ledger ORDER BY user_id,ledger_id DESC) SELECT COUNT(*) FROM latest l JOIN users u USING(user_id) WHERE l.balance_after<>u.points""") or 0)})
+        checks.append({"key":"point_ledger_sequence_mismatch","label":"Points ledger sequence integrity","description":"Every ledger balance must equal the prior balance plus the current delta.","count":int(await conn.fetchval("""WITH ordered AS (
+            SELECT user_id,delta,balance_after,
+                   LAG(balance_after,1,0) OVER(PARTITION BY user_id ORDER BY ledger_id) AS prior_balance
+            FROM points_ledger
+          )
+          SELECT COUNT(*) FROM ordered WHERE balance_after<>prior_balance+delta""") or 0)})
         checks.append({"key":"negative_advertiser_wallets","label":"Negative advertiser wallet amounts","description":"Available and reserved USDT balances must not be negative.","count":int(await conn.fetchval("SELECT COUNT(*) FROM advertiser_wallets WHERE available < 0 OR reserved < 0") or 0)})
         checks.append({"key":"paid_user_withdrawals_missing_txid","label":"Paid user withdrawals missing TXID","description":"Every withdrawal marked paid should retain its transaction hash.","count":int(await conn.fetchval("SELECT COUNT(*) FROM withdrawals WHERE status='paid' AND COALESCE(BTRIM(txid),'')=''") or 0)})
         checks.append({"key":"paid_advertiser_withdrawals_missing_txid","label":"Paid advertiser withdrawals missing TXID","description":"Every advertiser withdrawal marked paid should retain its transaction hash.","count":int(await conn.fetchval("SELECT COUNT(*) FROM advertiser_withdrawals WHERE status='paid' AND COALESCE(BTRIM(txid),'')=''") or 0)})
@@ -69,6 +75,14 @@ async def _run_checks(core, admin_id):
           WHERE w.status IN ('pending','approved','paid')
             AND w.created_at >= COALESCE((SELECT MIN(created_at) FROM points_ledger),NOW())
             AND holds.hold_count<>1""") or 0)})
+        checks.append({"key":"withdrawal_hold_amount_mismatch","label":"Withdrawal amount vs points hold amount","description":"The points deducted when a withdrawal was requested must exactly match the withdrawal request amount.","count":int(await conn.fetchval("""SELECT COUNT(*) FROM withdrawals w
+          JOIN points_ledger p ON p.reference_type='withdrawal'
+            AND p.reference_id=w.withdrawal_id::text AND p.reason='withdraw_hold'
+          WHERE p.delta<>-w.amount""") or 0)})
+        checks.append({"key":"daily_mission_pool_accounting","label":"Daily mission funded pool accounting","description":"Funded points minus all successful mission claims must equal the remaining funded pool.","count":int(await conn.fetchval("""SELECT COUNT(*) FROM daily_mission_funds f
+          LEFT JOIN (SELECT fund_id,COALESCE(SUM(points_awarded),0) AS claimed
+                     FROM daily_mission_claims GROUP BY fund_id) c USING(fund_id)
+          WHERE f.funded_points-COALESCE(c.claimed,0)<>f.remaining_points""") or 0)})
         checks.append({"key":"pending_user_withdrawals","label":"User withdrawals awaiting review","description":"Informational queue count; pending requests are not accounting errors.","count":int(await conn.fetchval("SELECT COUNT(*) FROM withdrawals WHERE status='pending'") or 0),"informational":True})
         checks.append({"key":"pending_advertiser_deposits","label":"Advertiser deposits awaiting review","description":"Informational queue count; pending deposits are not accounting errors.","count":int(await conn.fetchval("SELECT COUNT(*) FROM advertiser_transactions WHERE tx_type='deposit' AND status='pending'") or 0),"informational":True})
         checks.append({"key":"pending_late_deposits","label":"Late deposits awaiting manual review","description":"Informational queue count; late or unmatched chain transfers require admin review.","count":int(await conn.fetchval("SELECT COUNT(*) FROM unmatched_deposits WHERE status='pending'") or 0),"informational":True})
