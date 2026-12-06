@@ -72,6 +72,11 @@ async def run():
             ContentType="application/gzip",
             Metadata={"sha256": digest, "table-count": str(table_count)},
         )
+        # Read the uploaded object back and verify its checksum before recording success.
+        uploaded = client.get_object(Bucket=os.environ["S3_BUCKET"], Key=key)
+        stored_digest = hashlib.sha256(uploaded["Body"].read()).hexdigest()
+        if stored_digest != digest:
+            raise RuntimeError("Off-site backup checksum verification failed after upload.")
         retention_days = max(7, min(365, int(os.getenv("BACKUP_RETENTION_DAYS", "30"))))
         cutoff = now.timestamp() - retention_days * 86400
         paginator = client.get_paginator("list_objects_v2")
