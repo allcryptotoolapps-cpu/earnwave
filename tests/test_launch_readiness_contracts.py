@@ -85,6 +85,21 @@ class LaunchReadinessContractTests(unittest.TestCase):
         self.assertIn("predatory_loans", ads)
         self.assertIn("update_ad_provider_policy", ads)
 
+    def test_daily_backup_uses_the_database_secret_documented_for_operators(self):
+        workflow = (ROOT / ".github" / "workflows" / "daily-backup.yml").read_text(encoding="utf-8")
+        docs = (ROOT / "docs" / "operations-backup.md").read_text(encoding="utf-8")
+        self.assertIn("secrets.EARNWAVE_DATABASE_URL", workflow)
+        self.assertIn("`EARNWAVE_DATABASE_URL`", docs)
+        for secret in (
+            "BACKUP_S3_BUCKET",
+            "BACKUP_S3_ENDPOINT_URL",
+            "BACKUP_AWS_ACCESS_KEY_ID",
+            "BACKUP_AWS_SECRET_ACCESS_KEY",
+        ):
+            with self.subTest(secret=secret):
+                self.assertIn(f"secrets.{secret}", workflow)
+                self.assertIn(f"`{secret}`", docs)
+
 
 if __name__ == "__main__":
     unittest.main()
