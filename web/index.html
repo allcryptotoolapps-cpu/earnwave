@@ -821,6 +821,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
     <button class="wallet-action" type="button" onclick="navigate('notifications')"><span class="tile gold">✦</span><strong>Notifications <span class="badge" id="homeUnread">0 new</span></strong><small>Rewards and account updates</small></button>
     <button class="wallet-action" type="button" onclick="openHistory()"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><strong>Reward Transparency &amp; History</strong><small>Why each reward was credited or is pending</small></button>
   </div>
+  <button class="wallet-action" type="button" onclick="navigate('leaderboard')" style="width:100%;margin-top:10px;text-align:left"><span class="tile gold">★</span><strong>Leaderboard</strong><small>See weekly rankings and your position</small></button>
   <div class="panel" id="earningJourneyPanel" style="margin-top:16px">
     <div class="section-head"><div><span class="eyebrow">Your progress</span><h2>My Earning Journey</h2></div><span class="badge gold" id="journeyLevel">Level 1 · Starter</span></div>
     <div class="stats">
@@ -1044,9 +1045,9 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
 
   <section id="profile" class="section" data-theme="obsidian" aria-label="Profile">
     <div class="intro">
-      <span class="eyebrow">Earnwave private collection</span>
-      <h1>VIP Atelier</h1>
-      <p class="lede">Make your profile unmistakably yours.</p>
+      <span class="eyebrow">Your identity</span>
+      <h1>Profile</h1>
+      <p class="lede">Your account, VIP membership and personal style.</p>
     </div>
     <div class="vip">
       <div class="edition">The Earnwave edition</div>
@@ -1397,12 +1398,11 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
 </div>
 
 <nav class="nav" aria-label="Main">
+  <button class="nav-btn" data-page="profile" type="button" onclick="navigate('profile')" aria-label="Profile"><svg id="profileNavIcon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></button>
   <button class="nav-btn active" data-page="home" type="button" onclick="navigate('home')"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
   <button class="nav-btn" data-page="tasks" type="button" onclick="navigate('tasks')"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg><span>Earn</span></button>
-  <button class="nav-btn" data-page="campaigns" type="button" onclick="navigate('campaigns')"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 16 0"/><path d="M7 13a5 5 0 0 1 10 0"/><path d="M10 16a2 2 0 0 1 4 0"/><path d="M12 16v4"/></svg><span>Campaign</span></button>
-  <button class="nav-btn" data-page="leaderboard" type="button" onclick="navigate('leaderboard')"><svg viewBox="0 0 24 24"><path d="m12 3 2.2 5 5.4.5-4.1 3.6 1.2 5.3-4.7-2.8-4.7 2.8-4.7-2.8 1.2-5.3-4.1-3.6 5.4-.5z"/></svg><span>Leaderboard</span></button>
+  <button class="nav-btn" data-page="campaigns" type="button" onclick="navigate('campaigns')"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 16 0"/><path d="M7 13a5 5 0 0 1 10 0"/><path d="M10 16a2 2 0 0 1 4 0"/><path d="M12 16v4"/></svg><span>Campaigns</span></button>
   <button class="nav-btn" data-page="wallet" type="button" onclick="navigate('wallet')"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1"/></svg><span>Wallet</span></button>
-  <button class="nav-btn vip-nav" data-page="profile" type="button" onclick="navigate('profile')"><svg viewBox="0 0 24 24"><path d="m3 18 2-11 5 4 2-7 2 7 5-4 2 11z"/><path d="M4 21h16"/></svg><span>VIP</span></button>
 </nav>
 <span id="profileNavGlyph" hidden></span>
 
@@ -2014,7 +2014,6 @@ function applyProfileTheme(theme){
   const nav=document.querySelector('.nav-btn[data-page="profile"]');
   if(nav)nav.dataset.theme=theme;
   document.querySelectorAll('.nav-btn[data-page="profile"]').forEach(button=>{button.dataset.theme=theme;});
-  setText("profileNavLabel",THEMES[theme]);
   document.querySelectorAll(".profile-theme-choice").forEach(choice=>{
     const on=choice.dataset.themeChoice===theme;
     choice.classList.toggle("selected",on);
@@ -2028,6 +2027,10 @@ function applyLiveEffect(effect){
 function renderVipVisualControls(){
   const settings=vipVisualSettings||{};
   document.body.dataset.vipActive=vipActive?"true":"false";
+  const profileIcon=el("profileNavIcon");
+  if(profileIcon)profileIcon.innerHTML=vipActive
+    ? '<path d="m3 18 2-11 5 4 2-7 2 7 5-4 2 11z"/><path d="M4 21h16"/>'
+    : '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>';
   document.querySelectorAll("#vipEffectChoices [data-effect]").forEach(button=>{
     const on=button.dataset.effect===(settings.live_effect||"none");
     button.classList.toggle("selected",on);
