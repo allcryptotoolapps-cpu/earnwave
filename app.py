@@ -764,11 +764,22 @@ async def admin_daily_mission_fund(request):
                 revenue_id)
             if amount > report["revenue_usdt"] - Decimal(allocated or 0):
                 raise web.HTTPConflict(text="Funding exceeds the unallocated confirmed provider revenue.")
-            row = await c.fetchrow(
-                """INSERT INTO daily_mission_funds(source_revenue_id,provider,report_date,funded_usdt,
-                   funded_points,remaining_points,created_by)
-                   VALUES($1,$2,$3,$4,$5,$5,$6) RETURNING fund_id""",
-                revenue_id,report["provider"],report["report_date"],amount,points,admin_id)
+            existing_fund = await c.fetchrow(
+                "SELECT fund_id FROM daily_mission_funds WHERE source_revenue_id=$1 FOR UPDATE",
+                revenue_id)
+            if existing_fund:
+                row = await c.fetchrow(
+                    """UPDATE daily_mission_funds
+                       SET funded_usdt=funded_usdt+$1,funded_points=funded_points+$2,
+                           remaining_points=remaining_points+$2
+                       WHERE fund_id=$3 RETURNING fund_id""",
+                    amount,points,existing_fund["fund_id"])
+            else:
+                row = await c.fetchrow(
+                    """INSERT INTO daily_mission_funds(source_revenue_id,provider,report_date,funded_usdt,
+                       funded_points,remaining_points,created_by)
+                       VALUES($1,$2,$3,$4,$5,$5,$6) RETURNING fund_id""",
+                    revenue_id,report["provider"],report["report_date"],amount,points,admin_id)
             await c.execute(
                 """INSERT INTO settings(key,value) VALUES('daily_mission_bonus_points',$1)
                    ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value""",str(bonus_points))
