@@ -9,6 +9,24 @@ on:
 jobs:
   compile:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: earnwave
+          POSTGRES_USER: earnwave
+          POSTGRES_PASSWORD: earnwave
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U earnwave -d earnwave"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      BOT_TOKEN: "123456789:AAFakeTokenForLocalEarnWaveTesting000"
+      DATABASE_URL: "postgresql://earnwave:earnwave@127.0.0.1:5432/earnwave"
+      DATABASE_SSL_MODE: "disable"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
