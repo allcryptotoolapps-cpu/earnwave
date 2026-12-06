@@ -4306,7 +4306,9 @@ async function loadAdminAdRevenue(){
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
       const cpm=Number(r.cpm_usdt||0).toFixed(6);
-      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM   }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
+      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+' · Allocated '+allocated+' USDT</div></div><strong>'+amount+' USDT</strong></div>';
+    }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
+  }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
 }
 async function loadAdminMissionFunds(){
   const box=el("dailyMissionFundList");if(!box||!isAdmin)return;
@@ -5414,7 +5416,9 @@ async function loadAdminAdRevenue(){
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
       const cpm=Number(r.cpm_usdt||0).toFixed(6);
-      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM   }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
+      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+' · Allocated '+allocated+' USDT</div></div><strong>'+amount+' USDT</strong></div>';
+    }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
+  }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
 }
 async function loadAdminMissionFunds(){
   const box=el("dailyMissionFundList");if(!box||!isAdmin)return;
@@ -7446,7 +7450,9 @@ async function loadAdminAdRevenue(){
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
       const cpm=Number(r.cpm_usdt||0).toFixed(6);
-      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM   }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
+      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+' · Allocated '+allocated+' USDT</div></div><strong>'+amount+' USDT</strong></div>';
+    }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
+  }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
 }
 async function loadAdminMissionFunds(){
   const box=el("dailyMissionFundList");if(!box||!isAdmin)return;
@@ -8554,7 +8560,9 @@ async function loadAdminAdRevenue(){
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
       const cpm=Number(r.cpm_usdt||0).toFixed(6);
-      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM   }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
+      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+' · Allocated '+allocated+' USDT</div></div><strong>'+amount+' USDT</strong></div>';
+    }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
+  }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
 }
 async function loadAdminMissionFunds(){
   const box=el("dailyMissionFundList");if(!box||!isAdmin)return;
@@ -10590,7 +10598,11 @@ async function loadAdminAdRevenue(){
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
       const cpm=Number(r.cpm_usdt||0).toFixed(6);
-      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM async function loadAdminMissionFunds(){
+      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+' · Allocated '+allocated+' USDT</div></div><strong>'+amount+' USDT</strong></div>';
+    }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
+  }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
+}
+async function loadAdminMissionFunds(){
   const box=el("dailyMissionFundList");if(!box||!isAdmin)return;
   try{
     const d=await api("/api/admin/daily-missions/funds");
@@ -11696,7 +11708,9 @@ async function loadAdminAdRevenue(){
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
       const cpm=Number(r.cpm_usdt||0).toFixed(6);
-      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM   }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
+      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+' · Allocated '+allocated+' USDT</div></div><strong>'+amount+' USDT</strong></div>';
+    }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
+  }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
 }
 async function loadAdminMissionFunds(){
   const box=el("dailyMissionFundList");if(!box||!isAdmin)return;
@@ -13731,7 +13745,9 @@ async function loadAdminAdRevenue(){
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
       const cpm=Number(r.cpm_usdt||0).toFixed(6);
-      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM   }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
+      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+' · Allocated '+allocated+' USDT</div></div><strong>'+amount+' USDT</strong></div>';
+    }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
+  }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
 }
 async function loadAdminMissionFunds(){
   const box=el("dailyMissionFundList");if(!box||!isAdmin)return;
@@ -15770,7 +15786,11 @@ async function loadAdminAdRevenue(){
       const provider=String(r.provider||"").toUpperCase();
       const amount=Number(r.revenue_usdt||0).toFixed(8);
       const cpm=Number(r.cpm_usdt||0).toFixed(6);
-      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM async function loadAdminMissionFunds(){
+      return '<div class="cell"><div style="flex:1"><div class="title">Report #'+Number(r.id)+' · '+esc(provider)+' · '+esc(r.date)+'</div><div class="sub">'+Number(r.impressions||0).toLocaleString("en-US")+' impressions · CPM $'+cpm+' · '+esc(r.note||"No note")+' · Allocated '+allocated+' USDT</div></div><strong>'+amount+' USDT</strong></div>';
+    }).join("")+'</div>':'<div class="empty">No provider revenue records yet.</div>';
+  }catch(e){showError("adRevenueList","Could not load revenue records.",e.message);}
+}
+async function loadAdminMissionFunds(){
   const box=el("dailyMissionFundList");if(!box||!isAdmin)return;
   try{
     const d=await api("/api/admin/daily-missions/funds");
