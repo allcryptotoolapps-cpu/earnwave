@@ -1864,9 +1864,9 @@ async function claimDailyMissionBonus(){
   if(!tg||!tg.initData)return toast("Open EarnWave from Telegram first.",true);
   try{
     const d=await api("/api/daily-missions/claim",{method:"POST",body:"{}"});
-    toast(d.already_claimed?"Today's bonus was already claimed.":"+"+Number(d.points_awarded||0).toLocaleString()+" points added!");
+    toast(d.already_claimed?"Today's bonus was already claimed.":"+"+Number(d.points_awarded||0).toLocaleString()+" funded points added!");
     await Promise.all([loadMe(),loadEarningJourney(),loadDailyMissions(),loadHistory()]);
-  }catch(e){toast(e.message||"Could not claim the daily bonus.",true);}
+  }catch(e){toast(e.message||"Could not claim the daily bonus.",true);await loadDailyMissions();}
 }
 async function loadDailyMissions(){
   const box=el("dailyMissionList");if(!box)return;
@@ -1874,23 +1874,22 @@ async function loadDailyMissions(){
   try{
     const d=await api("/api/daily-missions");
     const items=Array.isArray(d.missions)?d.missions:[];
-    if(!items.length){showError("dailyMissionList","No missions today","Come back after the next UTC reset.");return;}
     const labels={completed:"Completed",pending:"Pending",available:"Available",unavailable:"Unavailable",in_progress:"In progress"};
     const bonus=d.completion_bonus||{},bonusBox=el("dailyMissionBonus");
     if(bonusBox){
       const pts=Number(bonus.points||0);
       const state=bonus.claimed?'<span class="badge green">Claimed today</span>':bonus.claimable?'<button class="btn" type="button" onclick="claimDailyMissionBonus()">Claim +'+pts.toLocaleString()+' funded points</button>':(bonus.funded?'<span class="badge">Complete the requirements</span>':'<span class="badge">Not funded yet</span>');
-      bonusBox.innerHTML='<div class="panel"><div class="row"><div style="flex:1"><h3>Daily Mission Completion Bonus</h3><p class="note">'+esc(bonus.requirement||"Complete your check-in and one verified earning activity.")+'</p></div><strong>+'+pts.toLocaleString()+' pts</strong></div>'+state+'<p class="sub">'+esc(bonus.funding_note||"Bonus points are paid only from recorded provider revenue.")+'</p></div>';
+      const note=bonus.claimed?"Today's completion bonus has already been credited.":bonus.claimable?"Your check-in and verified activity are complete.":bonus.funded?"Complete today's check-in and one verified official task or provider-confirmed rewarded ad.":"The administrator-funded provider-revenue pool does not currently have enough points.";
+      bonusBox.innerHTML='<div class="panel"><div class="row"><div style="flex:1"><h3>Daily Mission Completion Bonus</h3><p class="note">'+esc(note)+'</p></div><strong>+'+pts.toLocaleString()+' pts</strong></div>'+state+'<p class="sub">'+esc(bonus.funding_note||"Bonus points are paid only from recorded provider revenue.")+'</p></div>';
     }
+    if(!items.length){showError("dailyMissionList","No missions today","Come back after the next UTC reset.");return;}
+    box.innerHTML=items.map(m=>{
+      const progress=Number(m.progress||0),target=Math.max(1,Number(m.target||1));
+      const pct=Math.min(100,Math.round(progress/target*100));
+      const amount=Number(m.reward_points||0)>0?"+"+Number(m.reward_points).toLocaleString()+" pts":(m.id==="campaign"?"Advertiser-funded reward":"Progress only");
+      return '<div class="panel" style="margin-bottom:10px"><div class="row"><span class="tile gold">✦</span><div style="flex:1;min-width:0"><h3>'+esc(m.title)+'</h3><p>'+esc(m.description)+'</p></div><span class="badge '+(m.status==="completed"?"green":m.status==="pending"?"yellow":"")+'">'+esc(labels[m.status]||m.status)+'</span></div><div class="cell"><span>'+progress.toLocaleString()+' / '+target.toLocaleString()+'</span><strong>'+esc(amount)+'</strong></div><div style="height:5px;border-radius:99px;background:var(--line);overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--accent);border-radius:99px"></div></div><p class="note">'+esc(m.requirement)+' · '+esc(m.estimated_time)+'</p><p class="sub">'+esc(m.reward_timing)+'. '+esc(m.reward_note)+'</p></div>';
+    }).join("");
   }catch(e){showError("dailyMissionList","Could not load missions",e.message);}
-}
-async function claimDailyMissionBonus(){
-  const box=el("dailyMissionBonus");
-  try{
-    const d=await api("/api/daily-missions/claim",{method:"POST",body:JSON.stringify({})});
-    toast(d.already_claimed?"Today's bonus was already claimed.":"+"+Number(d.points_awarded||0).toLocaleString()+" funded points added.");
-    await Promise.all([loadMe(),loadDailyMissions(),loadHistory()]);
-  }catch(e){toast(e.message||"Could not claim the funded mission bonus.",true);await loadDailyMissions();}
 }
 async function loadNotificationCount(){
   if (!tg || !tg.initData) return;
