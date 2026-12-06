@@ -1991,11 +1991,16 @@ async def api_history(request):
                FROM submissions s JOIN tasks t USING(task_id)
                WHERE s.user_id=$1 AND s.status='pending'
                ORDER BY s.created_at DESC LIMIT 10""", uid)
-        pending_official = await c.fetch(
-            """SELECT x.completion_id,x.created_at,t.title,t.reward_points
-               FROM official_task_completions x JOIN official_tasks t USING(task_id)
-               WHERE x.user_id=$1 AND x.status='pending'
-               ORDER BY x.created_at DESC LIMIT 10""", uid)
+        try:
+            pending_official = await c.fetch(
+                """SELECT x.completion_id,x.created_at,t.title,t.reward_points
+                   FROM official_task_completions x JOIN official_tasks t USING(task_id)
+                   WHERE x.user_id=$1 AND x.status='pending'
+                   ORDER BY x.created_at DESC LIMIT 10""", uid)
+        except Exception as exc:
+            if "official_task_completions" not in str(exc) or "does not exist" not in str(exc):
+                raise
+            pending_official = []
         pending_campaigns = await c.fetch(
             """SELECT j.join_id,j.created_at,c.title,c.reward_per_join
                FROM campaign_joins j JOIN campaigns c USING(campaign_id)
