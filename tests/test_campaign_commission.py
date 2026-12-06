@@ -65,3 +65,19 @@ class CampaignCommissionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExactRewardPointConversionTests(unittest.TestCase):
+    def test_campaign_rewards_must_convert_to_whole_points(self):
+        from decimal import Decimal
+        import ast
+        source = (ROOT / "main.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "usdt_to_points_exact")
+        namespace = {"Decimal": Decimal, "POINTS_PER_USDT": Decimal("1000")}
+        exec(compile(ast.Module(body=[function], type_ignores=[]), "main.py", "exec"), namespace)
+        convert = namespace["usdt_to_points_exact"]
+        self.assertEqual(convert(Decimal("0.01")), 10)
+        self.assertEqual(convert(Decimal("1.234")), 1234)
+        with self.assertRaises(ValueError):
+            convert(Decimal("0.0101"))
