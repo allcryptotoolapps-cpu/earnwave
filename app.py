@@ -2285,8 +2285,9 @@ async def admin_action(request):
                     raise web.HTTPForbidden(text="Administrator accounts cannot be changed here")
                 previous = await c.fetchrow("SELECT is_banned FROM users WHERE user_id=$1 FOR UPDATE", item_id)
                 if not previous: raise web.HTTPNotFound(text="User not found")
+                reason = " ".join(str(data.get("reason", "")).split())[:500]
                 r = await c.fetchrow("UPDATE users SET is_banned=$1 WHERE user_id=$2 RETURNING user_id,is_banned",action == "ban-user", item_id)
-                await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,$2,'user',$3,$4::jsonb)",request["tg_user"]["id"],action.replace("-","_"),str(item_id),json.dumps({"before":bool(previous["is_banned"]),"after":bool(r["is_banned"])}))
+                await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,$2,'user',$3,$4::jsonb)",request["tg_user"]["id"],action.replace("-","_"),str(item_id),json.dumps({"before":bool(previous["is_banned"]),"after":bool(r["is_banned"]),"reason":reason or "No reason supplied"}))
             elif action == "adjust-user-points":
                 if item_id in core.ADMIN_IDS:
                     raise web.HTTPForbidden(text="Administrator balances cannot be changed here")
@@ -2323,14 +2324,14 @@ async def admin_action(request):
                 if status=="rejected" and len(reason)<5:
                     raise web.HTTPBadRequest(text="A clear rejection reason (at least 5 characters) is required.")
                 r=await c.fetchrow("""UPDATE withdrawals SET status=$1,rejection_reason=$2,reviewed_by=$3,reviewed_at=NOW()
-                    WHERE withdrawal_id=$4 AND status='pending' RETURNING user_id,amount""",status,reason if status=="rejected" else "",request["tg_user"]["id"],item_id)
+                    WHERE withdrawal_id=$4 AND status='pending' RETURNING user_id,amount,wallet""",status,reason if status=="rejected" else "",request["tg_user"]["id"],item_id)
                 if not r: raise web.HTTPNotFound(text="Pending withdrawal not found")
                 if status=="rejected":
                     await core.apply_points(c, r["user_id"], r["amount"], "withdraw_refund", "withdrawal", str(item_id), f"withdraw_refund:{item_id}")
-                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'reject_withdrawal_refund','user',$2,$3::jsonb)",request["tg_user"]["id"],str(r["user_id"]),json.dumps({"withdrawal_id":item_id,"refund_points":int(r["amount"]),"reason":reason}))
+                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'reject_withdrawal_refund','user',$2,$3::jsonb)",request["tg_user"]["id"],str(r["user_id"]),json.dumps({"withdrawal_id":item_id,"refund_points":int(r["amount"]),"wallet":r["wallet"],"before_status":"pending","after_status":"rejected","reason":reason}))
                     await add_notification(c, r["user_id"], "withdrawal", "Withdrawal rejected", f"Your {int(r['amount']):,}-point withdrawal was rejected. Reason: {reason}. The points were returned.", f"user-withdrawal:{item_id}:rejected")
                 else:
-                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'approve_withdrawal','user',$2,$3::jsonb)",request["tg_user"]["id"],str(r["user_id"]),json.dumps({"withdrawal_id":item_id,"points":int(r["amount"]),"status":"approved"}))
+                    await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'approve_withdrawal','user',$2,$3::jsonb)",request["tg_user"]["id"],str(r["user_id"]),json.dumps({"withdrawal_id":item_id,"points":int(r["amount"]),"wallet":r["wallet"],"before_status":"pending","after_status":"approved","reason":reason or "Approved"}))
                     await add_notification(c, r["user_id"], "withdrawal", "Withdrawal approved", f"Your {int(r['amount']):,}-point withdrawal was approved and is awaiting payment.", f"user-withdrawal:{item_id}:approved")
             elif action=="mark-withdrawal-paid":
                 txid=str(data.get("txid","")).strip()
@@ -2339,7 +2340,7 @@ async def admin_action(request):
                 r=await c.fetchrow("UPDATE withdrawals SET status='paid',txid=$1 WHERE withdrawal_id=$2 AND status='approved' RETURNING user_id",txid,item_id)
                 if not r: raise web.HTTPNotFound(text="Approved withdrawal not found or TXID already used")
                 await add_notification(c, r["user_id"], "withdrawal", "Withdrawal paid", "Your withdrawal has been marked as paid. Check your wallet for the transfer.", f"user-withdrawal:{item_id}:paid")
-                await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'mark_withdrawal_paid','user',$2,$3::jsonb)",request["tg_user"]["id"],str(r["user_id"]),json.dumps({"withdrawal_id":item_id,"txid":txid}))
+                await c.execute("INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail) VALUES($1,'mark_withdrawal_paid','user',$2,$3::jsonb)",request["tg_user"]["id"],str(r["user_id"]),json.dumps({"withdrawal_id":item_id,"txid":txid,"before_status":"approved","after_status":"paid"}))
             elif action in ("approve-campaign","reject-campaign"):
                 if action=="approve-campaign":
                     r=await c.fetchrow(
