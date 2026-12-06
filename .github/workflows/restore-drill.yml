@@ -1,6 +1,9 @@
 name: EarnWave restore drill
 
 on:
+  push:
+    paths:
+      - '.github/workflows/restore-drill.yml'
   workflow_dispatch:
 
 permissions:
