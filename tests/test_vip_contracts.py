@@ -56,6 +56,8 @@ class VipPlanContractTests(unittest.TestCase):
         end = self.app.index("\n\nasync def vip_stars_pay_support", start)
         handler = self.app[start:end]
         self.assertIn('payment.currency=="XTR"', handler)
+        self.assertIn("SELECT is_banned FROM users WHERE user_id=$1", handler)
+        self.assertIn("not user_is_banned", handler)
         self.assertIn('int(payment.total_amount)==59', handler)
         self.assertIn("activate_vip_membership(", handler)
         self.assertIn("telegram_payment_charge_id=$1", handler)
