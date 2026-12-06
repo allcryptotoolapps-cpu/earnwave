@@ -1458,9 +1458,15 @@ async def vip_stars_successful_payment(message):
                        WHERE o.order_id=$1 FOR UPDATE OF o""",
                     order_id
                 ) if order_id else None
+                # Re-check account eligibility at delivery time. A user may be
+                # banned after pre-checkout but before Telegram confirms payment.
+                user_is_banned = await c.fetchval(
+                    "SELECT is_banned FROM users WHERE user_id=$1",
+                    uid,
+                )
                 if order and int(order["user_id"])==uid and order["status"]=="paid" and order["telegram_payment_charge_id"]==payment.telegram_payment_charge_id:
                     return
-                if (order and int(order["user_id"])==uid and order["status"]=="pending"
+                if (order and int(order["user_id"])==uid and not user_is_banned and order["status"]=="pending"
                     and order["invoice_payload"]==payment.invoice_payload
                     and order["plan_code"]=="vip_experience"
                     and int(order["duration_days"])==365 and int(order["amount_stars"])==59
