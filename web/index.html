@@ -1439,6 +1439,49 @@ body{
 #tasks .daily-mission-card .note,#tasks .daily-mission-card .sub{font-size:11px;line-height:1.4}
 @media(max-width:420px){#tasks .daily-mission-card{flex-basis:86%}}
 
+
+
+/* Earn page: clearly framed horizontal carousels with restrained swipe travel */
+#tasks #achievementPanel{padding:14px 12px 12px;border:1px solid rgba(218,192,137,.3);border-radius:22px;background:linear-gradient(145deg,rgba(29,35,49,.9),rgba(15,19,28,.96));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 28px rgba(0,0,0,.24)}
+#tasks #achievementPanel>.section-head,#tasks #achievementPanel>p{margin-left:2px;margin-right:2px}
+#tasks .achievement-track,#tasks .daily-mission-track{
+  display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;
+  padding:9px 8px 12px;margin:0;
+  border:1px solid rgba(190,202,230,.2);border-radius:17px;
+  background:rgba(5,9,17,.62);
+  scrollbar-width:thin;scrollbar-color:rgba(214,189,131,.48) rgba(255,255,255,.045);
+  scroll-snap-type:x mandatory;scroll-snap-stop:always;
+  overscroll-behavior-x:contain;touch-action:pan-x pan-y;
+  -webkit-overflow-scrolling:auto;scroll-behavior:auto;
+}
+#tasks .achievement-track::-webkit-scrollbar,#tasks .daily-mission-track::-webkit-scrollbar{height:4px}
+#tasks .achievement-track::-webkit-scrollbar-track,#tasks .daily-mission-track::-webkit-scrollbar-track{background:rgba(255,255,255,.045);border-radius:99px}
+#tasks .achievement-track::-webkit-scrollbar-thumb,#tasks .daily-mission-track::-webkit-scrollbar-thumb{background:rgba(214,189,131,.48);border-radius:99px}
+#tasks .achievement-card{flex:0 0 min(76%,290px);min-height:208px;scroll-snap-align:start;scroll-snap-stop:always}
+#tasks .daily-mission-track{border-color:rgba(85,215,232,.27);background:rgba(4,13,19,.68)}
+#tasks .daily-mission-card{flex:0 0 min(72%,278px);min-height:0;padding:12px;border-radius:18px;gap:6px;scroll-snap-align:start;scroll-snap-stop:always}
+#tasks .daily-mission-card .tile{width:34px;height:34px;flex:0 0 34px;border-radius:11px}
+#tasks .daily-mission-card .row{gap:8px}
+#tasks .daily-mission-card .row h3{font-size:14px;line-height:1.25}
+#tasks .daily-mission-card .row p{font-size:11px;line-height:1.35;margin-top:3px}
+#tasks .daily-mission-card .cell{padding:5px 0 1px;font-size:12px}
+#tasks .daily-mission-card .mission-progress{height:5px}
+#tasks .daily-mission-card .note,#tasks .daily-mission-card .sub{font-size:10px;line-height:1.3;margin-top:2px}
+#tasks #dailyMissionBonus .panel{padding:10px 12px;margin:8px 0;border-radius:16px;gap:6px}
+#tasks #dailyMissionBonus .panel .row{gap:8px;align-items:center}
+#tasks #dailyMissionBonus .panel h3{font-size:14px;margin:0}
+#tasks #dailyMissionBonus .panel .note,#tasks #dailyMissionBonus .panel .sub{font-size:10px;line-height:1.35;margin-top:3px}
+#tasks #dailyMissionBonus .panel strong{font-size:15px;white-space:nowrap}
+#tasks #dailyMissionBonus .panel .btn{width:auto;min-height:34px;margin:6px 0 0;padding:0 12px;font-size:12px;border-radius:11px}
+#tasks #dailyMissionBonus .panel .badge{margin-top:6px}
+@media(max-width:420px){
+  #tasks .achievement-card{flex-basis:76%}
+  #tasks .daily-mission-card{flex-basis:72%}
+}
+@media(prefers-reduced-motion:reduce){
+  #tasks .achievement-track,#tasks .daily-mission-track{scroll-behavior:auto}
+}
+
 </style>
 </head>
 <body>
