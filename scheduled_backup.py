@@ -32,8 +32,28 @@ async def export_database():
         for item in tables:
             name = item["tablename"]
             safe = name.replace('"', '""')
+            primary_key = await conn.fetch(
+                """SELECT kcu.column_name
+                   FROM information_schema.table_constraints tc
+                   JOIN information_schema.key_column_usage kcu
+                     ON tc.constraint_name=kcu.constraint_name
+                    AND tc.table_schema=kcu.table_schema
+                    AND tc.table_name=kcu.table_name
+                   WHERE tc.constraint_type='PRIMARY KEY'
+                     AND tc.table_schema='public' AND tc.table_name=$1
+                   ORDER BY kcu.ordinal_position""",
+                name,
+            )
+            order_by = ", ".join(
+                f't."{row["column_name"].replace(chr(34), chr(34) * 2)}"'
+                for row in primary_key
+            )
+            aggregate = (
+                f"jsonb_agg(to_jsonb(t) ORDER BY {order_by})"
+                if order_by else "jsonb_agg(to_jsonb(t))"
+            )
             rows = await conn.fetchval(
-                f'''SELECT COALESCE(jsonb_agg(to_jsonb(t)), '[]'::jsonb)
+                f'''SELECT COALESCE({aggregate}, '[]'::jsonb)
                     FROM "public"."{safe}" AS t'''
             )
             export["tables"][name] = json.loads(rows) if isinstance(rows, str) else (rows or [])

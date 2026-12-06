@@ -32,7 +32,8 @@ class CampaignCommissionTests(unittest.TestCase):
         helper = app_source[helper_start:helper_end]
         self.assertIn("vip_test_access", helper)
         self.assertIn("vip_memberships", helper)
-        self.assertIn("CREATE TABLE IF NOT EXISTS vip_test_access", app_source)
+        schema_source = (ROOT / "app_database.py").read_text(encoding="utf-8")
+        self.assertIn("CREATE TABLE IF NOT EXISTS vip_test_access", schema_source)
         self.assertIn('/api/admin/vip-test-access', app_source)
 
     def test_campaign_modules_parse(self):

@@ -13,6 +13,16 @@ class LaunchReadinessContractTests(unittest.TestCase):
         self.assertIn("help_center.register_routes(app, core, require_admin)", app)
         self.assertIn("await web_app.help_center.setup_database(core)", restore)
 
+    def test_restore_and_app_startup_share_the_complete_inline_schema(self):
+        app = (ROOT / "app.py").read_text(encoding="utf-8")
+        restore = (ROOT / "restore_backup.py").read_text(encoding="utf-8")
+        schema = (ROOT / "app_database.py").read_text(encoding="utf-8")
+        self.assertIn("import app_database", app)
+        self.assertIn("await app_database.setup_database(core)", app)
+        self.assertIn("await web_app.app_database.setup_database(core)", restore)
+        self.assertIn("CREATE TABLE IF NOT EXISTS vip_stars_orders", schema)
+        self.assertIn("CREATE TABLE IF NOT EXISTS admin_audit_log", schema)
+
     def test_finance_reconciliation_covers_critical_ledger_cross_checks(self):
         finance = (ROOT / "finance_reconciliation.py").read_text(encoding="utf-8")
         for key in (
@@ -44,6 +54,8 @@ class LaunchReadinessContractTests(unittest.TestCase):
         self.assertIn('client.get_object(Bucket=os.environ["S3_BUCKET"], Key=key)', backup)
         self.assertIn("stored_digest != digest", backup)
         self.assertIn("BACKUP_RETENTION_DAYS", backup)
+        self.assertIn("ORDER BY kcu.ordinal_position", backup)
+        self.assertIn("jsonb_agg(to_jsonb(t) ORDER BY", backup)
 
     def test_campaign_destination_and_creative_are_held_for_manual_review(self):
         campaigns = (ROOT / "campaign_discovery.py").read_text(encoding="utf-8")

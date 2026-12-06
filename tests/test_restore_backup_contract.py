@@ -12,6 +12,12 @@ class RestoreBackupContractTests(unittest.TestCase):
         self.assertIn('if not args.force:', RESTORE)
         self.assertIn('confirmation != "RESTORE"', RESTORE)
 
+    def test_restore_orders_tables_by_foreign_key_dependencies(self):
+        self.assertIn("def dependency_order(target_tables, foreign_keys):", RESTORE)
+        self.assertIn("FROM pg_constraint fk", RESTORE)
+        self.assertIn("ordered = dependency_order(target_tables, foreign_keys)", RESTORE)
+        self.assertIn("foreign-key dependency cycle", RESTORE)
+
     def test_restore_rebuilds_opening_balance_and_sequences(self):
         self.assertIn("TRUNCATE TABLE", RESTORE)
         self.assertIn("opening-balance:", RESTORE)
