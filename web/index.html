@@ -859,6 +859,134 @@ header.topbar{position:sticky;top:0;z-index:32;padding:8px 0;background:rgba(0,0
 .public-avatar[data-frame="monolith"]{border:2px solid #9da8b8;box-shadow:0 0 0 4px rgba(157,168,184,.13)}
 
 
+
+/* EarnWave premium UI refresh — pass 1 */
+:root{
+  --bg:#050608;--card:rgba(17,19,25,.78);--glass:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.025));
+  --line:rgba(214,220,238,.13);--line-strong:rgba(214,220,238,.25);
+  --gold:#e1c58c;--accent:linear-gradient(120deg,#d9bd82 0%,#9c865d 36%,#6576c8 100%);
+}
+html,body{background:#050608}
+body{
+  background:
+    radial-gradient(ellipse 85% 34% at 50% -8%,rgba(86,105,170,.17),transparent 70%),
+    radial-gradient(ellipse 60% 28% at 100% 42%,rgba(37,137,139,.07),transparent 75%),
+    #050608;
+}
+.app{width:min(460px,100%);padding-left:18px;padding-right:18px}
+.topbar{min-height:42px;margin-bottom:4px}
+.brand{font-size:12px;letter-spacing:.2em}
+.brand b{width:30px;height:30px;border-radius:10px}
+.topbar-actions{gap:9px}
+.notification-bell{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.095),rgba(255,255,255,.025));border-color:rgba(255,255,255,.17);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.notification-bell:active{transform:scale(.95)}
+.pill{min-height:34px;padding:7px 11px}
+.intro{margin:14px 0 18px}
+h1{font-size:clamp(30px,8vw,36px);letter-spacing:-.055em}
+.lede{font-size:14px;line-height:1.5;color:#aeb3c0}
+.balance{padding:21px 19px 17px;border-radius:26px;background:radial-gradient(100% 95% at 100% 0%,rgba(114,130,213,.42),transparent 54%),radial-gradient(75% 65% at 0% 100%,rgba(40,161,151,.2),transparent 58%),linear-gradient(155deg,#1a2036 0%,#10131d 54%,#090a0e 100%);border-color:rgba(190,199,235,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 42px rgba(0,0,0,.36)}
+.amount{font-size:clamp(42px,12vw,54px);margin:12px 0 3px}
+.balance-split{gap:10px;margin-top:17px;padding-top:15px}
+.balance-split small{font-size:10px;letter-spacing:.1em}
+.balance-split strong{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.chip-action{min-height:46px;border-radius:15px;background:rgba(255,255,255,.075);border-color:rgba(255,255,255,.17);font-size:14px}
+.section-head{margin:20px 0 10px}
+.section-head h2{font-size:21px}
+.stats{gap:9px}
+.stat{padding:13px;border-radius:17px;background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.022));border-color:rgba(255,255,255,.105)}
+.stat strong{font-size:24px}
+.wallet-action{min-height:100px;border-radius:19px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025));border-color:rgba(255,255,255,.13);transition:transform .18s ease,border-color .18s ease}
+.wallet-action:active,.btn:active,.hero-cta:active{transform:scale(.985)}
+.panel{border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.022));border-color:rgba(255,255,255,.12);box-shadow:0 14px 32px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.09)}
+.btn{min-height:48px;border-radius:15px;background:linear-gradient(115deg,#d7bd88,#8c7a5a 45%,#5969b2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 9px 22px rgba(0,0,0,.2);font-size:15px}
+.btn.secondary{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.2)}
+.earn-center{border-radius:20px;padding:16px;background:radial-gradient(100% 120% at 100% 0%,rgba(219,194,139,.2),transparent 55%),linear-gradient(125deg,rgba(63,77,139,.92),rgba(21,31,49,.96) 62%,rgba(16,79,80,.72));border-color:rgba(202,208,244,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 28px rgba(0,0,0,.26)}
+.home-shortcuts{gap:9px;margin-top:12px}
+.home-shortcuts .wallet-action{min-height:96px;padding:12px}
+.home-shortcuts .wallet-action strong{font-size:13px;line-height:1.3}
+.home-shortcuts .wallet-action small{font-size:11px;line-height:1.35}
+.nav{
+  justify-content:space-around;padding:9px 5px calc(9px + var(--sab));
+  background:rgba(5,6,9,.88);border-top:1px solid rgba(255,255,255,.12);
+  box-shadow:0 -12px 34px rgba(0,0,0,.32);
+  backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5)
+}
+.nav-btn{gap:4px;min-height:51px;font-size:9px;letter-spacing:-.01em}
+.nav-btn svg{width:23px;height:23px}
+.nav-btn.active{color:#f5e7c7}
+.nav-btn.active svg{filter:drop-shadow(0 0 7px rgba(225,197,140,.28))}
+.nav-btn.vip-nav{color:#e7c777}
+.nav-btn[data-page="leaderboard"].active{color:#e6c77f}
+.earn-journey-panel{
+  position:relative;overflow:hidden;padding:17px;border:1px solid rgba(126,151,231,.34);
+  background:radial-gradient(95% 100% at 100% 0%,rgba(94,119,207,.28),transparent 58%),radial-gradient(80% 70% at 0% 100%,rgba(36,153,146,.16),transparent 65%),linear-gradient(145deg,#151d31 0%,#10131d 58%,#0b0d12 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 16px 34px rgba(0,0,0,.28)
+}
+.earn-journey-panel:after{content:"";position:absolute;right:-54px;top:-68px;width:170px;height:170px;border-radius:50%;border:1px solid rgba(189,202,255,.14);box-shadow:0 0 0 18px rgba(189,202,255,.025),0 0 0 38px rgba(189,202,255,.018);pointer-events:none}
+.earn-journey-panel>*{position:relative;z-index:1}
+.earn-journey-panel .section-head:first-child{align-items:center;margin:0 0 14px}
+.earn-journey-panel .journey-mark{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,rgba(220,197,145,.25),rgba(103,127,202,.22));border-color:rgba(221,201,155,.28);color:#f1d9a7}
+.earn-journey-panel .journey-heading .eyebrow{font-size:9px}
+.earn-journey-panel .journey-heading h2{font-size:19px}
+.earn-journey-panel>.stats{grid-template-columns:1.2fr .8fr;gap:9px}
+.earn-journey-panel>.stats .stat{min-height:92px;background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.105)}
+.earn-journey-panel>.stats .stat:first-child{background:linear-gradient(130deg,rgba(221,197,143,.16),rgba(91,111,178,.14));border-color:rgba(221,197,143,.23)}
+.earn-journey-panel>.stats .stat:first-child strong{font-size:clamp(25px,7vw,34px);color:#fff}
+.earn-journey-panel>.stats .stat:nth-child(2) strong{font-size:25px}
+.earn-journey-panel>.stats .stat small{font-size:9px;letter-spacing:.09em}
+.earn-journey-panel>.stats .stat em{font-size:11px}
+.earn-journey-panel>.cell{margin-top:11px;padding:8px 1px 4px;border-top:1px solid rgba(255,255,255,.1);font-size:12px;color:#c8ccda}
+#journeyNext{font-weight:600}
+#journeyRemaining{color:#f0d49a;font-size:12px}
+#journeyProgress,#dailyGoalProgressBar{background:linear-gradient(90deg,#dfc38a,#8a9be3 55%,#55c5bb)!important;box-shadow:0 0 12px rgba(115,150,220,.2)}
+.earn-journey-panel .section-head:not(:first-child){margin:15px 0 6px;align-items:center}
+.earn-journey-panel .section-head h3{margin:2px 0;font-size:16px}
+#dailyGoalProgressText{font-size:11px}
+#dailyGoalRemaining{font-size:11px;color:#e8d29f}
+#dailyGoalInput{min-height:42px;padding:9px 12px;font-size:14px}
+.earn-journey-panel .row .btn{min-height:42px;padding:0 14px;font-size:13px}
+.earn-journey-panel>.note{font-size:11px;margin-top:7px}
+#achievementPanel{padding:15px 0 12px;background:transparent;border:0;box-shadow:none;backdrop-filter:none}
+#achievementPanel>.section-head,#achievementPanel>p{margin-left:3px;margin-right:3px}
+#achievementPanel>.section-head{align-items:center}
+#achievementPanel>p{font-size:12px;max-width:330px}
+.achievement-track{gap:11px;padding:5px 3px 9px;margin:0 -2px;scrollbar-width:none;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
+.achievement-track::-webkit-scrollbar{display:none}
+.achievement-card{position:relative;flex:0 0 min(84%,330px);min-height:226px;padding:16px;border-radius:21px;border-color:rgba(220,194,139,.2);background:radial-gradient(85% 80% at 100% 0%,rgba(103,124,194,.18),transparent 58%),linear-gradient(145deg,rgba(33,38,55,.96),rgba(13,15,22,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.11),0 10px 22px rgba(0,0,0,.2);gap:9px;scroll-snap-align:start}
+.achievement-card:after{content:"";position:absolute;right:-24px;bottom:-38px;width:112px;height:112px;border-radius:50%;border:1px solid rgba(225,197,140,.12);box-shadow:0 0 0 13px rgba(225,197,140,.025);pointer-events:none}
+.achievement-card-top{align-items:center}
+.achievement-medal{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;font-size:22px;color:#f2d79c;background:linear-gradient(145deg,rgba(226,197,139,.24),rgba(100,118,190,.2));border:1px solid rgba(226,197,139,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.achievement-card-title .eyebrow{font-size:9px;color:#d7bd86}
+.achievement-card h3{margin:3px 0 0;font-size:18px;line-height:1.2}
+.achievement-card p{min-height:36px;font-size:12px;line-height:1.45}
+.achievement-progress-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#aeb5c7;font-size:11px}
+.achievement-progress-meta strong{color:#f1d69e;font-size:12px}
+.achievement-progress{height:5px;background:rgba(255,255,255,.1)}
+.achievement-progress span{background:linear-gradient(90deg,#d7bd86,#8999e0,#55c4b8)}
+.achievement-reward{justify-content:space-between;gap:8px;min-height:36px}
+.achievement-reward-value{color:#f2d79c;font-size:17px;font-weight:750;white-space:nowrap}
+.achievement-reward-value small{font-size:9px;letter-spacing:.1em}
+.achievement-reward .badge{margin-left:auto}
+.achievement-reward .btn{width:auto;min-width:0;min-height:36px;margin:0;padding:0 11px;font-size:12px;border-radius:11px}
+#dailyCheckinPanel,#dailyMissionList .panel,#dailyMissionBonus .panel{border-radius:19px}
+.campaign-categories{scrollbar-width:none}
+.campaign-categories::-webkit-scrollbar{display:none}
+.leaderboard-tabs{border-radius:14px}
+input,textarea,select{border-color:rgba(255,255,255,.16);background:rgba(10,12,17,.86);border-radius:13px}
+input:focus,textarea:focus,select:focus{border-color:rgba(225,197,140,.7);box-shadow:0 0 0 3px rgba(225,197,140,.1)}
+.sheet{background:rgba(12,14,20,.97);border-color:rgba(255,255,255,.15);backdrop-filter:blur(28px)}
+@media(max-width:380px){
+  .app{padding-left:15px;padding-right:15px}
+  .nav-btn{font-size:8px}
+  .nav-btn svg{width:22px;height:22px}
+  .earn-journey-panel>.stats{grid-template-columns:1fr 1fr}
+  .earn-journey-panel>.stats .stat:first-child strong{font-size:26px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .notification-bell,.wallet-action,.btn,.nav-btn,.achievement-card{transition:transform .18s ease,border-color .18s ease,background .18s ease}
+  .achievement-card:active{transform:scale(.99)}
+}
+
 </style>
 </head>
 <body>
@@ -888,7 +1016,6 @@ header.topbar{position:sticky;top:0;z-index:32;padding:8px 0;background:rgba(0,0
     <button class="wallet-action" type="button" onclick="navigate('notifications')"><span class="tile gold">✦</span><strong>Notifications <span class="badge" id="homeUnread">0 new</span></strong><small>Rewards and account updates</small></button>
     <button class="wallet-action" type="button" onclick="openHistory()"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><strong>Reward Transparency &amp; History</strong><small>Why each reward was credited or is pending</small></button>
   </div>
-  <button class="wallet-action" type="button" onclick="navigate('leaderboard')" style="width:100%;margin-top:10px;text-align:left"><span class="tile gold">★</span><strong>Leaderboard</strong><small>See weekly rankings and your position</small></button>
   <button class="earn-center" type="button" onclick="openTasks()"><span class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg></span><span><span class="eyebrow">Earn center</span><strong>Your next reward starts here.</strong><em>Tasks and verified ads appear when available.</em></span></button>
   <button class="panel giveaway-home-card" id="homeGiveawayCard" type="button" hidden onclick="navigate('giveaways')" style="width:100%;text-align:left;margin-top:18px;border:1px solid rgba(205,155,255,.35);background:linear-gradient(115deg,rgba(100,38,180,.24),rgba(10,18,48,.92) 55%,rgba(230,164,48,.15));">
     <div class="row" style="justify-content:space-between"><span class="eyebrow">🎁 Active Giveaway</span><span class="badge green" id="homeGiveawayStatus">LIVE</span></div>
@@ -1998,7 +2125,7 @@ async function loadAchievements(){
       const pct=Math.min(100,Math.round(progress/target*100));
       const status=item.claimed?"Claimed":item.claimable?"Reward ready":"In progress";
       const action=item.claimable?'<button class="btn smallbtn" type="button" onclick="claimAchievement(\''+esc(item.code)+'\')">Claim +'+Number(item.reward_points).toLocaleString()+' pts</button>':item.claimed?'<span class="badge green">Claimed ✓</span>':'<span class="badge">'+Number(item.reward_points).toLocaleString()+' pts reward</span>';
-      return '<article class="achievement-card"><div class="achievement-card-top"><span class="eyebrow">MILESTONE</span><span class="badge '+(item.claimed?'green':item.claimable?'gold':'')+'">'+status+'</span></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.description)+'</p><div class="cell"><span>'+progress.toLocaleString()+' / '+target.toLocaleString()+'</span><strong>'+pct+'%</strong></div><div class="achievement-progress"><span style="width:'+pct+'%"></span></div><div class="achievement-reward">'+action+'</div></article>';
+      return '<article class="achievement-card"><div class="achievement-card-top"><span class="achievement-medal" aria-hidden="true">✦</span><span class="badge '+(item.claimed?'green':item.claimable?'gold':'')+'">'+status+'</span></div><div class="achievement-card-title"><span class="eyebrow">EARNWAVE ACHIEVEMENT</span><h3>'+esc(item.title)+'</h3></div><p>'+esc(item.description)+'</p><div class="achievement-progress-meta"><span>'+progress.toLocaleString()+' / '+target.toLocaleString()+' progress</span><strong>'+pct+'%</strong></div><div class="achievement-progress"><span style="width:'+pct+'%"></span></div><div class="achievement-reward"><span class="achievement-reward-value">+'+Number(item.reward_points).toLocaleString()+' <small>PTS</small></span>'+action+'</div></article>';
     }).join("");
   }catch(e){showError("achievementList","Could not load achievements",e.message);}
 }
