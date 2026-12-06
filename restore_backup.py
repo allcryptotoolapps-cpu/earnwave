@@ -220,13 +220,12 @@ async def restore(path):
                 return
 
             foreign_key_rows = await c.fetch(
-                """SELECT tc.table_name AS child_table, ccu.table_name AS parent_table
-                   FROM information_schema.table_constraints tc
-                   JOIN information_schema.constraint_column_usage ccu
-                     ON tc.constraint_name=ccu.constraint_name
-                    AND tc.constraint_schema=ccu.constraint_schema
-                   WHERE tc.constraint_type='FOREIGN KEY'
-                     AND tc.table_schema='public' AND ccu.table_schema='public'"""
+                """SELECT child.relname AS child_table, parent.relname AS parent_table
+                   FROM pg_constraint fk
+                   JOIN pg_class child ON child.oid=fk.conrelid
+                   JOIN pg_namespace child_ns ON child_ns.oid=child.relnamespace
+                   JOIN pg_class parent ON parent.oid=fk.confrelid
+                   WHERE fk.contype='f' AND child_ns.nspname='public'"""
             )
             foreign_keys = [
                 (item["child_table"], item["parent_table"])
