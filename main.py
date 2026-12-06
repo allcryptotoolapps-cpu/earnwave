@@ -481,11 +481,28 @@ async def apply_points(conn, user_id, delta, reason, reference_type, reference_i
         "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
         idempotency_key,
     )
+    reference_type = str(reference_type or "")
+    reference_id = str(reference_id or "")
+    reason = str(reason or "")
+    if not idempotency_key or len(idempotency_key) > 200:
+        raise ValueError("Invalid points ledger idempotency key")
+
     existing = await conn.fetchrow(
-        "SELECT delta, balance_after FROM points_ledger WHERE idempotency_key=$1",
+        """SELECT user_id,delta,balance_after,reason,reference_type,reference_id
+           FROM points_ledger WHERE idempotency_key=$1""",
         idempotency_key,
     )
     if existing:
+        # A retry must describe the exact same financial event. Reusing a key
+        # for another user, amount or source is an accounting/programming error.
+        if (
+            int(existing["user_id"]) != int(user_id)
+            or int(existing["delta"]) != delta
+            or existing["reason"] != reason
+            or existing["reference_type"] != reference_type
+            or existing["reference_id"] != reference_id
+        ):
+            raise RuntimeError("Points ledger idempotency-key conflict")
         return {
             "applied": False,
             "delta": int(existing["delta"]),
@@ -498,8 +515,8 @@ async def apply_points(conn, user_id, delta, reason, reference_type, reference_i
     if not user:
         raise LookupError("User not found")
     new_balance = int(user["points"]) + delta
-    if new_balance < 0:
-        raise ValueError("Insufficient points")
+    if new_balance < 0 or new_balance > 9223372036854775807:
+        raise ValueError("Points balance would be outside the supported range")
 
     await conn.execute(
         "UPDATE users SET points=$1 WHERE user_id=$2", new_balance, user_id
@@ -508,8 +525,8 @@ async def apply_points(conn, user_id, delta, reason, reference_type, reference_i
         """INSERT INTO points_ledger(
              user_id, delta, balance_after, reason, reference_type, reference_id, idempotency_key
            ) VALUES($1,$2,$3,$4,$5,$6,$7)""",
-        user_id, delta, new_balance, reason, reference_type or "",
-        str(reference_id or ""), idempotency_key,
+        user_id, delta, new_balance, reason, reference_type,
+        reference_id, idempotency_key,
     )
     return {"applied": True, "delta": delta, "balance_after": new_balance}
 
