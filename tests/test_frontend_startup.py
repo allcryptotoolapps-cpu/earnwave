@@ -55,6 +55,8 @@ class FrontendStartupTests(unittest.TestCase):
         self.assertIn('id="profileNavIcon"', WEB)
         self.assertIn('onclick="navigate(\'leaderboard\')"', WEB)
         self.assertIn("if(profileIcon)profileIcon.innerHTML=vipActive", WEB)
+        self.assertIn('page === "activity" ? "wallet"', WEB)
+        self.assertIn('["leaderboard","giveaways","notifications"].includes(page) ? "home"', WEB)
         self.assertIn('id="monetagCard" hidden', WEB)
         self.assertIn('id="adsunCard" hidden', WEB)
         self.assertIn('if (card) card.hidden = false;', WEB)
