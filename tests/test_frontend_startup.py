@@ -70,7 +70,7 @@ class FrontendStartupTests(unittest.TestCase):
         self.assertNotIn("Community Contributions", WEB)
         self.assertNotIn("More platform bonuses", WEB)
         self.assertNotIn("Watch Ads &amp; Earn", WEB)
-        self.assertIn("<span>VIP</span>", WEB)
+        self.assertIn("<span>Profile</span>", WEB)
         self.assertIn('data-theme="obsidian"', WEB)
         self.assertIn('data-theme="imperial"', WEB)
         self.assertIn('data-theme="jade"', WEB)
