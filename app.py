@@ -395,7 +395,7 @@ async def api_achievements(request):
         earned_points = int(await c.fetchval(
             """SELECT COALESCE(SUM(delta),0) FROM points_ledger
                WHERE user_id=$1 AND delta>0 AND reason=ANY($2::text[])""",
-            uid, ["task","campaign","referral","ad_monetag","ad_adsun","daily_checkin","daily_knowledge","skill_challenge","community_job","sponsor_challenge","community_contribution","official_task"]) or 0)
+            uid, ["task","campaign","referral","ad_monetag","ad_adsun","daily_checkin","daily_mission_bonus","daily_knowledge","skill_challenge","community_job","sponsor_challenge","community_contribution","official_task"]) or 0)
 
     definitions = [
         ("first_task", "First Steps", "Complete your first approved task", completed_tasks, 1, "task"),
@@ -433,13 +433,6 @@ async def api_earning_journey(request):
                WHERE user_id=$1 AND delta>0 AND created_at >= $2 AND reason=ANY($3::text[])""",
             uid, today_start, eligible_reasons) or 0)
         goal = await c.fetchval("SELECT goal_points FROM user_daily_goals WHERE user_id=$1", uid)
-        mission_claim = await c.fetchrow(
-            "SELECT points_awarded,created_at FROM daily_mission_claims WHERE user_id=$1 AND mission_date=$2",
-            uid, today)
-        bonus_fund = await c.fetchrow(
-            """SELECT fund_id,remaining_points FROM daily_mission_funds
-               WHERE remaining_points >= $1 ORDER BY fund_id LIMIT 1""",
-            mission_bonus_points)
         tasks = int(await c.fetchval(
             "SELECT COUNT(*) FROM submissions WHERE user_id=$1 AND status='approved'", uid) or 0)
         referrals = int(await c.fetchval(
@@ -538,6 +531,13 @@ async def api_daily_missions(request):
             """SELECT COUNT(*) FROM points_ledger WHERE user_id=$1 AND reason='campaign'
                AND delta>0 AND created_at >= $2""", uid, today_start) or 0)
         goal = await c.fetchval("SELECT goal_points FROM user_daily_goals WHERE user_id=$1", uid)
+        mission_claim = await c.fetchrow(
+            "SELECT points_awarded,created_at FROM daily_mission_claims WHERE user_id=$1 AND mission_date=$2",
+            uid, today)
+        bonus_fund = await c.fetchrow(
+            """SELECT fund_id,remaining_points FROM daily_mission_funds
+               WHERE remaining_points >= $1 ORDER BY fund_id LIMIT 1""",
+            mission_bonus_points)
         today_points = int(await c.fetchval(
             """SELECT COALESCE(SUM(delta),0) FROM points_ledger
                WHERE user_id=$1 AND delta>0 AND created_at >= $2
@@ -622,8 +622,8 @@ async def api_daily_missions_claim(request):
                    AND reason IN ('ad_monetag','ad_adsun') AND delta>0 AND created_at >= $2 LIMIT 1""",
                 uid, today_start)
             official = await c.fetchval(
-                """SELECT 1 FROM official_task_completions
-                   WHERE user_id=$1 AND status='approved' AND created_at >= $2 LIMIT 1""",
+                """SELECT 1 FROM points_ledger
+                   WHERE user_id=$1 AND reason='official_task' AND delta>0 AND created_at >= $2 LIMIT 1""",
                 uid, today_start)
             if not checkin or not (ad or official):
                 raise web.HTTPConflict(text="Complete today's check-in and one verified official task or rewarded ad first.")
@@ -746,7 +746,10 @@ async def admin_daily_mission_fund(request):
         raise web.HTTPBadRequest(text="Enter a valid revenue report, funding amount and bonus.")
     if bonus_points < 1 or bonus_points > 10000:
         raise web.HTTPBadRequest(text="Mission completion bonus must be between 1 and 10,000 points.")
-    points = int(amount * core.POINTS_PER_USDT)
+    try:
+        points = core.usdt_to_points_exact(amount)
+    except ValueError:
+        raise web.HTTPBadRequest(text="Funding amount must use 0.001 USDT increments so every funded point is accounted for.")
     if points < bonus_points:
         raise web.HTTPBadRequest(text="Fund at least one full mission bonus.")
     async with core.db_pool.acquire() as c:
@@ -2217,6 +2220,7 @@ async def api_history(request):
         "campaign": "Campaign reward",
         "referral": "Friend joined",
         "daily_checkin": "Daily check-in reward",
+        "daily_mission_bonus": "Funded daily mission bonus",
         "daily_knowledge": "Daily knowledge reward",
         "skill_challenge": "Skill challenge reward",
         "community_job": "Community job reward",
@@ -2233,6 +2237,7 @@ async def api_history(request):
         "campaign": "The campaign action was verified and paid from the advertiser's reserved budget.",
         "referral": "The referral qualified and the referral points were credited.",
         "daily_checkin": "Daily check-in reward posted to your points balance.",
+        "daily_mission_bonus": "Bonus paid from the administrator-funded provider revenue pool.",
         "official_task": "The official EarnWave task was verified and its points were credited.",
         "withdraw_refund": "The withdrawal was rejected and the held points were returned.",
         "admin": "An administrator recorded a balance adjustment.",
@@ -2999,9 +3004,6 @@ async def create_web_app():
     app.router.add_get("/api/reward-transparency", api_reward_transparency)
     app.router.add_post("/api/daily-checkin/claim", api_daily_checkin)
     app.router.add_get("/api/achievements", api_achievements)
-    app.router.add_get("/api/earning-journey", api_earning_journey)
-    app.router.add_get("/api/daily-missions", api_daily_missions)
-    app.router.add_post("/api/daily-goal", api_daily_goal_save)
     app.router.add_get("/api/announcements", api_announcements)
     app.router.add_get("/api/support/tickets", api_support_tickets)
     app.router.add_post("/api/support/tickets", api_support_ticket_create)
