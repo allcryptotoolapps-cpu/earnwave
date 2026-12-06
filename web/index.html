@@ -2484,6 +2484,7 @@ async function loadMe(){
   const d = await api("/api/me");
   me = d;
   isAdmin = !!d.is_admin;
+  loadNotificationCount();
   const first = (d.user && d.user.first_name) || "there";
   const full = [d.user && d.user.first_name, d.user && d.user.last_name].filter(Boolean).join(" ") || "EarnWave member";
   setText("greeting", "Hello, " + first + "!");
