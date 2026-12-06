@@ -679,8 +679,21 @@ async def api_reward_transparency(request):
             "SELECT COUNT(*) FROM official_task_completions WHERE user_id=$1 AND status='pending'", uid) or 0)
         pending_campaigns = int(await c.fetchval(
             "SELECT COUNT(*) FROM campaign_joins WHERE user_id=$1 AND status='pending'", uid) or 0)
-        pending_tasks = int(await c.fetchval(
-            "SELECT COUNT(*) FROM submissions WHERE user_id=$1 AND status='pending'", uid) or 0)
+        pending_tasks = await c.fetch(
+            """SELECT s.submission_id,t.title,t.reward,s.created_at
+               FROM submissions s JOIN tasks t USING(task_id)
+               WHERE s.user_id=$1 AND s.status='pending'
+               ORDER BY s.created_at DESC LIMIT 10""", uid)
+        pending_official = await c.fetch(
+            """SELECT x.completion_id,t.title,t.reward_points,x.created_at
+               FROM official_task_completions x JOIN official_tasks t USING(task_id)
+               WHERE x.user_id=$1 AND x.status='pending'
+               ORDER BY x.created_at DESC LIMIT 10""", uid)
+        pending_campaigns = await c.fetch(
+            """SELECT j.join_id,c.title,c.reward_per_join,j.created_at
+               FROM campaign_joins j JOIN campaigns c USING(campaign_id)
+               WHERE j.user_id=$1 AND j.status='pending'
+               ORDER BY j.created_at DESC LIMIT 10""", uid)
     points = int(user["points"] if user else 0)
     open_withdrawal = bool(withdrawals)
     labels = {
@@ -715,8 +728,22 @@ async def api_reward_transparency(request):
                   "open_withdrawal":open_withdrawal},
         "advertiser_wallet":{"available_usdt":str(wallet["available"]) if wallet else "0",
                              "reserved_usdt":str(wallet["reserved"]) if wallet else "0"},
-        "pending":{"official_tasks":pending_official,"campaigns":pending_campaigns,
-                   "manual_tasks":pending_tasks,
+        "pending":{"official_tasks":len(pending_official),"campaigns":len(pending_campaigns),
+                   "manual_tasks":len(pending_tasks),
+                   "items":[
+                       {"id":int(x["submission_id"]),"type":"manual_task","title":x["title"],
+                        "reward_points":int(x["reward"]),"reward_usdt":f"{Decimal(int(x['reward']))/core.POINTS_PER_USDT:.3f}",
+                        "status":"pending_verification","created_at":x["created_at"].isoformat()} for x in pending_tasks
+                   ]+[
+                       {"id":int(x["completion_id"]),"type":"official_task","title":x["title"],
+                        "reward_points":int(x["reward_points"]),"reward_usdt":f"{Decimal(int(x['reward_points']))/core.POINTS_PER_USDT:.3f}",
+                        "status":"pending_verification","created_at":x["created_at"].isoformat()} for x in pending_official
+                   ]+[
+                       {"id":int(x["join_id"]),"type":"campaign","title":x["title"],
+                        "reward_usdt":f"{Decimal(x['reward_per_join']):.3f}",
+                        "reward_points":core.usdt_to_points_exact(x["reward_per_join"]),
+                        "status":"pending_verification","created_at":x["created_at"].isoformat()} for x in pending_campaigns
+                   ],
                    "note":"Pending activities are not included in your credited points until verified."},
         "withdrawals":[{"id":int(x["withdrawal_id"]),"points":int(x["amount"]),
                         "usdt":f"{Decimal(int(x['amount']))/core.POINTS_PER_USDT:.3f}",
