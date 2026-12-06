@@ -3001,7 +3001,7 @@ async function loadHistory(){
     const summary=el("rewardTransparencySummary");
     const p=t.points||{},pending=t.pending||{},wallet=t.advertiser_wallet||{};
     if(summary){
-      const pendingCount=Number(pending.official_tasks||0)+Number(pending.campaigns||0)+Number(pending.manual_tasks||0);
+      const pendingCount=(d.items||[]).filter(item=>item.status==="pending").length;
       summary.innerHTML=
         '<div class="panel"><div class="stats">'+
         '<div class="stat"><small>Current points</small><strong>'+Number(p.current||0).toLocaleString()+'</strong><em>$'+Number(p.current_usdt||0).toFixed(3)+' USDT</em></div>'+
