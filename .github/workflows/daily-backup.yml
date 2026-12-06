@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+      DATABASE_URL: ${{ secrets.EARNWAVE_DATABASE_URL }}
       S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
       S3_ENDPOINT_URL: ${{ secrets.BACKUP_S3_ENDPOINT_URL }}
       AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_AWS_ACCESS_KEY_ID }}
