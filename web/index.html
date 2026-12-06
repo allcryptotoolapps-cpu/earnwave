@@ -1419,6 +1419,26 @@ body{
 }
 #wallet .wallet-action small{color:#c7cbd5}
 
+
+/* Earn page: clearer achievement edges and swipeable daily mission cards */
+#tasks .achievement-card{
+ border:1.5px solid rgba(226,205,158,.52);
+ background:linear-gradient(145deg,#252f43 0%,#1b2435 58%,#151d2b 100%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.035),0 12px 26px rgba(0,0,0,.42);
+}
+#tasks .achievement-card:before{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid rgba(255,255,255,.075);pointer-events:none}
+.daily-mission-track{display:flex;gap:11px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;padding:5px 3px 12px;margin:0 -2px;-webkit-overflow-scrolling:touch}
+.daily-mission-track::-webkit-scrollbar{display:none}
+#tasks .daily-mission-card{position:relative;flex:0 0 min(84%,330px);min-width:0;min-height:218px;margin:0;scroll-snap-align:start;border:1.5px solid rgba(85,215,232,.38);border-radius:21px;padding:15px;background:radial-gradient(75% 65% at 100% 0%,rgba(85,215,232,.13),transparent 62%),linear-gradient(145deg,#1b3442,#172735 62%,#131f2c);box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 12px 26px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:8px}
+#tasks .daily-mission-card .row{align-items:flex-start}
+#tasks .daily-mission-card .row h3{font-size:15px;line-height:1.3}
+#tasks .daily-mission-card .row p{font-size:12px;line-height:1.4}
+#tasks .daily-mission-card .cell{padding:8px 0 2px}
+#tasks .daily-mission-card .mission-progress{height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+#tasks .daily-mission-card .mission-progress span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#55d7e8,#78aaff)}
+#tasks .daily-mission-card .note,#tasks .daily-mission-card .sub{font-size:11px;line-height:1.4}
+@media(max-width:420px){#tasks .daily-mission-card{flex-basis:86%}}
+
 </style>
 </head>
 <body>
@@ -1469,20 +1489,6 @@ body{
 
   <section id="tasks" class="section" aria-label="Earn">
   <div class="intro"><span class="eyebrow">EarnWave rewards</span><h1>Earn</h1><p class="lede">Complete official tasks, claim your daily reward or watch an approved rewarded ad.</p></div>
-  <div class="panel earn-journey-panel" id="earningJourneyPanel" style="margin-top:16px">
-    <div class="section-head"><div class="journey-heading"><span class="journey-mark" aria-hidden="true">↗</span><div><span class="eyebrow">Your earning progress</span><h2>My Earning Journey</h2></div></div><span class="badge gold" id="journeyLevel">Level 1 · Starter</span></div>
-    <div class="stats">
-      <div class="stat"><small>Total earned</small><strong id="journeyTotal">0 pts</strong><em id="journeyUsdt">$0.000 USDT</em></div>
-      <div class="stat"><small>Achievements</small><strong id="journeyAchievements">0 / 8</strong><em>Milestones unlocked</em></div>
-    </div>
-    <div class="cell"><span id="journeyNext">Next milestone: Bronze</span><strong id="journeyRemaining">1,000 pts</strong></div>
-    <div style="height:6px;border-radius:99px;background:var(--line);overflow:hidden"><div id="journeyProgress" style="height:100%;width:0%;background:var(--accent);border-radius:99px"></div></div>
-    <div class="section-head" style="margin-top:16px"><div><span class="eyebrow">Your personal target</span><h3>Daily Goal</h3></div><span class="badge" id="dailyGoalPercent">0%</span></div>
-    <div class="cell"><span id="dailyGoalProgressText">0 / 100 points today</span><strong id="dailyGoalRemaining">100 left</strong></div>
-    <div style="height:6px;border-radius:99px;background:var(--line);overflow:hidden"><div id="dailyGoalProgressBar" style="height:100%;width:0%;background:var(--accent);border-radius:99px"></div></div>
-    <div class="row" style="margin-top:10px;gap:8px"><input id="dailyGoalInput" type="number" min="10" max="100000" step="10" value="100" aria-label="Daily goal in points" style="flex:1;min-width:0"><button class="btn secondary" type="button" onclick="saveDailyGoal()">Save goal</button></div>
-    <p class="note">Your goal tracks verified earnings only. It does not create extra points.</p>
-  </div>
   <div class="panel" id="achievementPanel">
     <div class="section-head" style="margin-top:0"><div><span class="eyebrow">Earn real rewards</span><h2>Achievements</h2></div><span class="badge gold" id="achievementCount">0 / 8</span></div>
     <p class="note">Complete meaningful milestones and claim each Points reward once. VIP does not provide extra achievement rewards.</p>
@@ -2416,7 +2422,7 @@ function navigate(page,fromBack){
   if (section) section.classList.add("active");
   haptic("select");
   if (page === "wallet") refreshWallet();
-  if (page === "tasks") { loadTasks(); loadAdStatus(); loadDailyCheckin(); loadDailyMissions(); loadOfficialTasks(); loadAchievements(); loadEarningJourney(); }
+  if (page === "tasks") { loadTasks(); loadAdStatus(); loadDailyCheckin(); loadDailyMissions(); loadOfficialTasks(); loadAchievements(); }
   if (page === "adReports") loadMyAdSafetyReports();
   if (page === "campaigns") { loadCampaigns(); }
   if (page === "profile") { loadVipMembership(); loadProfileThemes(); }
@@ -2581,50 +2587,16 @@ async function claimAchievement(code){
   try{
     const d=await api("/api/reward-achievements/claim",{method:"POST",body:JSON.stringify({code})});
     toast("+"+Number(d.reward_points||0).toLocaleString()+" points added!");
-    haptic("success");await Promise.all([loadAchievements(),loadMe(),loadEarningJourney()]);
+    haptic("success");await Promise.all([loadAchievements(),loadMe()]);
   }catch(e){toast(e.message||"Could not claim reward.",true);await loadAchievements();}
 }
 
-async function loadEarningJourney(){
-  if(!tg || !tg.initData) return;
-  try{
-    const [d,a]=await Promise.all([api("/api/earning-journey"),api("/api/reward-achievements")]);
-    setText("journeyLevel","Level "+Number(d.level||1)+" · "+(d.level_name||"Starter"));
-    setText("journeyTotal",Number(d.total_earned||0).toLocaleString()+" pts");
-    setText("journeyUsdt","$"+Number(d.total_earned_usdt||0).toFixed(3)+" USDT");
-    setText("journeyAchievements",Number(a.unlocked||0)+" / "+Number(a.total||8));
-    if(d.next_milestone){
-      setText("journeyNext","Next milestone: "+d.next_milestone.name);
-      setText("journeyRemaining",Number(d.next_milestone.points_remaining||0).toLocaleString()+" pts");
-      const pct=d.level_target?Math.min(100,Math.round(Number(d.level_progress||0)/Number(d.level_target)*100)):100;
-      const bar=el("journeyProgress");if(bar)bar.style.width=pct+"%";
-    }else{
-      setText("journeyNext","All journey levels completed");
-      setText("journeyRemaining","Max level");
-      const bar=el("journeyProgress");if(bar)bar.style.width="100%";
-    }
-    const input=el("dailyGoalInput");if(input && document.activeElement!==input)input.value=Number(d.daily_goal||100);
-    setText("dailyGoalPercent",Number(d.daily_goal_percent||0)+"%");
-    setText("dailyGoalProgressText",Number(d.daily_goal_progress||0).toLocaleString()+" / "+Number(d.daily_goal||100).toLocaleString()+" points today");
-    setText("dailyGoalRemaining",Math.max(0,Number(d.daily_goal||100)-Number(d.daily_goal_progress||0)).toLocaleString()+" left");
-    const goalBar=el("dailyGoalProgressBar");if(goalBar)goalBar.style.width=Number(d.daily_goal_percent||0)+"%";
-  }catch(e){console.warn("Earning journey unavailable",e);}
-}
-async function saveDailyGoal(){
-  const input=el("dailyGoalInput"),goal=Number(input&&input.value);
-  if(!Number.isInteger(goal)||goal<10||goal>100000)return toast("Choose 10–100,000 points.",true);
-  try{
-    await api("/api/daily-goal",{method:"POST",body:JSON.stringify({goal_points:goal})});
-    toast("Daily goal updated.");
-    await Promise.all([loadEarningJourney(),loadDailyMissions()]);
-  }catch(e){toast(e.message||"Could not save daily goal.",true);}
-}
 async function claimDailyMissionBonus(){
   if(!tg||!tg.initData)return toast("Open EarnWave from Telegram first.",true);
   try{
     const d=await api("/api/daily-missions/claim",{method:"POST",body:"{}"});
     toast(d.already_claimed?"Today's bonus was already claimed.":"+"+Number(d.points_awarded||0).toLocaleString()+" funded points added!");
-    await Promise.all([loadMe(),loadEarningJourney(),loadDailyMissions(),loadHistory()]);
+    await Promise.all([loadMe(),loadDailyMissions(),loadHistory()]);
   }catch(e){toast(e.message||"Could not claim the daily bonus.",true);await loadDailyMissions();}
 }
 async function loadDailyMissions(){
@@ -2642,12 +2614,12 @@ async function loadDailyMissions(){
       bonusBox.innerHTML='<div class="panel"><div class="row"><div style="flex:1"><h3>Daily Mission Completion Bonus</h3><p class="note">'+esc(note)+'</p></div><strong>+'+pts.toLocaleString()+' pts</strong></div>'+state+'<p class="sub">'+esc(bonus.funding_note||"Bonus points are paid only from recorded provider revenue.")+'</p></div>';
     }
     if(!items.length){showError("dailyMissionList","No missions today","Come back after the next UTC reset.");return;}
-    box.innerHTML=items.map(m=>{
+    box.innerHTML='<div class="daily-mission-track" aria-label="Daily mission cards" tabindex="0">'+items.map(m=>{
       const progress=Number(m.progress||0),target=Math.max(1,Number(m.target||1));
       const pct=Math.min(100,Math.round(progress/target*100));
       const amount=Number(m.reward_points||0)>0?"+"+Number(m.reward_points).toLocaleString()+" pts":(m.id==="campaign"?"Advertiser-funded reward":"Progress only");
-      return '<div class="panel" style="margin-bottom:10px"><div class="row"><span class="tile gold">✦</span><div style="flex:1;min-width:0"><h3>'+esc(m.title)+'</h3><p>'+esc(m.description)+'</p></div><span class="badge '+(m.status==="completed"?"green":m.status==="pending"?"yellow":"")+'">'+esc(labels[m.status]||m.status)+'</span></div><div class="cell"><span>'+progress.toLocaleString()+' / '+target.toLocaleString()+'</span><strong>'+esc(amount)+'</strong></div><div style="height:5px;border-radius:99px;background:var(--line);overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--accent);border-radius:99px"></div></div><p class="note">'+esc(m.requirement)+' · '+esc(m.estimated_time)+'</p><p class="sub">'+esc(m.reward_timing)+'. '+esc(m.reward_note)+'</p></div>';
-    }).join("");
+      return '<article class="panel daily-mission-card"><div class="row"><span class="tile gold">✦</span><div style="flex:1;min-width:0"><h3>'+esc(m.title)+'</h3><p>'+esc(m.description)+'</p></div><span class="badge '+(m.status==="completed"?"green":m.status==="pending"?"yellow":"")+'">'+esc(labels[m.status]||m.status)+'</span></div><div class="cell"><span>'+progress.toLocaleString()+' / '+target.toLocaleString()+'</span><strong>'+esc(amount)+'</strong></div><div class="mission-progress"><span style="width:'+pct+'%"></span></div><p class="note">'+esc(m.requirement)+' · '+esc(m.estimated_time)+'</p><p class="sub">'+esc(m.reward_timing)+'. '+esc(m.reward_note)+'</p></article>';
+    }).join("")+'</div>';
   }catch(e){showError("dailyMissionList","Could not load missions",e.message);}
 }
 async function loadNotificationCount(){
