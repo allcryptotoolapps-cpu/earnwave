@@ -1306,8 +1306,8 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <div id="adRevenueList" style="margin-top:12px"><div class="empty">No provider revenue records yet.</div></div>
     </div>
     <div class="panel" id="dailyMissionFundingPanel">
-      <h3>Fund Daily Mission Bonuses</h3>
-      <p class="note">Allocate only revenue already recorded from actual Monetag or AdSun reports. Each bonus is paid from this pool; no unfunded points are created.</p>
+      <h3>Fund Daily Rewards &amp; Missions</h3>
+      <p class="note">Allocate only revenue already recorded from actual Monetag or AdSun reports. Daily check-in and mission bonuses are paid from this pool; no unfunded points are created.</p>
       <label for="missionFundReport">Provider revenue report</label>
       <select id="missionFundReport"><option value="">Select a revenue report</option></select>
       <label for="missionFundAmount">Amount to allocate (USDT · 0.001 increments)</label>
@@ -2358,18 +2358,19 @@ async function loadDailyCheckin(){
   }
   try {
     const d = await api("/api/daily-checkin");
+    const rewardPoints=Number(d.reward_points||0);
     setText("checkinStreak", "Day " + Number(d.streak_day || 1) + " / 7");
-    setText("checkinReward", "+" + Number(d.reward_points || 10).toLocaleString() + " pts");
-    setText("checkinWeeklyBonus", "+" + Number(d.weekly_bonus || 40).toLocaleString() + " points on day 7");
+    setText("checkinReward", rewardPoints>0?"+"+rewardPoints.toLocaleString()+" pts":"Streak only");
+    setText("checkinWeeklyBonus", Number(d.weekly_bonus||0)>0?"+"+Number(d.weekly_bonus).toLocaleString()+" points on day 7":"Funded pool only");
     if (d.claimed) {
-      setText("checkinTitle", "Today's reward claimed");
-      setText("checkinDetail", "You earned " + Number(d.reward_points || 0).toLocaleString() + " points today. Come back after 00:00 UTC.");
+      setText("checkinTitle", "Today's check-in saved");
+      setText("checkinDetail", rewardPoints>0?"You earned "+rewardPoints.toLocaleString()+" funded points today. Come back after 00:00 UTC.":"Your streak is saved. No provider-revenue-funded points were available today.");
       button.textContent = "Claimed today";
       button.disabled = true;
     } else {
-      setText("checkinTitle", "Your daily reward");
-      setText("checkinDetail", "Claim " + Number(d.reward_points || 10).toLocaleString() + " points and keep your streak.");
-      button.textContent = "Claim daily reward";
+      setText("checkinTitle", "Your daily check-in");
+      setText("checkinDetail", rewardPoints>0?"Claim "+rewardPoints.toLocaleString()+" funded points and keep your streak.":"Check in to keep your streak. Points are paid only when the provider-revenue pool is funded.");
+      button.textContent = "Check in";
       button.disabled = false;
     }
   } catch (e) {
@@ -2387,7 +2388,7 @@ async function claimDailyCheckin(){
     await loadMe();
     await loadDailyCheckin();
     await loadDailyMissions();
-    toast(d.already_claimed ? "Today's reward was already claimed." : "+" + Number(d.reward_points || 0).toLocaleString() + " points added.");
+    toast(d.already_claimed ? "Today's check-in was already saved." : (d.funded ? "+" + Number(d.reward_points || 0).toLocaleString() + " funded points added." : "Streak saved. No funded points were available today."));
   } catch (e) {
     toast(e.message || "Could not claim daily reward.", true);
     await loadDailyCheckin();
