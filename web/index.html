@@ -694,13 +694,42 @@ details.fold summary{min-height:49px;font-size:14px}
 .campaign-image-preview img{width:100%;max-height:170px;object-fit:cover;border-radius:14px}
 .discovery-admin-item{padding:12px;border:1px solid var(--line);border-radius:14px;margin:10px 0}
 @media(max-width:380px){.form-grid{grid-template-columns:1fr}}
+/* Public profile presentation and curated non-figurative avatar artwork. */
+.public-profile-card{padding:18px;border-radius:22px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(145deg,#15171d,#090a0d);overflow:hidden}
+.public-profile-card[data-theme="imperial"]{background:linear-gradient(145deg,#302719,#0b0a08);border-color:rgba(214,189,131,.45)}
+.public-profile-card[data-theme="jade"]{background:linear-gradient(145deg,#102b25,#080d0b);border-color:rgba(80,190,145,.35)}
+.public-profile-card[data-theme="aurora"]{background:linear-gradient(145deg,#182047,#17102c,#080a11)}
+.public-profile-card[data-theme="crimson"]{background:linear-gradient(145deg,#35151c,#12090c)}
+.public-profile-card[data-theme="celestial"]{background:linear-gradient(145deg,#1d1736,#080914)}
+.public-profile-card[data-theme="glacier"]{background:linear-gradient(145deg,#142d3d,#081017)}
+.public-avatar{width:76px;height:76px;border-radius:24px;display:grid;place-items:center;font-size:27px;font-weight:800;letter-spacing:-.04em;border:1px solid rgba(255,255,255,.25);box-shadow:0 8px 28px rgba(0,0,0,.28);background:linear-gradient(135deg,#252b3a,#11141c)}
+.public-avatar[data-style="aurora"]{background:linear-gradient(135deg,#35c9b2,#4265d9,#7c50b8)}
+.public-avatar[data-style="jade"]{background:repeating-linear-gradient(135deg,#0f513f 0 8px,#123326 8px 16px)}
+.public-avatar[data-style="crimson"]{background:repeating-linear-gradient(45deg,#6b1d2c 0 8px,#241017 8px 16px)}
+.public-avatar[data-style="gold"]{background:linear-gradient(135deg,#f2dba8,#8d6b35);color:#21180b}
+.public-avatar[data-style="violet"]{background:linear-gradient(135deg,#6544a9,#21183e)}
+.public-avatar[data-style="ocean"]{background:linear-gradient(135deg,#1b98a8,#17345e)}
+.public-avatar[data-style="graphite"]{background:repeating-linear-gradient(135deg,#555b65 0 3px,#171a20 3px 9px)}
+.public-profile-meta{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
+.public-profile-meta>div{padding:11px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.035)}
+.public-profile-meta small{display:block;color:var(--muted);font-size:11px}.public-profile-meta strong{display:block;margin-top:4px;font-size:16px}
+button.leaderboard-row.profile-link{width:100%;text-align:left;cursor:pointer;appearance:none;font:inherit;color:inherit}
+button.leaderboard-row.profile-link:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.leaderboard-row .lb-avatar{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;margin-right:9px;font-size:12px;font-weight:800;flex:0 0 auto;border:1px solid var(--line);background:linear-gradient(135deg,#252b3a,#11141c)}
+.leaderboard-row .lb-vip{font-size:9px;color:var(--gold);margin-left:5px;letter-spacing:.06em}
+body.vip-effect-rain #vipLiveEffect{opacity:.12}
+body.vip-effect-rain #vipLiveEffect::before{inset:-20%;background-image:linear-gradient(102deg,transparent 0 48%,rgba(191,219,255,.36) 49%,rgba(191,219,255,.08) 50%,transparent 51%),linear-gradient(105deg,transparent 0 48%,rgba(191,219,255,.22) 49%,transparent 50%),linear-gradient(100deg,transparent 0 48%,rgba(191,219,255,.16) 49%,transparent 50%);background-size:73px 190px,119px 260px,181px 310px;background-position:0 0,37px 20px,81px 60px;animation:ew-natural-rain 1.35s linear infinite}
+body.vip-effect-rain #vipLiveEffect::after{inset:-20%;opacity:.42;background-image:radial-gradient(ellipse at center,rgba(210,231,255,.28) 0 1px,transparent 2px);background-size:113px 151px;animation:ew-rain-mist 7s ease-in-out infinite alternate}
+@keyframes ew-natural-rain{from{transform:translate3d(1%,-8%,0)}to{transform:translate3d(-2%,12%,0)}}
+@keyframes ew-rain-mist{from{opacity:.15;transform:translateY(-1%)}to{opacity:.5;transform:translateY(2%)}}
+@media(prefers-reduced-motion:reduce){#vipLiveEffect{display:none!important}*{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
 /* VIP-wide atmosphere: lightweight CSS-only overlays, no interaction blocking. */
-#vipLiveEffect{position:fixed;inset:0;z-index:18;display:none;overflow:hidden;pointer-events:none;opacity:.24;mix-blend-mode:screen}
+#vipLiveEffect{position:fixed;inset:0;z-index:18;display:none;overflow:hidden;pointer-events:none;opacity:.12;mix-blend-mode:screen}
 body.vip-effect-rain #vipLiveEffect,body.vip-effect-snow #vipLiveEffect,body.vip-effect-galaxy #vipLiveEffect,body.vip-effect-aurora #vipLiveEffect{display:block}
 #vipLiveEffect::before,#vipLiveEffect::after{content:"";position:absolute;inset:-55%;pointer-events:none}
-body.vip-effect-rain #vipLiveEffect::before,body.vip-effect-rain #vipLiveEffect::after{background-image:repeating-linear-gradient(105deg,transparent 0 18px,rgba(174,214,255,.34) 19px,transparent 20px 48px);background-size:48px 100%;transform:rotate(10deg);animation:ew-rainfall .72s linear infinite}
-body.vip-effect-rain #vipLiveEffect::after{opacity:.48;animation-duration:1.05s;animation-delay:-.4s}
-@keyframes ew-rainfall{from{translate:0 -12%}to{translate:-3% 18%}}
+body.vip-effect-rain #vipLiveEffect::before{inset:-20% -12%;background-image:linear-gradient(174deg,transparent 0 46%,rgba(185,218,255,.42) 47% 48%,transparent 49%),linear-gradient(176deg,transparent 0 43%,rgba(185,218,255,.24) 44% 45%,transparent 46%),linear-gradient(172deg,transparent 0 48%,rgba(220,237,255,.32) 49% 50%,transparent 51%);background-size:31px 73px,53px 109px,89px 137px;background-position:0 0,17px 29px,41px 11px;animation:ew-rainfall .95s linear infinite;transform:skewX(-8deg)}
+body.vip-effect-rain #vipLiveEffect::after{inset:-15% -10%;opacity:.38;background-image:radial-gradient(ellipse 1px 3px at 20% 20%,rgba(220,238,255,.48),transparent 70%),radial-gradient(ellipse 1px 3px at 70% 70%,rgba(220,238,255,.38),transparent 70%);background-size:97px 131px,139px 173px;animation:ew-rainfall 1.45s linear infinite;animation-delay:-.6s}
+@keyframes ew-rainfall{from{translate:0 -14%}to{translate:-2% 18%}}
 body.vip-effect-snow #vipLiveEffect::before,body.vip-effect-snow #vipLiveEffect::after{background-image:radial-gradient(circle,rgba(255,255,255,.8) 0 1px,transparent 2px),radial-gradient(circle,rgba(190,225,255,.65) 0 1.4px,transparent 2.5px);background-size:58px 72px,103px 117px;background-position:0 0,31px 40px;animation:ew-snowfall 15s linear infinite}
 body.vip-effect-snow #vipLiveEffect::after{opacity:.5;animation-duration:22s;animation-delay:-8s;transform:scale(1.2)}
 @keyframes ew-snowfall{from{translate:0 -12%}to{translate:-5% 24%}}
@@ -792,13 +821,41 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
 .official-task-proof label{margin:2px 0 0}
 .official-task-proof input{width:100%;min-width:0}
 .official-task-status{display:flex;align-items:center;min-height:42px;padding:0 2px}
+
+/* Final VIP atmosphere tuning: low-density, natural rain and quiet app-wide premium accents. */
+body.vip-effect-rain #vipLiveEffect{opacity:.10!important}
+body.vip-effect-rain #vipLiveEffect::before{inset:-20%;background-image:
+  linear-gradient(102deg,transparent 0 48%,rgba(191,219,255,.36) 49%,rgba(191,219,255,.08) 50%,transparent 51%),
+  linear-gradient(105deg,transparent 0 48%,rgba(191,219,255,.22) 49%,transparent 50%),
+  linear-gradient(100deg,transparent 0 48%,rgba(191,219,255,.16) 49%,transparent 50%);
+  background-size:73px 190px,119px 260px,181px 310px;
+  background-position:0 0,37px 20px,81px 60px;
+  animation:ew-natural-rain 1.35s linear infinite}
+body.vip-effect-rain #vipLiveEffect::after{inset:-20%;opacity:.35;
+  background-image:radial-gradient(ellipse at center,rgba(210,231,255,.28) 0 1px,transparent 2px);
+  background-size:113px 151px;animation:ew-rain-mist 7s ease-in-out infinite alternate}
+@keyframes ew-natural-rain{from{transform:translate3d(1%,-8%,0)}to{transform:translate3d(-2%,12%,0)}}
+@keyframes ew-rain-mist{from{opacity:.12;transform:translateY(-1%)}to{opacity:.38;transform:translateY(2%)}}
+body[data-vip-active="true"] .panel{border-color:rgba(214,189,131,.13);box-shadow:0 14px 34px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.09)}
+body[data-vip-active="true"] .section.active .section-head h2{text-shadow:0 0 18px rgba(214,189,131,.10)}
+@media(prefers-reduced-motion:reduce){#vipLiveEffect{display:none!important}*{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+
+/* Keep the dedicated leaderboard destination visible while scrolling. */
+header.topbar{position:sticky;top:0;z-index:32;padding:8px 0;background:rgba(0,0,0,.84);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.public-avatar[data-frame="halo"]{outline:2px solid rgba(214,189,131,.8);outline-offset:4px;box-shadow:0 0 0 7px rgba(214,189,131,.10),0 0 22px rgba(214,189,131,.25)}
+.public-avatar[data-frame="filigree"]{border:2px double #d6bd83;box-shadow:0 0 0 4px rgba(214,189,131,.12)}
+.public-avatar[data-frame="crown"]{border:2px solid #e8d09c;box-shadow:0 0 0 5px rgba(214,189,131,.16),0 7px 24px rgba(214,189,131,.18)}
+.public-avatar[data-frame="monolith"]{border:2px solid #9da8b8;box-shadow:0 0 0 4px rgba(157,168,184,.13)}
+@media(max-width:390px){#topbarLeaderboardButton{font-size:0!important;padding:7px 9px!important}#topbarLeaderboardButton::first-letter{font-size:15px}}
+
 </style>
 </head>
 <body>
 <div class="app">
   <header class="topbar">
     <div class="brand"><b>E</b> EARNWAVE</div>
-    <div class="row" style="gap:8px;justify-content:flex-end"><button id="topbarAdminButton" class="btn secondary hidden" style="padding:7px 11px;min-height:30px;font-size:11px" type="button" onclick="navigate(&quot;admin&quot;)">Admin</button><div class="pill" id="connection">Connecting</div></div>
+    <div class="row" style="gap:8px;justify-content:flex-end"><button class="btn secondary" id="topbarLeaderboardButton" style="padding:7px 10px;min-height:30px;font-size:11px" type="button" onclick="navigate('leaderboard')" aria-label="Open Leaderboard">🏆 Leaderboard</button><button id="topbarAdminButton" class="btn secondary hidden" style="padding:7px 11px;min-height:30px;font-size:11px" type="button" onclick="navigate(&quot;admin&quot;)">Admin</button><div class="pill" id="connection">Connecting</div></div>
   </header>
 
   <section id="home" class="section active" aria-label="Home">
@@ -835,6 +892,11 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
     <div style="height:6px;border-radius:99px;background:var(--line);overflow:hidden"><div id="dailyGoalProgressBar" style="height:100%;width:0%;background:var(--accent);border-radius:99px"></div></div>
     <div class="row" style="margin-top:10px;gap:8px"><input id="dailyGoalInput" type="number" min="10" max="100000" step="10" value="100" aria-label="Daily goal in points" style="flex:1;min-width:0"><button class="btn secondary" type="button" onclick="saveDailyGoal()">Save goal</button></div>
     <p class="note">Your goal tracks verified earnings only. It does not create extra points.</p>
+  </div>
+  <div class="panel" id="achievementPanel">
+    <div class="section-head" style="margin-top:0"><div><span class="eyebrow">Earn real rewards</span><h2>Achievements</h2></div><span class="badge gold" id="achievementCount">0 / 8</span></div>
+    <p class="note">Complete meaningful milestones and claim each Points reward once. VIP does not provide extra achievement rewards.</p>
+    <div id="achievementList"><div class="empty">Loading achievements…</div></div>
   </div>
   <button class="earn-center" type="button" onclick="openTasks()"><span class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg></span><span><span class="eyebrow">Earn center</span><strong>Your next reward starts here.</strong><em>Tasks and verified ads appear when available.</em></span></button>
   <button class="panel giveaway-home-card" type="button" onclick="navigate('giveaways')" style="width:100%;text-align:left;margin-top:18px;border:1px solid rgba(205,155,255,.35);background:linear-gradient(115deg,rgba(100,38,180,.24),rgba(10,18,48,.92) 55%,rgba(230,164,48,.15));">
@@ -1123,6 +1185,7 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <div class="section-head"><div><span class="eyebrow">Payments</span><h2>Purchase history</h2></div></div><div id="vipPaymentHistory"></div>
     </div>
     <div id="profilePaneStyle" class="profile-pane">
+      <div class="panel"><div class="section-head" style="margin-top:0"><div><span class="eyebrow">Your public identity</span><h2>Profile Card</h2></div></div><p class="note">Choose a safe abstract avatar and design. Telegram profile details and personal identifiers are never shown publicly.</p><button class="btn" type="button" onclick="openProfileEditor()">Customize Public Profile</button></div>
       <div class="section-head" style="margin-top:0"><div><span class="eyebrow">My style</span><h2>Choose a theme</h2></div></div>
       <p class="lede">Your profile theme changes the Profile section. Your selected live atmosphere can flow across the entire EarnWave app.</p>
       <div class="panel" id="vipCustomizationPanel">
@@ -1238,7 +1301,19 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
       <p class="note">Automatic checks flag repeated screenshots and suspicious report patterns. Review the screenshot before approving. An approved violation automatically pauses that provider and credits 100 points once per screenshot.</p>
       <div id="adminAdSafetyQueue"><p class="note">Loading reports…</p></div>
     </div>
-<div class="panel" id="giveawayAdminPanel">
+<div class="panel" id="adminAchievementPanel">
+      <h3>Achievement Rewards</h3>
+      <p class="note">Manage real milestone rewards. Each user can claim each achievement once; reward credits are recorded in the Points Ledger.</p>
+      <div id="adminAchievementList"><p class="note">Loading achievement rules…</p></div>
+      <label for="adminAchievementCode">Achievement code</label><input id="adminAchievementCode" maxlength="64" placeholder="e.g. task_twenty">
+      <label for="adminAchievementTitle">Title</label><input id="adminAchievementTitle" maxlength="80">
+      <label for="adminAchievementDescription">Requirement description</label><textarea id="adminAchievementDescription" rows="2" maxlength="240"></textarea>
+      <label for="adminAchievementCategory">Requirement type</label><select id="adminAchievementCategory"><option value="tasks">Approved tasks</option><option value="referrals">Qualified referrals</option><option value="campaigns">Approved campaigns</option><option value="points">Eligible earned points</option></select>
+      <div class="form-grid"><div><label for="adminAchievementTarget">Target</label><input id="adminAchievementTarget" type="number" min="1" max="1000000000"></div><div><label for="adminAchievementReward">Reward Points</label><input id="adminAchievementReward" type="number" min="1" max="100000"></div></div>
+      <label class="checkline"><input id="adminAchievementActive" type="checkbox" checked> Active and claimable</label>
+      <button class="btn" type="button" onclick="saveAdminAchievement()">Save Achievement</button>
+    </div>
+    <div class="panel" id="giveawayAdminPanel">
       <h3>VIP Giveaway Management</h3>
       <p class="note">Create free-entry VIP giveaways. Entries are tied to the authenticated Telegram account. Draws are available only after the end time and grant VIP automatically.</p>
       <label for="giveawayTitle">Giveaway title</label><input id="giveawayTitle" maxlength="120" placeholder="Win 365 Days VIP">
@@ -1403,8 +1478,27 @@ body[data-profile-theme="glacier"]{--app-vip-accent:#96d2ff;--app-vip-accent-sof
   <button class="nav-btn" data-page="tasks" type="button" onclick="navigate('tasks')"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg><span>Earn</span></button>
   <button class="nav-btn" data-page="campaigns" type="button" onclick="navigate('campaigns')"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 16 0"/><path d="M7 13a5 5 0 0 1 10 0"/><path d="M10 16a2 2 0 0 1 4 0"/><path d="M12 16v4"/></svg><span>Campaigns</span></button>
   <button class="nav-btn" data-page="wallet" type="button" onclick="navigate('wallet')"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1"/></svg><span>Wallet</span></button>
+
 </nav>
 <span id="profileNavGlyph" hidden></span>
+<div id="publicProfileSheet" class="sheet-overlay hidden" onclick="closeSheet('publicProfileSheet')" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="publicProfileTitle" onclick="event.stopPropagation()">
+    <div class="handle"></div><div class="sheet-head"><h2 id="publicProfileTitle">Public Profile</h2><button class="sheet-close" type="button" aria-label="Close" onclick="closeSheet('publicProfileSheet')">×</button></div>
+    <div id="publicProfileContent"><div class="empty">Loading profile…</div></div>
+  </div>
+</div>
+<div id="profileEditorSheet" class="sheet-overlay hidden" onclick="closeSheet('profileEditorSheet')" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="profileEditorTitle" onclick="event.stopPropagation()">
+    <div class="handle"></div><div class="sheet-head"><h2 id="profileEditorTitle">Customize Profile</h2><button class="sheet-close" type="button" aria-label="Close" onclick="closeSheet('profileEditorSheet')">×</button></div>
+    <label for="publicDisplayName">Public display name</label><input id="publicDisplayName" maxlength="24" placeholder="2–24 characters">
+    <label for="publicAvatarStyle">Abstract avatar style</label><select id="publicAvatarStyle"><option value="obsidian">Obsidian Geometry</option><option value="aurora">Aurora Gradient</option><option value="jade">Jade Geometry</option><option value="crimson">Crimson Geometry</option><option value="gold">Royal Gold</option><option value="violet">Violet Geometry</option><option value="ocean">Ocean Gradient</option><option value="graphite">Graphite Pattern</option></select>
+    <label for="publicProfileTheme">Profile card theme</label><select id="publicProfileTheme"><option value="obsidian">Obsidian</option><option value="imperial">Imperial</option><option value="jade">Jade</option><option value="aurora">Aurora · VIP</option><option value="crimson">Crimson · VIP</option><option value="celestial">Celestial · VIP</option><option value="glacier">Glacier · VIP</option></select>
+    <label for="publicAvatarFrame">Profile frame</label><select id="publicAvatarFrame"><option value="none">No frame</option><option value="halo">Halo · VIP</option><option value="filigree">Filigree · VIP</option><option value="crown">Crown · VIP</option><option value="monolith">Monolith · VIP</option></select>
+    <label class="checkline"><input id="publicProfileVisible" type="checkbox" checked> Show my profile card publicly</label>
+    <p class="note">Only abstract, geometric and gradient avatar designs are available. Human, animal, adult or inappropriate images are not allowed.</p>
+    <button class="btn" type="button" onclick="savePublicProfile()">Save Profile</button>
+  </div>
+</div>
 
 <div id="depositSheet" class="sheet-overlay hidden" onclick="closeSheet('depositSheet')">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="depositSheetTitle" onclick="event.stopPropagation()">
@@ -1557,6 +1651,9 @@ function bootTelegram(){
   try { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) {}
   try { tg.onEvent("themeChanged", applyChrome); } catch (e) {}
   try { tg.onEvent("viewportChanged", applyChrome); } catch (e) {}
+  try { if(tg.BackButton&&tg.BackButton.onClick)tg.BackButton.onClick(handleTelegramBack); } catch (e) {}
+  document.addEventListener("focusin",syncTelegramBackButton);
+  document.addEventListener("focusout",()=>setTimeout(syncTelegramBackButton,0));
 }
 function setConnection(text, kind){
   const n = el("connection");
@@ -1602,23 +1699,92 @@ function animateValue(node, end){
 function skeleton(){
   return '<div class="group"><div class="cell"><div style="flex:1"><span class="skel w80"></span><span class="skel w40"></span></div></div></div>';
 }
+let myPublicProfile=null;
+let pageHistory=["home"];
+let currentPage="home";
+function syncTelegramBackButton(){
+  if(!tg||!tg.BackButton)return;
+  const sheetOpen=!!document.querySelector(".sheet-overlay:not(.hidden)");
+  const focused=document.activeElement;
+  const inputFocused=!!(focused&&/INPUT|TEXTAREA|SELECT/.test(focused.tagName));
+  try{if(sheetOpen||inputFocused||pageHistory.length>1)tg.BackButton.show();else tg.BackButton.hide();}catch(e){}
+}
+async function loadProfileEditorData(){
+  if(!tg||!tg.initData)return;
+  try{
+    myPublicProfile=await api("/api/profile/me");
+    const name=el("publicDisplayName"),avatar=el("publicAvatarStyle"),theme=el("publicProfileTheme"),frame=el("publicAvatarFrame"),visible=el("publicProfileVisible");
+    if(name)name.value=myPublicProfile.display_name||"EarnWave Member";
+    if(avatar)avatar.value=myPublicProfile.avatar_style||"obsidian";
+    if(theme)theme.value=myPublicProfile.profile_theme||"obsidian";
+    if(frame)frame.value=myPublicProfile.avatar_frame||"none";
+    if(visible)visible.checked=!!myPublicProfile.is_public;
+    const edit=el("profileEditorTitle");if(edit)edit.textContent=myPublicProfile.vip_active?"Customize VIP Profile":"Customize Profile";
+  }catch(e){console.warn("Profile settings unavailable",e);}
+}
+async function openProfileEditor(){
+  await loadProfileEditorData();
+  openSheet("profileEditorSheet");
+}
+async function savePublicProfile(){
+  const data={
+    display_name:el("publicDisplayName")?.value||"",
+    avatar_style:el("publicAvatarStyle")?.value||"obsidian",
+    profile_theme:el("publicProfileTheme")?.value||"obsidian",
+    avatar_frame:el("publicAvatarFrame")?.value||"none",
+    is_public:!!el("publicProfileVisible")?.checked
+  };
+  try{
+    myPublicProfile=await api("/api/profile/me",{method:"POST",body:JSON.stringify(data)});
+    closeSheet("profileEditorSheet");
+    toast("Your public profile was saved.");
+    haptic("success");
+  }catch(e){toast(e.message||"Could not save profile.",true);}
+}
+async function openPublicProfile(profileKey){
+  if(!/^[0-9a-f-]{36}$/i.test(String(profileKey||"")))return;
+  const box=el("publicProfileContent");
+  if(box)box.innerHTML='<div class="empty">Loading profile…</div>';
+  openSheet("publicProfileSheet");
+  try{
+    const p=await api("/api/public-profile/"+encodeURIComponent(profileKey));
+    const avatar=(p.display_name||"M").trim().slice(0,1).toUpperCase();
+    const vip=p.vip?'<span class="badge gold">VIP MEMBER</span>':"";
+    const frame=p.vip&&p.avatar_frame&&p.avatar_frame!=="none"?" · "+esc(p.avatar_frame):"";
+    const theme=esc(p.profile_theme||"obsidian");
+    const stats=p.stats||{};
+    if(box)box.innerHTML='<article class="public-profile-card" data-theme="'+theme+'"><div class="row" style="align-items:flex-start"><div class="public-avatar" data-style="'+esc(p.avatar_style||"obsidian")+'" data-frame="'+esc(p.avatar_frame||"none")+'">'+esc(avatar)+'</div><div style="flex:1;min-width:0"><span class="eyebrow">EARNWAVE MEMBER</span><h2 style="margin:5px 0">'+esc(p.display_name||"Member")+'</h2>'+vip+'<p class="note">Profile frame'+frame+'</p></div></div><div class="public-profile-meta"><div><small>Leaderboard rank</small><strong>'+(p.rank?"#"+Number(p.rank).toLocaleString():"—")+'</strong></div><div><small>Total earned</small><strong>'+Number(stats.earned_points||0).toLocaleString()+' pts</strong></div><div><small>Tasks completed</small><strong>'+Number(stats.tasks||0).toLocaleString()+'</strong></div><div><small>Campaigns completed</small><strong>'+Number(stats.campaigns||0).toLocaleString()+'</strong></div><div><small>Qualified referrals</small><strong>'+Number(stats.referrals||0).toLocaleString()+'</strong></div><div><small>Member since</small><strong>'+esc(p.joined_at||"—")+'</strong></div></div></article><p class="note" style="margin-top:12px">Only information this member chose to make public is shown. Telegram account identifiers and wallet details are never displayed.</p>';
+  }catch(e){if(box)box.innerHTML='<div class="empty">'+esc(e.message||"Profile unavailable.")+'</div>';}
+}
+function handleTelegramBack(){
+  const focused=document.activeElement;
+  if(focused&&/INPUT|TEXTAREA|SELECT/.test(focused.tagName)){focused.blur();syncTelegramBackButton();return;}
+  const sheets=[...document.querySelectorAll(".sheet-overlay:not(.hidden)")];
+  if(sheets.length){closeSheet(sheets[sheets.length-1].id);return;}
+  if(pageHistory.length>1){pageHistory.pop();const previous=pageHistory[pageHistory.length-1]||"home";navigate(previous,true);return;}
+  if(currentPage!=="home")navigate("home",true);
+}
+
+
 function openSheet(id){
   const node = el(id);
   if (!node) return;
   lastSheetFocus = document.activeElement;
+  if(!node.classList.contains("hidden"))return;
   node.classList.remove("hidden");
   node.setAttribute("aria-hidden", "false");
   document.body.classList.add("sheet-open");
   haptic("light");
+  syncTelegramBackButton();
   const focusable = node.querySelector("input,select,textarea");
-  if (focusable) setTimeout(() => focusable.focus(), 40);
+  if (focusable && id !== "profileEditorSheet") setTimeout(() => focusable.focus(), 40);
 }
 function closeSheet(id){
   const node = el(id);
   if (!node) return;
   node.classList.add("hidden");
   node.setAttribute("aria-hidden", "true");
-  if (!document.querySelector(".sheet-overlay:not(.hidden)")) document.body.classList.remove("sheet-open");
+  if (!document.querySelector(".sheet-overlay:not(.hidden)")) { document.body.classList.remove("sheet-open"); syncTelegramBackButton(); }
   if (lastSheetFocus && lastSheetFocus.focus) lastSheetFocus.focus();
 }
 function updateDepositAddress(){
@@ -1647,7 +1813,9 @@ async function loadReferralQuality(){
  try{const d=await api("/api/referral/quality");setText("refTotal",Number(d.total||0));setText("paidRefTotal",Number(d.rewarded||0));setText("refPendingReview",Number(d.pending_review||0));setText("refNotQualified",Number(d.not_qualified||0));setText("refRewardedQuality",Number(d.rewarded||0));}
  catch(e){toast(e.message,true);}
 }
-function navigate(page){
+function navigate(page,fromBack){
+  if(!fromBack&&page!==currentPage){pageHistory.push(page);if(pageHistory.length>20)pageHistory.shift();}
+  currentPage=page;
   const note = el("toast");
   if (note) note.className = "toast";
   const visible = ["referral","help","admin"].includes(page) ? "profile"
@@ -1670,10 +1838,11 @@ function navigate(page){
   if (page === "activity") loadHistory();
   if (page === "referral") loadReferralQuality();
   if (page === "leaderboard") { loadLeaderboard("weekly","referrals"); }
-  if (page === "admin") { loadGiveawayAdmin(); loadAdminSummary(); loadAdminList(); loadAdminVipOverview();loadAdminVipTestAccess(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); }
-  if (page === "home") { loadNotificationCount(); loadGiveaways(); }
+  if (page === "admin") { loadGiveawayAdmin(); loadAdminSummary(); loadAdminList(); loadAdminVipOverview();loadAdminVipTestAccess(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadAdminAchievements(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); }
+  if (page === "home") { loadNotificationCount(); loadGiveaways(); loadAchievements(); loadEarningJourney(); }
   if (page === "giveaways") loadGiveaways();
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
+  syncTelegramBackButton();
 }
 function openAdsSheet(){ refreshAdUi(); openSheet("adsSheet"); }
 function openEarnAds(){ openAdsSheet(); }
@@ -1807,31 +1976,33 @@ function showError(id, title, message){
 function paintPoints(id, points){ animateValue(el(id), points); }
 
 async function loadAchievements(){
-  const box = el("achievementList");
-  if (!box || !tg || !tg.initData) return;
-  try {
-    const d = await api("/api/achievements");
-    const items = Array.isArray(d.items) ? d.items : [];
-    setText("achievementCount", Number(d.unlocked || 0) + " / " + Number(d.total || items.length));
-    if (!items.length) {
-      box.innerHTML = '<div class="empty">No milestones available yet.</div>';
-      return;
-    }
-    box.innerHTML = items.map(item => {
-      const progress = Number(item.progress || 0);
-      const target = Math.max(1, Number(item.target || 1));
-      const percent = Math.min(100, Math.round(progress / target * 100));
-      const unlocked = !!item.unlocked;
-      return '<div class="panel" style="margin-bottom:10px"><div class="row"><span class="tile ' + (unlocked ? 'gold' : '') + '">' + (unlocked ? '✦' : '◇') + '</span><div style="flex:1;min-width:0"><h3>' + esc(item.title) + '</h3><p>' + esc(item.description) + '</p></div><span class="badge ' + (unlocked ? 'green' : '') + '">' + (unlocked ? 'Unlocked' : 'In progress') + '</span></div><div class="cell"><span>' + progress.toLocaleString() + ' / ' + target.toLocaleString() + '</span><strong>' + percent + '%</strong></div><div style="height:5px;border-radius:99px;background:var(--line);overflow:hidden"><div style="height:100%;width:' + percent + '%;background:var(--accent);border-radius:99px"></div></div></div>';
+  const box=el("achievementList");
+  if(!box||!tg||!tg.initData)return;
+  try{
+    const d=await api("/api/reward-achievements"),items=Array.isArray(d.items)?d.items:[];
+    setText("achievementCount",Number(d.unlocked||0)+" unlocked · "+Number(d.claimed||0)+" claimed");
+    if(!items.length){box.innerHTML='<div class="empty">No achievements are available.</div>';return;}
+    box.innerHTML=items.map(item=>{
+      const progress=Number(item.progress||0),target=Math.max(1,Number(item.target||1));
+      const pct=Math.min(100,Math.round(progress/target*100));
+      const status=item.claimed?"Reward claimed":item.claimable?"Reward ready":"In progress";
+      const action=item.claimable?'<button class="btn smallbtn" type="button" onclick="claimAchievement(\''+esc(item.code)+'\')">Claim +'+Number(item.reward_points).toLocaleString()+' pts</button>':item.claimed?'<span class="badge green">Claimed ✓</span>':'<span class="badge">'+Number(item.reward_points).toLocaleString()+' pts reward</span>';
+      return '<div class="panel" style="margin:10px 0;padding:13px"><div class="row"><div style="flex:1;min-width:0"><h3>'+esc(item.title)+'</h3><p>'+esc(item.description)+'</p></div><span class="badge '+(item.claimed?'green':item.claimable?'gold':'')+'">'+status+'</span></div><div class="cell"><span>'+progress.toLocaleString()+' / '+target.toLocaleString()+'</span><strong>'+pct+'%</strong></div><div style="height:5px;border-radius:99px;background:var(--line);overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--accent);border-radius:99px"></div></div><div class="row" style="margin-top:10px;justify-content:flex-end">'+action+'</div></div>';
     }).join("");
-  } catch (e) {
-    showError("achievementList", "Could not load achievements", e.message);
-  }
+  }catch(e){showError("achievementList","Could not load achievements",e.message);}
 }
+async function claimAchievement(code){
+  try{
+    const d=await api("/api/reward-achievements/claim",{method:"POST",body:JSON.stringify({code})});
+    toast("+"+Number(d.reward_points||0).toLocaleString()+" points added!");
+    haptic("success");await Promise.all([loadAchievements(),loadMe(),loadEarningJourney()]);
+  }catch(e){toast(e.message||"Could not claim reward.",true);await loadAchievements();}
+}
+
 async function loadEarningJourney(){
   if(!tg || !tg.initData) return;
   try{
-    const [d,a]=await Promise.all([api("/api/earning-journey"),api("/api/achievements")]);
+    const [d,a]=await Promise.all([api("/api/earning-journey"),api("/api/reward-achievements")]);
     setText("journeyLevel","Level "+Number(d.level||1)+" · "+(d.level_name||"Starter"));
     setText("journeyTotal",Number(d.total_earned||0).toLocaleString()+" pts");
     setText("journeyUsdt","$"+Number(d.total_earned_usdt||0).toFixed(3)+" USDT");
@@ -1990,6 +2161,29 @@ async function submitVipStars(){
       window.location.href=d.invoice_url;
     }
   }catch(e){toast(e.message,true);}
+}
+async function loadAdminAchievements(){
+  const box=el("adminAchievementList");if(!box)return;
+  try{
+    const d=await api("/api/admin/achievements");
+    box.innerHTML=(d.items||[]).map(a=>'<button class="wallet-action" type="button" style="width:100%;min-height:0;margin:7px 0" onclick="editAdminAchievement(\''+esc(a.achievement_code)+'\')"><strong>'+esc(a.title)+'</strong><small>'+esc(a.category)+' · target '+Number(a.target).toLocaleString()+' · reward '+Number(a.reward_points).toLocaleString()+' pts · '+(a.is_active?'Active':'Paused')+'</small></button>').join("")||'<p class="note">No achievement definitions.</p>';
+    window.adminAchievementCache=d.items||[];
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+function editAdminAchievement(code){
+  const a=(window.adminAchievementCache||[]).find(x=>x.achievement_code===code);if(!a)return;
+  el("adminAchievementCode").value=a.achievement_code;el("adminAchievementTitle").value=a.title;
+  el("adminAchievementDescription").value=a.description;el("adminAchievementCategory").value=a.category;
+  el("adminAchievementTarget").value=a.target;el("adminAchievementReward").value=a.reward_points;
+  el("adminAchievementActive").checked=!!a.is_active;
+}
+async function saveAdminAchievement(){
+  const data={code:el("adminAchievementCode").value.trim(),title:el("adminAchievementTitle").value,
+    description:el("adminAchievementDescription").value,category:el("adminAchievementCategory").value,
+    target:Number(el("adminAchievementTarget").value),reward_points:Number(el("adminAchievementReward").value),
+    is_active:!!el("adminAchievementActive").checked};
+  try{await api("/api/admin/achievements",{method:"POST",body:JSON.stringify(data)});toast("Achievement settings saved.");await loadAdminAchievements();}
+  catch(e){toast(e.message||"Could not save achievement.",true);}
 }
 async function loadAdminVipStarsOrders(){
   if(!isAdmin)return;
@@ -2419,7 +2613,11 @@ async function loadLeaderboard(period,category){
     if(!d.leaderboard||!d.leaderboard.length)return showError("leaderboardList","No rankings yet",cat==="referrals"?"Invite genuine new members who complete valid activity.":"Complete verified EarnWave activities to appear here.");
     box.innerHTML=d.leaderboard.map(item=>{
       const rank=Number(item.rank),tone=rank===1?"gold":rank===2?"silver":rank===3?"bronze":"";
-      return '<div class="leaderboard-row '+(item.is_me?"me":"")+'"><span class="leaderboard-rank '+tone+'">'+rank+'</span><div class="leaderboard-person">'+esc(item.label)+(item.is_me?'<small>You</small>':"")+'</div><strong class="leaderboard-points">'+Number(item.score||0).toLocaleString("en-US")+' '+unit+'</strong></div>';
+      const clickable=!!item.profile_key;
+      const avatar='<span class="lb-avatar" data-style="'+esc(item.avatar_style||"obsidian")+'">'+esc((item.label||"M").slice(0,1).toUpperCase())+'</span>';
+      const vip=item.vip?'<small class="lb-vip">VIP</small>':"";
+      const body='<span class="leaderboard-rank '+tone+'">'+rank+'</span>'+avatar+'<div class="leaderboard-person">'+esc(item.label)+vip+(item.is_me?'<small>You</small>':"")+(clickable?'<small>View profile</small>':'<small>Private profile</small>')+'</div><strong class="leaderboard-points">'+Number(item.score||0).toLocaleString("en-US")+' '+unit+'</strong>';
+      return clickable?'<button type="button" class="leaderboard-row profile-link '+(item.is_me?"me":"")+'" onclick="openPublicProfile(\''+esc(item.profile_key)+'\')">'+body+'</button>':'<div class="leaderboard-row '+(item.is_me?"me":"")+'">'+body+'</div>';
     }).join("");
   }catch(e){showError("leaderboardList","Could not load leaderboard",e.message);self.innerHTML='<span>Your rank</span><strong>Unavailable</strong>';}
 }
@@ -3469,6 +3667,8 @@ async function startApp(){
     // when the user opens the VIP/Profile screen.
     await loadVipVisualSettings();
     await loadProfileThemes();
+    await loadAchievements();
+    await loadProfileEditorData();
     await Promise.all([loadNotificationCount(),loadAnnouncements(),loadSupportTickets()]);
   } catch (e) {
     setConnection("Offline", "bad");
@@ -3478,8 +3678,14 @@ async function startApp(){
 }
 document.addEventListener("keydown", event => {
   const active = document.querySelector(".sheet-overlay:not(.hidden)");
+  if (event.key === "Escape") {
+    const focused=document.activeElement;
+    if(focused&&/INPUT|TEXTAREA|SELECT/.test(focused.tagName)){focused.blur();syncTelegramBackButton();return;}
+    if(active){closeSheet(active.id);return;}
+    if(currentPage!=="home")handleTelegramBack();
+    return;
+  }
   if (!active) return;
-  if (event.key === "Escape") { closeSheet(active.id); return; }
   if (event.key !== "Tab") return;
   const items = [...active.querySelectorAll("button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)")];
   if (!items.length) return;
