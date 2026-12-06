@@ -47,6 +47,28 @@ async def setup_database(core):
             UNIQUE(provider,report_date)
         )""")
 
+        await c.execute("""CREATE TABLE IF NOT EXISTS daily_mission_funds(
+            fund_id BIGSERIAL PRIMARY KEY,
+            source_revenue_id BIGINT NOT NULL UNIQUE REFERENCES provider_revenue_entries(revenue_id),
+            provider TEXT NOT NULL CHECK(provider IN ('monetag','adsun')),
+            report_date DATE NOT NULL,
+            funded_usdt NUMERIC(20,8) NOT NULL CHECK(funded_usdt>0),
+            funded_points BIGINT NOT NULL CHECK(funded_points>0),
+            remaining_points BIGINT NOT NULL CHECK(remaining_points>=0 AND remaining_points<=funded_points),
+            created_by BIGINT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )""")
+        await c.execute("CREATE INDEX IF NOT EXISTS daily_mission_funds_available ON daily_mission_funds(remaining_points,fund_id)")
+        await c.execute("""CREATE TABLE IF NOT EXISTS daily_mission_claims(
+            claim_id BIGSERIAL PRIMARY KEY,
+            user_id BIGINT NOT NULL REFERENCES users(user_id),
+            mission_date DATE NOT NULL,
+            fund_id BIGINT NOT NULL REFERENCES daily_mission_funds(fund_id),
+            points_awarded BIGINT NOT NULL CHECK(points_awarded>0),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            UNIQUE(user_id,mission_date)
+        )""")
+        await c.execute("CREATE INDEX IF NOT EXISTS daily_mission_claims_user ON daily_mission_claims(user_id,mission_date DESC)")
         await c.execute("""CREATE TABLE IF NOT EXISTS user_daily_goals(
             user_id BIGINT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
             goal_points INTEGER NOT NULL DEFAULT 100 CHECK(goal_points BETWEEN 10 AND 100000),
