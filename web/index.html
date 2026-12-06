@@ -1996,7 +1996,7 @@ async function loadAdminVipStarsOrders(){
   try{
     const d=await api("/api/admin/vip-stars-orders"),box=el("adminVipStarsOrderList");
     if(!box)return;
-    box.innerHTML=(d.orders||[]).length?d.orders.map(o=>'<div class="cell" style="align-items:flex-start"><div style="flex:1;min-width:0"><strong>#'+Number(o.id)+' · '+esc(o.name)+'</strong><div class="sub">User '+Number(o.user_id)+' · '+Number(o.amount_stars).toLocaleString()+' ⭐ · '+esc(o.status)+'</div><div class="sub">Created '+esc(when(o.created_at))+'</div></div>'+(o.status==="paid"?'<button class="btn danger smallbtn" type="button" onclick="refundVipStars('+Number(o.id)+')">Refund</button>':'')+'</div>').join(""):'<div class="empty">No VIP Stars purchases yet.</div>';
+    box.innerHTML=(d.orders||[]).length?d.orders.map(o=>'<div class="cell" style="align-items:flex-start"><div style="flex:1;min-width:0"><strong>#'+Number(o.id)+' · '+esc(o.name)+'</strong><div class="sub">User '+Number(o.user_id)+' · '+Number(o.amount_stars).toLocaleString()+' ⭐ · '+esc(o.status)+'</div><div class="sub">Created '+esc(when(o.created_at))+'</div></div>'+((o.status==="paid"||o.status==="refund_pending")?'<button class="btn danger smallbtn" type="button" onclick="refundVipStars('+Number(o.id)+')">'+(o.status==="refund_pending"?"Retry Refund":"Refund")+'</button>':'')+'</div>').join(""):'<div class="empty">No VIP Stars purchases yet.</div>';
   }catch(e){showError("adminVipStarsOrderList","Could not load VIP Stars purchases",e.message);}
 }
 async function refundVipStars(id){
