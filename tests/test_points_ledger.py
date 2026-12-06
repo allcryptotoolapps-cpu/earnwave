@@ -161,6 +161,36 @@ class PointsLedgerBehaviorTests(unittest.TestCase):
         self.assertEqual(points, 6)
         self.assertEqual(total, points)
 
+    def test_idempotency_key_reuse_for_different_event_is_rejected(self):
+        uid = int(time.time() * 1000) % 1_000_000_000_000 + 760_000_000_000
+        self.track(uid)
+
+        async def run():
+            async with self.core.db_pool.acquire() as conn:
+                async with conn.transaction():
+                    await conn.execute("INSERT INTO users(user_id, points) VALUES($1,0)", uid)
+                    first = await self.core.apply_points(
+                        conn, uid, 10, "task", "submission", "one", f"same-key:{uid}"
+                    )
+                    try:
+                        await self.core.apply_points(
+                            conn, uid, 20, "task", "submission", "two", f"same-key:{uid}"
+                        )
+                    except RuntimeError as exc:
+                        conflict = "idempotency-key conflict" in str(exc)
+                    else:
+                        conflict = False
+            async with self.core.db_pool.acquire() as conn:
+                points = await conn.fetchval("SELECT points FROM users WHERE user_id=$1", uid)
+                rows = await conn.fetchval("SELECT COUNT(*) FROM points_ledger WHERE user_id=$1", uid)
+            return first, conflict, points, rows
+
+        first, conflict, points, rows = self.run_async(run())
+        self.assertTrue(first["applied"])
+        self.assertTrue(conflict)
+        self.assertEqual(points, 10)
+        self.assertEqual(rows, 1)
+
     def test_replayed_monetag_ymid_pays_once(self):
         uid = int(time.time() * 1000) % 1_000_000_000_000 + 710_000_000_000
         ymid = f"{uid:032x}"[-32:]
