@@ -59,6 +59,7 @@ async def setup_database(core):
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )""")
         await c.execute("CREATE INDEX IF NOT EXISTS daily_mission_funds_available ON daily_mission_funds(remaining_points,fund_id)")
+        await c.execute("ALTER TABLE daily_checkins ADD COLUMN IF NOT EXISTS fund_id BIGINT REFERENCES daily_mission_funds(fund_id)")
         await c.execute("""CREATE TABLE IF NOT EXISTS daily_mission_claims(
             claim_id BIGSERIAL PRIMARY KEY,
             user_id BIGINT NOT NULL REFERENCES users(user_id),
