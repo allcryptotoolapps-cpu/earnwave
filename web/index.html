@@ -3641,8 +3641,14 @@ async function startApp(){
 }
 document.addEventListener("keydown", event => {
   const active = document.querySelector(".sheet-overlay:not(.hidden)");
+  if (event.key === "Escape") {
+    const focused=document.activeElement;
+    if(focused&&/INPUT|TEXTAREA|SELECT/.test(focused.tagName)){focused.blur();syncTelegramBackButton();return;}
+    if(active){closeSheet(active.id);return;}
+    if(currentPage!=="home")handleTelegramBack();
+    return;
+  }
   if (!active) return;
-  if (event.key === "Escape") { const focused=document.activeElement; if(focused&&/INPUT|TEXTAREA|SELECT/.test(focused.tagName)){focused.blur();return;} closeSheet(active.id); return; }
   if (event.key !== "Tab") return;
   const items = [...active.querySelectorAll("button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)")];
   if (!items.length) return;
