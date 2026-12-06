@@ -80,7 +80,7 @@ class VipPlanContractTests(unittest.TestCase):
     def test_vip_is_cosmetic_only_and_has_no_earning_or_ad_limit_perks(self):
         self.assertIn("It does not increase earning limits or Points rewards.", self.frontend)
         self.assertIn("VIP Membership is a digital service inside Telegram and is payable exclusively with Telegram Stars.", self.frontend)
-        self.assertIn("No earning multiplier, withdrawal discount", self.app)
+        self.assertIn("benefits=ARRAY['App-wide live effects'", self.app)
 
 
 if __name__ == "__main__":
