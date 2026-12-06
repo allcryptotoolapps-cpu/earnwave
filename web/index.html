@@ -1532,12 +1532,6 @@ body{
 
   <section id="tasks" class="section" aria-label="Earn">
   <div class="intro"><span class="eyebrow">EarnWave rewards</span><h1>Earn</h1><p class="lede">Complete official tasks, claim your daily reward or watch an approved rewarded ad.</p></div>
-  <div class="panel" id="achievementPanel">
-    <div class="section-head" style="margin-top:0"><div><span class="eyebrow">Earn real rewards</span><h2>Achievements</h2></div><span class="badge gold" id="achievementCount">0 / 8</span></div>
-    <p class="note">Complete meaningful milestones and claim each Points reward once. VIP does not provide extra achievement rewards.</p>
-    <div id="achievementList" class="achievement-track" aria-label="Achievement cards" tabindex="0"><div class="empty">Loading achievements…</div></div>
-  </div>
-
   <div class="section-head"><div><span class="eyebrow">Daily reward</span><h2>Check-in</h2></div><span class="badge" id="checkinStreak">Day 1 / 7</span></div>
   <div class="panel" id="dailyCheckinPanel">
     <div class="row"><span class="tile gold">✦</span><div style="flex:1;min-width:0"><h3 id="checkinTitle">Your daily reward</h3><p id="checkinDetail">Claim today's points and build your streak.</p></div><strong id="checkinReward">+10 pts</strong></div>
@@ -1546,19 +1540,27 @@ body{
     <p class="note">One claim per UTC day. Your streak resets if you miss a day.</p>
   </div>
 
-  <div class="section-head"><div><span class="eyebrow">Daily challenges</span><h2>Daily Missions</h2></div><span class="badge">UTC reset</span></div>
-  <p class="note">Complete activities, track verified progress, and claim a small daily completion bonus when the provider-revenue-funded pool is available.</p>
-  <div id="dailyMissionList"><div class="empty">Loading daily missions…</div></div>
-  <div id="dailyMissionBonus"></div>
+  <div class="panel" id="achievementPanel">
+    <div class="section-head" style="margin-top:0"><div><span class="eyebrow">Earn real rewards</span><h2>Achievements</h2></div><span class="badge gold" id="achievementCount">0 / 8</span></div>
+    <p class="note">Complete meaningful milestones and claim each Points reward once. VIP does not provide extra achievement rewards.</p>
+    <div id="achievementList" class="achievement-track" aria-label="Achievement cards" tabindex="0"><div class="empty">Loading achievements…</div></div>
+  </div>
+
+  <div class="panel daily-tasks-group" id="dailyTasksGroup">
+    <div class="section-head daily-tasks-heading" style="margin-top:0"><div><span class="eyebrow">Earn every day</span><h2>Daily Tasks</h2></div><span class="badge">Daily + official</span></div>
+    <div class="daily-tasks-subhead"><strong>Daily Missions</strong><span class="badge">UTC reset</span></div>
+    <div id="dailyMissionList"><div class="empty">Loading daily missions…</div></div>
+    <div id="dailyMissionBonus"></div>
+    <div class="daily-tasks-subhead official-subhead"><strong>Official Tasks</strong><span class="badge">10 pts each</span></div>
+    <p class="note daily-tasks-note">Join EarnWave channels and communities. Points are added after verification.</p>
+    <div id="officialTaskList"><div class="empty">Loading official tasks…</div></div>
+  </div>
 
   <div id="earnAds" hidden>
     <div class="section-head"><div><span class="eyebrow">Rewarded ads</span><h2>Watch &amp; earn</h2></div></div>
     <div class="panel provider" id="monetagCard" hidden><div class="row"><span class="tile">▶</span><h3>Monetag</h3><span class="badge" id="monetagBadge">Checking</span></div><p id="monetagDetail">Checking availability.</p><button class="btn" id="watchAdButton" data-ad="monetag" type="button" onclick="watchRewardedAd()" disabled>Watch ad</button></div>
     <div class="panel provider" id="adsunCard" hidden><div class="row"><span class="tile green">▶</span><h3>AdSun</h3><span class="badge" id="adsunBadge">Checking</span></div><p id="adsunDetail">Checking availability.</p><button class="btn" id="watchAdsunButton" data-ad="adsun" type="button" onclick="watchAdsunRewardedAd()" disabled>Watch ad</button></div>
   </div>
-  <div class="section-head"><div><span class="eyebrow">EarnWave official</span><h2>Official Tasks</h2></div><span class="badge">10 pts each</span></div>
-  <p class="note">Join official EarnWave channels and communities. Completion is verified before points are added.</p>
-  <div id="officialTaskList"><div class="empty">Loading official tasks…</div></div>
   <button class="panel report-entry-card" type="button" onclick="navigate('adReports')" aria-label="Open ad safety reports">
     <span class="row" style="justify-content:space-between;align-items:center"><strong>Report an inappropriate ad</strong><span class="badge">Ad safety</span></span>
     <span class="note">Seen an unsuitable ad? Send a report and attach a screenshot.</span>
@@ -4481,3 +4483,17 @@ async function verifyLegacyCampaign(id){
 <div id="vipLiveEffect" aria-hidden="true"></div>
 </body>
 </html>
+
+/* Earn page: daily check-in first; missions and official tasks share one compact section. */
+#tasks #dailyCheckinPanel{margin-top:0}
+#tasks .daily-tasks-group{padding:14px;margin-top:18px;border:1px solid rgba(85,215,232,.22);background:linear-gradient(145deg,rgba(20,47,59,.78),rgba(13,23,34,.92))}
+#tasks .daily-tasks-heading{margin-bottom:12px}
+#tasks .daily-tasks-subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 7px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
+#tasks .daily-tasks-subhead strong{font-size:13px;color:#d9f8ff}
+#tasks .daily-tasks-subhead .badge{flex:0 0 auto}
+#tasks .daily-tasks-group #dailyMissionList,#tasks .daily-tasks-group #officialTaskList{margin-top:7px}
+#tasks .daily-tasks-group #dailyMissionBonus{margin-top:8px}
+#tasks .daily-tasks-note{margin:0 0 6px;font-size:11.5px}
+#tasks .daily-tasks-group .official-subhead{margin-top:14px}
+#tasks .daily-tasks-group #officialTaskList .official-task-card{margin-bottom:9px}
+#tasks .daily-tasks-group #officialTaskList .official-task-card:last-child{margin-bottom:0}
