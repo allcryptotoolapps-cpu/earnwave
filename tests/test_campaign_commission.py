@@ -81,3 +81,63 @@ class ExactRewardPointConversionTests(unittest.TestCase):
         self.assertEqual(convert(Decimal("1.234")), 1234)
         with self.assertRaises(ValueError):
             convert(Decimal("0.0101"))
+
+class FakeCampaignFinanceConnection:
+    def __init__(self):
+        self.rows = {}
+
+    async def fetchrow(self, query, *args):
+        normalized = " ".join(query.split())
+        if normalized.startswith("INSERT INTO campaign_finance_ledger"):
+            (campaign_id, campaign_type, advertiser_id, user_id, event_type,
+             account, amount, reference, key) = args
+            if key in self.rows:
+                return None
+            self.rows[key] = {
+                "campaign_id": campaign_id,
+                "campaign_type": campaign_type,
+                "advertiser_id": advertiser_id,
+                "user_id": user_id,
+                "event_type": event_type,
+                "account": account,
+                "amount": amount,
+                "reference": reference,
+            }
+            return {"ledger_id": len(self.rows)}
+        if normalized.startswith("SELECT campaign_id,campaign_type"):
+            return self.rows.get(args[0])
+        raise AssertionError(f"Unexpected SQL in fake connection: {normalized}")
+
+
+class CampaignFinanceLedgerIdempotencyTests(unittest.IsolatedAsyncioTestCase):
+    @classmethod
+    def setUpClass(cls):
+        tree = ast.parse(MAIN_SOURCE)
+        node = next(
+            item for item in tree.body
+            if isinstance(item, ast.AsyncFunctionDef) and item.name == "record_campaign_finance"
+        )
+        namespace = {"Decimal": Decimal}
+        exec(compile(ast.Module(body=[node], type_ignores=[]), "main.py", "exec"), namespace)
+        cls.record = staticmethod(namespace["record_campaign_finance"])
+
+    async def test_exact_retry_is_idempotent_but_amount_collision_is_rejected(self):
+        conn = FakeCampaignFinanceConnection()
+        first = await self.record(
+            conn, 17, 101, "campaign_fund", "advertiser_available",
+            Decimal("-1.25000000"), "created", campaign_type="discovery"
+        )
+        retry = await self.record(
+            conn, 17, 101, "campaign_fund", "advertiser_available",
+            Decimal("-1.25000000"), "created", campaign_type="discovery"
+        )
+        self.assertEqual(first, {"applied": True})
+        self.assertEqual(retry, {"applied": False})
+        self.assertEqual(len(conn.rows), 1)
+
+        with self.assertRaisesRegex(RuntimeError, "idempotency-key conflict"):
+            await self.record(
+                conn, 17, 101, "campaign_fund", "advertiser_available",
+                Decimal("-9.99000000"), "created", campaign_type="discovery"
+            )
+        self.assertEqual(len(conn.rows), 1)
