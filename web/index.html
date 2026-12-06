@@ -1146,6 +1146,68 @@ button:disabled,.btn:disabled{opacity:.46;filter:saturate(.45);cursor:not-allowe
  #wallet .wallet-action{padding:11px}
 }
 
+
+/* Expanded semantic color system — distinct actions, consistent meaning */
+:root{
+  --gold:#e7c56f;--gold-soft:#3b3020;
+  --emerald:#42d6a0;--emerald-deep:#12372e;
+  --cyan:#55d7e8;--cyan-deep:#102f3b;
+  --blue:#78aaff;--blue-deep:#172d4b;
+  --violet:#b49aff;--violet-deep:#2a2144;
+  --orange:#ffad66;--orange-deep:#3b281b;
+  --pink:#f18ac5;--pink-deep:#3a2033;
+  --red:#ff727b;--red-deep:#3b1e25;
+  --neutral:#aeb8c8;--neutral-deep:#202735;
+}
+/* Daily reward: emerald; missions: cyan; official tasks: blue */
+#tasks #dailyCheckinPanel{
+  background:linear-gradient(145deg,#153a32 0%,#102923 58%,#111b20 100%);
+  border-color:rgba(66,214,160,.34);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 14px 30px rgba(0,0,0,.28);
+}
+#tasks #dailyCheckinPanel .tile{background:linear-gradient(145deg,#28785e,#174c40);color:#baffdf;border-color:rgba(66,214,160,.3)}
+#tasks #dailyCheckinPanel .btn:not(.secondary){background:linear-gradient(120deg,#42d6a0,#218b75);color:#06251d;box-shadow:0 1px 0 rgba(255,255,255,.24) inset,0 8px 20px rgba(33,139,117,.2)}
+#tasks #dailyMissionList .panel,#tasks #dailyMissionBonus .panel{
+  background:linear-gradient(145deg,#142f3b 0%,#142630 60%,#111d29 100%);
+  border-color:rgba(85,215,232,.26);
+}
+#tasks #dailyMissionList .panel .tile,#tasks #dailyMissionBonus .panel .tile{background:linear-gradient(145deg,#246477,#173e52);color:#b8f5ff;border-color:rgba(85,215,232,.3)}
+#tasks .official-task-card{
+  background:linear-gradient(145deg,#172b49 0%,#14243a 58%,#111d2d 100%);
+  border-color:rgba(120,170,255,.3);
+}
+#tasks .official-task-reward{background:rgba(66,214,160,.13);border-color:rgba(66,214,160,.3);color:#9bf0c9}
+#tasks .official-task-actions .btn:first-child{background:linear-gradient(120deg,#315f9d,#244675);border-color:rgba(120,170,255,.36);color:#e1efff;box-shadow:none}
+#tasks .official-task-actions .btn:last-child{background:linear-gradient(120deg,#277f89,#195c70);border-color:rgba(85,215,232,.35);color:#e0fcff;box-shadow:none}
+#tasks .provider{
+  background:linear-gradient(145deg,#282044 0%,#211b38 58%,#171b2b 100%);
+  border-color:rgba(180,154,255,.3);
+}
+#tasks .provider:nth-of-type(even){background:linear-gradient(145deg,#173a3a,#142c32 62%,#151e2a);border-color:rgba(66,214,160,.28)}
+#tasks .provider .btn{background:linear-gradient(120deg,#8f76d8,#6653ad);color:#fff;border:1px solid rgba(180,154,255,.35);box-shadow:0 8px 18px rgba(102,83,173,.2)}
+#tasks .provider:nth-of-type(even) .btn{background:linear-gradient(120deg,#299c88,#207568);border-color:rgba(66,214,160,.35)}
+/* Marketplace: purple discovery, warm orange advertiser actions */
+#campaigns .campaign-mode-tabs .chip-action.active{background:linear-gradient(120deg,#382c59,#282342);border-color:rgba(180,154,255,.42);color:#e4d8ff}
+#campaigns #campaignAdvertiseTab.active{background:linear-gradient(120deg,#704526,#49301f);border-color:rgba(255,173,102,.42);color:#ffe0c3}
+#campaigns .campaign-categories .chip-action.active{background:#1b3855;border-color:rgba(120,170,255,.42);color:#d9eaff}
+#campaigns .campaign-categories .chip-action{background:#171d2a;border-color:rgba(255,255,255,.09)}
+#campaigns .campaign-toolbar{background:linear-gradient(145deg,#172b42,#141e2e);border-color:rgba(120,170,255,.22)}
+#campaigns #campaignCreateButton,#campaigns .advertiser-create-btn{background:linear-gradient(120deg,#d98a4b,#a95f37);color:#fff1e5;border-color:rgba(255,173,102,.38);box-shadow:0 8px 20px rgba(169,95,55,.2)}
+/* Wallet actions: cyan deposit, emerald withdrawal */
+#wallet .wallet-actions .wallet-action:first-child{background:linear-gradient(145deg,#15384a,#142b3b);border-color:rgba(85,215,232,.3)}
+#wallet .wallet-actions .wallet-action:first-child .tile{background:linear-gradient(145deg,#286b83,#19485d);color:#c4f7ff}
+#wallet .wallet-actions .wallet-action:last-child{background:linear-gradient(145deg,#173a30,#142c27);border-color:rgba(66,214,160,.3)}
+#wallet .wallet-actions .wallet-action:last-child .tile{background:linear-gradient(145deg,#28785e,#174c40);color:#c5ffe2}
+/* VIP / achievements stay premium without recoloring every action gold */
+#profile .achievement-card{border-color:rgba(180,154,255,.3);background:linear-gradient(145deg,#282044,#1c1a30 68%,#151a28)}
+#profile .achievement-card .tile{background:linear-gradient(145deg,#6653a4,#3e356b);color:#e5d9ff}
+#profile .vip-card,#profile .membership-card{border-color:rgba(231,197,111,.38)}
+/* Clear status colors and keyboard focus */
+.badge.success,.status.success{background:rgba(66,214,160,.13);color:#9bf0c9;border-color:rgba(66,214,160,.28)}
+.badge.pending,.status.pending{background:rgba(255,173,102,.13);color:#ffd0a5;border-color:rgba(255,173,102,.28)}
+.badge.info,.status.info{background:rgba(120,170,255,.13);color:#c6ddff;border-color:rgba(120,170,255,.28)}
+button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+
 </style>
 </head>
 <body>
