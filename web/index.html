@@ -1611,6 +1611,7 @@ function bootTelegram(){
   try { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) {}
   try { tg.onEvent("themeChanged", applyChrome); } catch (e) {}
   try { tg.onEvent("viewportChanged", applyChrome); } catch (e) {}
+  setupTelegramBackNavigation();
   try { if(tg.BackButton&&tg.BackButton.onClick)tg.BackButton.onClick(handleTelegramBack); } catch (e) {}
 }
 function setConnection(text, kind){
@@ -1713,10 +1714,37 @@ function handleTelegramBack(){
   if(el("leaderboard")?.classList.contains("active")){navigate("home");return;}
   if(el("profile")?.classList.contains("active")){navigate("home");return;}
 }
+
+let ewBackBound=false,ewBackStack=[];
+function setupTelegramBackNavigation(){
+  if(ewBackBound)return;ewBackBound=true;
+  const button=tg&&tg.BackButton;
+  const sync=()=>{if(!button)return;try{if(ewBackStack.length)button.show();else button.hide();}catch(e){}};
+  const closeTop=()=>{
+    const active=document.querySelector(".sheet-overlay:not(.hidden)");
+    if(active){closeSheet(active.id);return true;}
+    if(document.querySelector(".section.active")?.id!=="home"){navigate("home");return true;}
+    return false;
+  };
+  if(button&&button.onClick){try{button.onClick(()=>{if(!closeTop())sync();});}catch(e){}}
+  window.addEventListener("popstate",()=>{
+    if(ewBackStack.length){const id=ewBackStack.pop();const node=el(id);if(node&&!node.classList.contains("hidden")){node.classList.add("hidden");node.setAttribute("aria-hidden","true");}
+      if(!document.querySelector(".sheet-overlay:not(.hidden)"))document.body.classList.remove("sheet-open");sync();}
+    else closeTop();
+  });
+  window.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&!document.querySelector(".sheet-overlay:not(.hidden)")&&document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
+      document.activeElement.blur();
+    }
+  });
+  window.ewSyncBackButton=sync;
+}
 function openSheet(id){
   const node = el(id);
   if (!node) return;
   lastSheetFocus = document.activeElement;
+  if(!node.classList.contains("hidden"))return;
+  ewBackStack.push(id);try{history.pushState({earnwaveSheet:id},"","#"+id);}catch(e){}
   node.classList.remove("hidden");
   node.setAttribute("aria-hidden", "false");
   document.body.classList.add("sheet-open");
@@ -2515,7 +2543,7 @@ async function claimDailyCheckin(){
 
 let currentLeaderboardPeriod="weekly";
 let currentLeaderboardCategory="referrals";
-async function loadLeaderboard(period,category){
+async async function loadLeaderboard(period,category){
   currentLeaderboardPeriod=period||currentLeaderboardPeriod;
   currentLeaderboardCategory=category||currentLeaderboardCategory;
   const selected=currentLeaderboardPeriod,cat=currentLeaderboardCategory;
@@ -3589,6 +3617,7 @@ async function startApp(){
     await loadProfileThemes();
     await loadAchievements();
     await loadProfileEditorData();
+    await loadMyPublicProfile();
     await Promise.all([loadNotificationCount(),loadAnnouncements(),loadSupportTickets()]);
   } catch (e) {
     setConnection("Offline", "bad");
