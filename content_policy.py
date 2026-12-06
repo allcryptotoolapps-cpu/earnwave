@@ -51,7 +51,7 @@ _BLOCKED = (
         re.IGNORECASE,
     )),
     ("predatory or illegal services", re.compile(
-        r"\b(?:payday loan trap|loan shark|human trafficking|fake documents?|forged passport|identity theft service|money mule)\b",
+        r"\b(?:predatory loans?|payday loan trap|loan shark|human trafficking|fake documents?|forged passport|identity theft service|money mule)\b",
         re.IGNORECASE,
     )),
 )
