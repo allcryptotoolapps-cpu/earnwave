@@ -214,7 +214,8 @@ class EarnPageRedesignTests(unittest.TestCase):
 
 class CampaignDiscoverRedesignTests(unittest.TestCase):
     def test_campaign_redesign_markup_and_controls_exist(self):
-        section = WEB[WEB.index('<section id="campaigns"'):WEB.index('</section>', WEB.index('<section id="campaigns"'))]
+        start = WEB.index('<section id="campaigns"')
+        section = WEB[start:WEB.index('<div id="campaignAdvertisePane"', start)]
         for marker in ('campaign-sticky-controls', 'campaignDiscoverControls', 'campaignSearchToggle',
                        'campaignFeatured', 'campaignFeaturedTrack', 'campaign-sort-row',
                        'Highest reward', 'Almost full', 'campaignList'):
@@ -222,8 +223,8 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
 
     def test_campaign_styles_are_scoped_and_use_requested_palette(self):
         css = WEB[WEB.index('/* Campaigns Discover premium redesign'):WEB.index('</style>')]
-        selectors = [sel.strip() for block in re.findall(r'([^{}]+)\\{', re.sub(r'/\\*.*?\\*/', '', css, flags=re.S))
-                     for sel in block.split(',') if sel.strip() and not sel.strip().startswith('@')]
+        selectors = [line.split('{', 1)[0].strip() for line in css.splitlines()
+                     if '{' in line and not line.lstrip().startswith(('@', 'to'))]
         for selector in selectors:
             self.assertTrue(selector.startswith('#campaigns'), 'unscoped Campaigns selector: ' + selector)
         for color in ('#070B16', '#111827', '#E8B54A', '#2EC4A6'):
