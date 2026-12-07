@@ -135,6 +135,12 @@ class TopbarStyleTests(unittest.TestCase):
         self.assertIn('tg.setHeaderColor(header)', WEB)
         self.assertIn('tg.setBackgroundColor(header)', WEB)
         self.assertIn('tg.disableVerticalSwipes()', WEB)
+        self.assertIn('--ew-topbar-height:42px', WEB)
+
+    def test_profile_vip_sections_use_home_spacing(self):
+        self.assertIn('#profile .intro{margin:10px 0 16px!important}', WEB)
+        self.assertIn('#profile .vip,#profile .segment,#profile .profile-pane{margin-top:16px!important}', WEB)
+        self.assertIn('#profile .profile-pane>*+*{margin-top:16px!important}', WEB)
 
 
 class EarnPageRedesignTests(unittest.TestCase):
