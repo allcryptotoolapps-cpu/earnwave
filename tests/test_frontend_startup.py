@@ -270,7 +270,10 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
 class TelegramShellAndCampaignScrollTests(unittest.TestCase):
     def test_overscroll_background_is_consistent(self):
         self.assertIn('html,body{margin:0;min-height:100%;background:#070B16', WEB)
-        self.assertIn('html,body,*{overscroll-behavior:none}', WEB)
+        self.assertIn('overscroll-behavior-x:none;overscroll-behavior-y:auto', WEB)
+        self.assertIn('-webkit-overflow-scrolling:touch', WEB)
+        self.assertNotIn('html,body,*{overscroll-behavior:none}', WEB)
+        self.assertIn('z-index:1000;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px)) + 5px)', WEB)
         self.assertIn('tg.setBackgroundColor(header)', WEB)
         self.assertIn('tg.setHeaderColor(header)', WEB)
         self.assertIn('typeof tg.disableVerticalSwipes === "function"', WEB)
