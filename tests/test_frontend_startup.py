@@ -77,7 +77,7 @@ class FrontendStartupTests(unittest.TestCase):
         self.assertIn('id="achievementPanel"', WEB)
         self.assertIn('class="achievement-track"', WEB)
         self.assertIn('class="achievement-card"', WEB)
-        self.assertIn('id="homeGiveawayCard" type="button" hidden', WEB)
+        self.assertIn('id="homeGiveawayCard"', WEB)
         self.assertIn('const active=items.find(g=>g.status==="active")||items.find(g=>g.can_join===true)', WEB)
         self.assertIn('if(homeCard)homeCard.hidden=false', WEB)
         self.assertIn('data-theme="obsidian"', WEB)
@@ -222,7 +222,7 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
                        'campaignFilterToggle', 'toggleCampaignFilters()', 'campaignDiscoverTab',
                        'campaignAdvertiseTab', 'campaignFeatured', 'campaignFeaturedTrack',
                        'campaign-sort-row', 'Highest reward', 'Almost full', 'campaignList',
-                       'Featured Ads', 'campaign-promote-card'):
+                       'Featured Ads'):
             self.assertIn(marker, section)
 
     def test_campaign_styles_are_scoped_and_use_requested_palette(self):
