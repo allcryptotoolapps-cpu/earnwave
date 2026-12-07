@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <title>EarnWave</title>
@@ -1762,6 +1762,57 @@ html:has(#tasks.active),body:has(#tasks.active){
   #campaigns .campaign-intro h1{font-size:20px}
   #campaigns .campaign-advertiser-panel{padding:10px}
 }
+
+/* Campaigns: fixed two-zone workspace; only the lower feed scrolls. */
+html,body{touch-action:pan-x pan-y}
+#campaigns.section.active{
+  position:fixed!important;left:50%!important;right:auto!important;
+  top:calc(var(--sat) + 42px)!important;
+  bottom:calc(66px + var(--sab))!important;
+  width:min(440px,100%)!important;height:auto!important;
+  margin:0!important;padding:0 18px 4px!important;
+  display:flex!important;flex-direction:column!important;
+  overflow:hidden!important;transform:translateX(-50%)!important;
+  z-index:10;min-height:0!important;
+}
+#campaigns .campaign-intro{flex:0 0 auto;margin:0 0 5px!important}
+#campaigns .campaign-sticky-controls{position:relative!important;top:auto!important;z-index:4;flex:0 0 auto;margin:0 -18px 5px!important;padding:5px 18px 6px!important}
+#campaigns .campaign-mode-tabs{margin-bottom:5px!important}
+#campaigns .campaign-mode-tabs .chip-action{min-height:34px!important}
+#campaigns .campaign-toolbar{gap:5px!important}
+#campaigns .campaign-search-row,#campaigns .campaign-search-row .campaign-search-input{height:36px!important;min-height:36px!important}
+#campaigns .campaign-filter-toggle{width:36px!important;height:36px!important;flex-basis:36px!important}
+#campaigns .campaign-sort-panel{display:grid!important;gap:8px;margin-top:6px;padding:9px!important;max-height:34vh;overflow-y:auto}
+#campaigns .campaign-sort-panel[hidden]{display:none!important}
+#campaigns .campaign-filter-group>span{display:block;margin:0 0 5px;color:#8994A7;font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
+#campaigns .campaign-categories{display:flex!important;flex-wrap:wrap;gap:5px!important;overflow:visible!important;padding:0!important}
+#campaigns .campaign-categories .chip-action{min-height:29px!important;padding:0 9px!important;font-size:10px!important}
+#campaigns .campaign-sort-row{justify-content:flex-start!important;gap:5px!important}
+#campaigns .campaign-featured{flex:0 0 auto;max-height:37%;overflow:hidden;margin:2px 0 6px!important}
+#campaigns .campaign-featured-heading{margin:0 0 5px!important;font-size:13px!important}
+#campaigns .campaign-featured-track{max-height:155px;overflow-x:auto;overflow-y:hidden;padding:0 1px 4px!important;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
+#campaigns .campaign-featured-card{flex:0 0 82%!important;min-height:0!important;height:145px!important;padding:9px!important}
+#campaigns .campaign-featured-media{height:62px!important;margin:-9px -9px 6px!important;border-radius:12px 12px 8px 8px!important}
+#campaigns .campaign-featured-fallback .campaign-platform-mark{width:36px!important;height:36px!important;font-size:18px!important}
+#campaigns .campaign-featured-card h3{margin:3px 0!important;font-size:12px!important}
+#campaigns .campaign-featured-card .campaign-featured-reward{font-size:16px!important}
+#campaigns .campaign-featured-card .campaign-start{min-height:29px!important;padding:0 10px!important;font-size:10px!important}
+#campaigns #campaignDiscoverPane{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow:hidden}
+#campaigns #campaignDiscoverPane[hidden],#campaigns #campaignAdvertisePane[hidden]{display:none!important}
+#campaigns #campaignList.discovery-feed{display:grid;grid-auto-rows:max-content;align-content:start;gap:7px;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 2px 12px 0;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#campaigns #campaignList.discovery-feed::-webkit-scrollbar,#campaigns #campaignAdvertisePane::-webkit-scrollbar{display:none}
+#campaigns #campaignAdvertisePane{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding-bottom:12px;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+#campaigns .campaign-featured[hidden]{display:none!important}
+#campaigns .campaign-promote-card{margin-bottom:8px}
+@media(max-height:700px){
+  #campaigns .campaign-featured{max-height:32%}
+  #campaigns .campaign-featured-card{height:126px!important}
+  #campaigns .campaign-featured-media{height:48px!important}
+}
+@media(max-width:390px){
+  #campaigns.section.active{padding-left:15px!important;padding-right:15px!important}
+  #campaigns .campaign-sticky-controls{margin-left:-15px!important;margin-right:-15px!important;padding-left:15px!important;padding-right:15px!important}
+}
 </style>
 </head>
 <body>
@@ -1928,12 +1979,14 @@ html:has(#tasks.active),body:has(#tasks.active){
         <div class="campaign-toolbar">
           <div class="campaign-search-row">
             <input id="campaignSearch" class="campaign-search-input" type="search" inputmode="search" enterkeyhint="search" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Search campaigns…" oninput="filterCampaigns()" onkeydown="if(event.key==='Enter'){this.blur();}" aria-label="Search campaigns">
-            <button id="campaignFilterToggle" class="campaign-search-toggle campaign-filter-toggle" type="button" aria-label="Show sort options" aria-expanded="false" onclick="toggleCampaignFilters()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"></path><circle cx="9" cy="6" r="1.5"></circle><circle cx="15" cy="12" r="1.5"></circle></svg></button>
+            <button id="campaignFilterToggle" class="campaign-search-toggle campaign-filter-toggle" type="button" aria-label="Show filters" aria-expanded="false" onclick="toggleCampaignFilters()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"></path><circle cx="9" cy="6" r="1.5"></circle><circle cx="15" cy="12" r="1.5"></circle></svg></button>
           </div>
-          <div class="campaign-categories" id="campaignCategories">
-            <button class="chip-action active" data-category="" onclick="setCampaignCategory('')">For you</button><button class="chip-action" data-category="telegram" onclick="setCampaignCategory('telegram')">Telegram</button><button class="chip-action" data-category="youtube" onclick="setCampaignCategory('youtube')">YouTube</button><button class="chip-action" data-category="facebook" onclick="setCampaignCategory('facebook')">Facebook</button><button class="chip-action" data-category="instagram" onclick="setCampaignCategory('instagram')">Instagram</button>
+          <div class="campaign-sort-panel" id="campaignSortPanel" hidden>
+            <div class="campaign-filter-group"><span>Platform</span><div class="campaign-categories" id="campaignCategories">
+              <button class="chip-action active" data-category="" onclick="setCampaignCategory('')">For you</button><button class="chip-action" data-category="telegram" onclick="setCampaignCategory('telegram')">Telegram</button><button class="chip-action" data-category="youtube" onclick="setCampaignCategory('youtube')">YouTube</button><button class="chip-action" data-category="facebook" onclick="setCampaignCategory('facebook')">Facebook</button><button class="chip-action" data-category="instagram" onclick="setCampaignCategory('instagram')">Instagram</button>
+            </div></div>
+            <div class="campaign-filter-group"><span>Sort by</span><div class="campaign-sort-row" role="group" aria-label="Sort campaigns"><button class="campaign-sort-chip active" data-sort="highest" type="button" onclick="setDiscoverySort('highest')">Highest reward</button><button class="campaign-sort-chip" data-sort="new" type="button" onclick="setDiscoverySort('new')">New</button><button class="campaign-sort-chip" data-sort="almost" type="button" onclick="setDiscoverySort('almost')">Almost full</button></div></div>
           </div>
-          <div class="campaign-sort-panel" id="campaignSortPanel" hidden><div class="campaign-sort-row" role="group" aria-label="Sort campaigns"><button class="campaign-sort-chip active" data-sort="highest" type="button" onclick="setDiscoverySort('highest')">Highest reward</button><button class="campaign-sort-chip" data-sort="new" type="button" onclick="setDiscoverySort('new')">New</button><button class="campaign-sort-chip" data-sort="almost" type="button" onclick="setDiscoverySort('almost')">Almost full</button></div></div>
 
         </div>
       </div>
@@ -4807,7 +4860,7 @@ function setDiscoverySort(sort){window.discoverySort=sort;document.querySelector
 function toggleCampaignFilters(){
   const panel=el("campaignSortPanel"),button=el("campaignFilterToggle");if(!panel||!button)return;
   const expanded=panel.hidden;panel.hidden=!expanded;button.setAttribute("aria-expanded",expanded?"true":"false");
-  button.setAttribute("aria-label",expanded?"Hide sort options":"Show sort options");
+  button.setAttribute("aria-label",expanded?"Hide filters":"Show filters");
   haptic("select");
 }
 
