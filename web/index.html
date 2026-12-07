@@ -4699,7 +4699,7 @@ function campaignCardMarkup(c,featured){
     const cover=c.image_url?'<div class="campaign-featured-media"><img src="'+esc(c.image_url)+'" alt="">'+mark+'</div>':'<div class="campaign-featured-media campaign-featured-fallback">'+mark+'</div>';
     return '<article class="campaign-featured-card">'+cover+'<div><span class="campaign-featured-platform">'+esc(c.platform||"Campaign")+'</span><h3>'+esc(c.title||"Featured campaign")+'</h3></div><div class="row"><strong class="campaign-featured-reward">$'+money(c.reward_usdt,3)+' USDT</strong>'+action+'</div></article>';
   }
-  const summary=String(c.description||c.task_label||"Complete this sponsored task to earn USDT.").replace(/\\s+/g," ").trim();
+  const summary=String(c.description||c.task_label||"Complete this sponsored task to earn USDT.").replace(/\s+/g," ").trim();
   return '<article class="panel discovery-card"><div class="campaign-card-main">'+image+'<div class="campaign-title-wrap"><div class="campaign-title-line"><h3>'+esc(c.title||"Campaign")+'</h3>'+(done?'<span class="campaign-complete-mark">✓</span>':'')+'</div><p class="campaign-short-line">'+esc(summary)+'</p></div><div class="campaign-reward-wrap"><div class="campaign-reward">$'+money(c.reward_usdt,3)+'</div><small class="campaign-points">'+Number(c.reward_points||0).toLocaleString()+' Points</small></div></div><div class="campaign-card-bottom"><div class="campaign-progress-wrap"><div class="campaign-progress"><span style="width:'+width+'%"></span></div><small class="campaign-slots">'+slots.toLocaleString()+' slots left</small></div>'+action+'</div>'+(c.preview?'<span class="campaign-preview-disclosure">No real reward · Preview only</span>':'')+'</article>';
 }
 function startFeaturedAutoScroll(track){
@@ -4726,8 +4726,8 @@ function renderDiscoveryCampaigns(campaigns){
   const normal=campaigns.filter(c=>!featured.includes(c)),completed=normal.filter(campaignIsCompleted),active=normal.filter(c=>!campaignIsCompleted(c)),sort=window.discoverySort||"highest";
   const byReward=(a,b)=>Number(b.reward_usdt||0)-Number(a.reward_usdt||0),byNew=(a,b)=>new Date(b.created_at||b.createdAt||b.created||0).getTime()-new Date(a.created_at||a.createdAt||a.created||0).getTime(),bySlots=(a,b)=>campaignSlotsLeft(a)-campaignSlotsLeft(b),sorter=sort==="new"?byNew:sort==="almost"?bySlots:byReward;
   active.sort(sorter);completed.sort(sorter);const ordered=active.concat(completed);
-  if(!ordered.length){box.innerHTML='<div class="campaign-empty"><div class="campaign-empty-mark">✦</div><strong>No campaigns here yet</strong><p>New opportunities will appear here as soon as they are available.</p><button type="button" onclick="setCampaignCategory(\\'\\')">Show all campaigns</button></div>';return;}
-  box.innerHTML=ordered.map(c=>campaignCardMarkup(c,false)).join("")+'<aside class="campaign-promote-card"><div><strong>Promote your channel</strong><small>Reach EarnWave users with a sponsored campaign</small></div><button type="button" onclick="setCampaignMode(\\'advertise\\')">Advertise</button></aside>';
+  if(!ordered.length){box.innerHTML='<div class="campaign-empty"><div class="campaign-empty-mark">✦</div><strong>No campaigns here yet</strong><p>New opportunities will appear here as soon as they are available.</p><button type="button" onclick="setCampaignCategory(\'\')">Show all campaigns</button></div>';return;}
+  box.innerHTML=ordered.map(c=>campaignCardMarkup(c,false)).join("")+'<aside class="campaign-promote-card"><div><strong>Promote your channel</strong><small>Reach EarnWave users with a sponsored campaign</small></div><button type="button" onclick="setCampaignMode(\'advertise\')">Advertise</button></aside>';
 }
 window.discoverySort=window.discoverySort||"highest";
 function setDiscoverySort(sort){window.discoverySort=sort;document.querySelectorAll("#campaigns .campaign-sort-chip").forEach(b=>b.classList.toggle("active",b.dataset.sort===sort));renderDiscoveryCampaigns(window.discoveryCampaignCache||[]);}
