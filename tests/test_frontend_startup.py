@@ -304,7 +304,11 @@ class TelegramShellAndCampaignScrollTests(unittest.TestCase):
 
     def test_campaign_cards_grow_to_content_and_banner_alone_has_fixed_ratio(self):
         self.assertIn('#campaigns .discovery-card{aspect-ratio:auto!important', WEB)
+        self.assertNotIn('aspect-ratio:4/5', WEB)
         self.assertIn('height:auto!important', WEB)
+        self.assertIn('grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:auto!important', WEB)
+        self.assertIn('gap:12px!important', WEB)
+        self.assertIn('width:calc(100% + 40px)!important;margin-left:-20px!important;margin-right:-20px!important;padding-left:16px!important;padding-right:16px!important', WEB)
         self.assertIn('aspect-ratio:16/10!important', WEB)
         self.assertIn('font-size:14.5px!important', WEB)
         self.assertIn('font-size:18px!important', WEB)
