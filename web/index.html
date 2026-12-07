@@ -4744,7 +4744,245 @@ function campaignCardMarkup(c,featured){
     return '<article class="campaign-featured-card">'+cover+'<div><span class="campaign-featured-platform">'+esc(c.platform||"Campaign")+'</span><h3>'+esc(c.title||"Featured campaign")+'</h3></div><div class="row"><strong class="campaign-featured-reward">$'+money(c.reward_usdt,3)+' USDT</strong>'+action+'</div></article>';
   }
   const summary=String(c.description||c.task_label||"Complete this sponsored task to earn USDT.").replace(/\s+/g," ").trim();
-  return '<article class="panel discovery-card"><div class="campaign-card-main">'+image+'<div class="campaign-title-wrap"><div class="campaign-title-line"><h3>'+esc(c.title||"Campaign")+'</h3>'+(done?'<span class="campaign-complete-mark">✓</span>':'')+'</div><p class="campaign-short-line">'+esc(summary)+'</p></div><div class="campaign-reward-wrap"><div class="campaign-reward">$'+money(c.reward_usdt,3)+'</div><small class="campaign-points">'+Number(c.reward_points||0).toLocaleString()+' Points</small></div></div><div class="campaign-card-bottom"><div class="campaign-progress-wrap"><div class="campaign-progress"><span style="width:'+width+'%"></span></div><small class="campaign-slots">'+slots.toLocaleString()+' slots left</small></div>'+action+'</div>'+(c.preview?'<span class="campaign-preview-disclosure">No real reward · Preview only</span>':'')+'</article>';
+  return '<article class="panel discovery-card"><div class="campaign-card-main">'+image+'<div class="campaign-title-wrap"><div class="campaign-title-line"><h3>'+esc(c.title||"Campaign")+'</h3>'+(done?'<span class="campaign-complete-mark">✓</span>':'')+'</div><p class="campaign-short-line">'+esc(summary)+'</p></div><div class="campaign-reward-wrap"><div class="campaign-reward">
+}
+function startFeaturedAutoScroll(track){
+  if(window.featuredAutoTimer){clearInterval(window.featuredAutoTimer);window.featuredAutoTimer=null;}
+  if(!track||track.children.length<2)return;
+  if(!track.dataset.autoBound){
+    const pause=()=>{window.featuredAutoPausedUntil=Date.now()+9000;};
+    track.addEventListener("pointerdown",pause,{passive:true});
+    track.addEventListener("touchstart",pause,{passive:true});
+    track.dataset.autoBound="1";
+  }
+  window.featuredAutoTimer=setInterval(()=>{
+    if(document.visibilityState!=="visible"||!el("campaigns")?.classList.contains("active")||Date.now()<(window.featuredAutoPausedUntil||0)||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const first=track.querySelector(".campaign-featured-card");if(!first)return;
+    const step=first.getBoundingClientRect().width+10,max=track.scrollWidth-track.clientWidth;
+    if(track.scrollLeft>=max-step/2)track.scrollTo({left:0,behavior:"smooth"});
+    else track.scrollTo({left:Math.min(max,track.scrollLeft+step),behavior:"smooth"});
+  },4500);
+}
+function renderDiscoveryCampaigns(campaigns){
+  const box=el("campaignList");if(!box)return;
+  const featured=campaigns.filter(c=>c.featured===true||c.boosted===true),featuredBox=el("campaignFeatured"),featuredTrack=el("campaignFeaturedTrack");
+  if(featuredBox&&featuredTrack){featuredBox.hidden=!featured.length;featuredTrack.innerHTML=featured.slice(0,4).map(c=>campaignCardMarkup(c,true)).join("");startFeaturedAutoScroll(featuredTrack);}
+  const normal=campaigns.filter(c=>!featured.includes(c)),completed=normal.filter(campaignIsCompleted),active=normal.filter(c=>!campaignIsCompleted(c)),sort=window.discoverySort||"highest";
+  const byReward=(a,b)=>Number(b.reward_usdt||0)-Number(a.reward_usdt||0),byNew=(a,b)=>new Date(b.created_at||b.createdAt||b.created||0).getTime()-new Date(a.created_at||a.createdAt||a.created||0).getTime(),bySlots=(a,b)=>campaignSlotsLeft(a)-campaignSlotsLeft(b),sorter=sort==="new"?byNew:sort==="almost"?bySlots:byReward;
+  active.sort(sorter);completed.sort(sorter);const ordered=active.concat(completed);
+  if(!ordered.length){box.innerHTML='<div class="campaign-empty"><div class="campaign-empty-mark">✦</div><strong>No campaigns here yet</strong><p>New opportunities will appear here as soon as they are available.</p><button type="button" onclick="setCampaignCategory(\'\')">Show all campaigns</button></div>';return;}
+  box.innerHTML=ordered.map(c=>campaignCardMarkup(c,false)).join("")+'<aside class="campaign-promote-card"><div><strong>Promote your channel</strong><small>Reach EarnWave users with a sponsored campaign</small></div><button type="button" onclick="setCampaignMode(\'advertise\')">Advertise</button></aside>';
+}
+window.discoverySort=window.discoverySort||"highest";
+function setDiscoverySort(sort){window.discoverySort=sort;document.querySelectorAll("#campaigns .campaign-sort-chip").forEach(b=>b.classList.toggle("active",b.dataset.sort===sort));renderDiscoveryCampaigns(window.discoveryCampaignCache||[]);}
+function toggleCampaignFilters(){
+  const filters=el("campaignCategories"),button=el("campaignFilterToggle");if(!filters||!button)return;
+  const expanded=filters.hidden;filters.hidden=!expanded;button.setAttribute("aria-expanded",expanded?"true":"false");
+  haptic("select");
+}
+
+function setCampaignMode(mode){
+  const discover=mode!=="advertise";
+  const discoverPane=el("campaignDiscoverPane"),advertisePane=el("campaignAdvertisePane"),discoverControls=el("campaignDiscoverControls");
+  if(discoverPane)discoverPane.hidden=!discover;
+  if(discoverControls)discoverControls.hidden=!discover;
+  if(advertisePane)advertisePane.hidden=discover;
+  const discoverTab=el("campaignDiscoverTab"),advertiseTab=el("campaignAdvertiseTab");
+  if(discoverTab)discoverTab.classList.toggle("active",discover);
+  if(advertiseTab)advertiseTab.classList.toggle("active",!discover);
+  if(!discover){loadMyCampaigns();refreshWallet();}
+  haptic("select");
+}
+function filterCampaigns(){loadCampaigns();}
+window.addEventListener("scroll",()=>{const section=el("campaigns");if(section&&section.classList.contains("active"))section.classList.toggle("campaign-scrolled",window.scrollY>34);},{passive:true});
+function openDiscoveryDestination(id){
+  const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));if(!c)return;
+  if(tg?.openLink)tg.openLink(c.url);else window.open(c.url,"_blank");
+}
+function openDiscoveryTelegram(id){
+  openDiscoveryDestination(id);
+  const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));
+  const card=document.querySelector('#campaignList .discovery-card button[onclick="openDiscoveryTelegram('+Number(id)+')"]');
+  if(card){card.textContent="Verify membership";card.setAttribute("onclick","submitDiscoveryCampaign("+Number(id)+",true)");}
+  setTimeout(()=>toast("Join the channel, return here and tap Verify membership."),250);
+}
+function openDiscoveryProof(id){const box=el("discoveryProof"+id);if(box)box.classList.toggle("hidden");openDiscoveryDestination(id);}
+async function submitDiscoveryCampaign(id,auto){
+  const proof=auto?"":(el("discoveryProofText"+id)?.value||"").trim();
+  if(!auto&&!proof)return toast("Add proof before submitting.",true);
+  try{const d=await api("/api/discovery/campaigns/"+id+"/submit",{method:"POST",body:JSON.stringify({proof})});toast(d.message||"Submitted.");await Promise.all([loadCampaigns(),loadMe()]);}
+  catch(e){toast(e.message,true);}
+}
+async function loadMyCampaigns(){
+  const box=el("myCampaignList");if(!box||!tg?.initData)return;
+  try{
+    const [d,legacy]=await Promise.all([api("/api/discovery/my-campaigns"),api("/api/my-campaigns").catch(()=>({campaigns:[]}))]);
+    const items=(d.campaigns||[]).map(c=>({...c,legacy:false}));
+    (legacy.campaigns||[]).forEach(c=>items.push({...c,platform:"Telegram",completed:c.joined,legacy:true}));
+    box.innerHTML=!items.length?'<p class="note">You have not created any campaigns yet.</p>':items.map(c=>'<div class="panel"><div class="row"><strong>'+esc(c.title)+'</strong><span class="badge">'+esc(c.status)+'</span></div><p class="note">'+esc(c.platform||"Telegram")+' · '+Number(c.completed||0)+'/'+Number(c.target||0)+' completions</p><div class="row"><span>Total advertiser charge</span><strong>'+money(c.gross_budget||c.budget,3)+' USDT</strong></div><div class="row"><span>EarnWave commission</span><strong>'+money(c.commission||0,3)+' USDT</strong></div><div class="row"><span>User reward pool / spent</span><strong>'+money(c.budget,3)+' / '+money(c.spent,3)+' USDT</strong></div><div class="row"><span>Remaining reward pool</span><strong>'+money(c.remaining,3)+' USDT</strong></div>'+((c.status==="pending"||c.status==="active")?'<button class="btn danger" type="button" onclick="cancelDiscoveryCampaign('+Number(c.id)+')">Cancel campaign</button>':'')+'</div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function cancelDiscoveryCampaign(id){
+  if(!confirm("Cancel this campaign? Unused funds will return to your advertiser wallet. Commission already earned on an approved campaign is not refundable."))return;
+  try{
+    const d=await api("/api/discovery/campaigns/"+id+"/cancel",{method:"POST",body:"{}"});
+    toast(d.message||"Campaign cancelled.");
+    await Promise.all([loadMyCampaigns(),loadCampaigns(),refreshWallet()]);
+  }catch(e){toast(e.message,true);}
+}
+async function loadDiscoveryAdmin(){
+  if(!isAdmin)return;
+  const panel=el("discoveryCampaignAdmin");if(panel)panel.classList.remove("hidden");
+  try{
+    const [campaigns,proofs]=await Promise.all([api("/api/admin/discovery/campaigns"),api("/api/admin/discovery/queue")]);
+    const cb=el("discoveryCampaignQueue"),pb=el("discoveryProofQueue");
+    if(cb)cb.innerHTML=!campaigns.items.length?'<p class="note">No campaigns awaiting approval.</p>':campaigns.items.map(c=>'<div class="discovery-admin-item"><strong>'+esc(c.title)+'</strong><p class="note">'+esc(c.platform)+' · '+esc(c.task_type)+' · '+c.target+' slots · Total '+money(c.gross_budget||c.budget,3)+' USDT · Commission '+money(c.commission||0,3)+' · Reward pool '+money(c.budget,3)+' USDT</p><p>'+esc(c.description)+'</p><p><a href="'+esc(c.target_url)+'" target="_blank" rel="noopener">Review campaign destination</a></p>'+(c.image_url?'<img src="'+esc(c.image_url)+'" style="width:100%;max-height:140px;object-fit:cover;border-radius:12px">':'')+'<div class="actions"><button class="btn success smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'approve\')">Publish</button><button class="btn danger smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'reject\')">Reject + refund</button></div></div>').join("");
+    if(pb)pb.innerHTML=!proofs.items.length?'<p class="note">No proof submissions awaiting review.</p>':proofs.items.map(p=>'<div class="discovery-admin-item"><strong>'+esc(p.title)+'</strong><p class="note">User '+p.user_id+' · '+p.reward_points+' Points</p><p>'+esc(p.proof)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewDiscoveryProof('+p.id+',\'approve\')">Approve & pay</button><button class="btn danger smallbtn" onclick="reviewDiscoveryProof('+p.id+',\'reject\')">Reject</button></div></div>').join("");
+  }catch(e){const cb=el("discoveryCampaignQueue");if(cb)cb.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function reviewDiscoveryCampaign(id,action){
+  if(!confirm(action==="approve"?"Publish this campaign?":"Reject and refund its reserved budget?"))return;
+  try{await api("/api/admin/discovery/campaign-review",{method:"POST",body:JSON.stringify({id,action})});toast("Campaign review saved.");await loadDiscoveryAdmin();await loadCampaigns();await refreshWallet();}
+  catch(e){toast(e.message,true);}
+}
+async function reviewDiscoveryProof(id,action){
+  if(!confirm(action==="approve"?"Approve proof and credit Points?":"Reject this proof?"))return;
+  try{await api("/api/admin/discovery/review",{method:"POST",body:JSON.stringify({id,action})});toast("Proof review saved.");await loadDiscoveryAdmin();await loadAdminSummary();}
+  catch(e){toast(e.message,true);}
+}
+
+async function openLegacyCampaign(id){
+  try{const d=await joinCampaign(id);const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));if(c)c.status=d.status||"pending";if(d.link){if(tg?.openLink)tg.openLink(d.link);else window.open(d.link,"_blank");}toast("Join the channel, then return and verify.");await loadCampaigns();}
+  catch(e){toast(e.message,true);}
+}
+async function verifyLegacyCampaign(id){
+  try{await verifyCampaign(id);await loadCampaigns();}
+  catch(e){toast(e.message,true);}
+}
+</script>
+<div id="vipLiveEffect" aria-hidden="true"></div>
+</body>
+</html>
++money(c.reward_usdt,3)+'</div><small class="campaign-points">'+Number(c.reward_points||0).toLocaleString()+' Points</small></div></div><div class="campaign-card-bottom"><div class="campaign-progress-wrap"><div class="campaign-progress"><span style="width:'+width+'%"></span></div><div class="campaign-meta-line"><small class="campaign-slots">'+slots.toLocaleString()+' slots left</small>'+(c.preview?'<span class="campaign-preview-disclosure">No real reward · Preview only</span>':'')+'</div></div>'+action+'</div></article>';
+}
+function startFeaturedAutoScroll(track){
+  if(window.featuredAutoTimer){clearInterval(window.featuredAutoTimer);window.featuredAutoTimer=null;}
+  if(!track||track.children.length<2)return;
+  if(!track.dataset.autoBound){
+    const pause=()=>{window.featuredAutoPausedUntil=Date.now()+9000;};
+    track.addEventListener("pointerdown",pause,{passive:true});
+    track.addEventListener("touchstart",pause,{passive:true});
+    track.dataset.autoBound="1";
+  }
+  window.featuredAutoTimer=setInterval(()=>{
+    if(document.visibilityState!=="visible"||!el("campaigns")?.classList.contains("active")||Date.now()<(window.featuredAutoPausedUntil||0)||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const first=track.querySelector(".campaign-featured-card");if(!first)return;
+    const step=first.getBoundingClientRect().width+10,max=track.scrollWidth-track.clientWidth;
+    if(track.scrollLeft>=max-step/2)track.scrollTo({left:0,behavior:"smooth"});
+    else track.scrollTo({left:Math.min(max,track.scrollLeft+step),behavior:"smooth"});
+  },4500);
+}
+function renderDiscoveryCampaigns(campaigns){
+  const box=el("campaignList");if(!box)return;
+  const featured=campaigns.filter(c=>c.featured===true||c.boosted===true),featuredBox=el("campaignFeatured"),featuredTrack=el("campaignFeaturedTrack");
+  if(featuredBox&&featuredTrack){featuredBox.hidden=!featured.length;featuredTrack.innerHTML=featured.slice(0,4).map(c=>campaignCardMarkup(c,true)).join("");startFeaturedAutoScroll(featuredTrack);}
+  const normal=campaigns.filter(c=>!featured.includes(c)),completed=normal.filter(campaignIsCompleted),active=normal.filter(c=>!campaignIsCompleted(c)),sort=window.discoverySort||"highest";
+  const byReward=(a,b)=>Number(b.reward_usdt||0)-Number(a.reward_usdt||0),byNew=(a,b)=>new Date(b.created_at||b.createdAt||b.created||0).getTime()-new Date(a.created_at||a.createdAt||a.created||0).getTime(),bySlots=(a,b)=>campaignSlotsLeft(a)-campaignSlotsLeft(b),sorter=sort==="new"?byNew:sort==="almost"?bySlots:byReward;
+  active.sort(sorter);completed.sort(sorter);const ordered=active.concat(completed);
+  if(!ordered.length){box.innerHTML='<div class="campaign-empty"><div class="campaign-empty-mark">✦</div><strong>No campaigns here yet</strong><p>New opportunities will appear here as soon as they are available.</p><button type="button" onclick="setCampaignCategory(\'\')">Show all campaigns</button></div>';return;}
+  box.innerHTML=ordered.map(c=>campaignCardMarkup(c,false)).join("")+'<aside class="campaign-promote-card"><div><strong>Promote your channel</strong><small>Reach EarnWave users with a sponsored campaign</small></div><button type="button" onclick="setCampaignMode(\'advertise\')">Advertise</button></aside>';
+}
+window.discoverySort=window.discoverySort||"highest";
+function setDiscoverySort(sort){window.discoverySort=sort;document.querySelectorAll("#campaigns .campaign-sort-chip").forEach(b=>b.classList.toggle("active",b.dataset.sort===sort));renderDiscoveryCampaigns(window.discoveryCampaignCache||[]);}
+function toggleCampaignFilters(){
+  const filters=el("campaignCategories"),button=el("campaignFilterToggle");if(!filters||!button)return;
+  const expanded=filters.hidden;filters.hidden=!expanded;button.setAttribute("aria-expanded",expanded?"true":"false");
+  haptic("select");
+}
+
+function setCampaignMode(mode){
+  const discover=mode!=="advertise";
+  const discoverPane=el("campaignDiscoverPane"),advertisePane=el("campaignAdvertisePane"),discoverControls=el("campaignDiscoverControls");
+  if(discoverPane)discoverPane.hidden=!discover;
+  if(discoverControls)discoverControls.hidden=!discover;
+  if(advertisePane)advertisePane.hidden=discover;
+  const discoverTab=el("campaignDiscoverTab"),advertiseTab=el("campaignAdvertiseTab");
+  if(discoverTab)discoverTab.classList.toggle("active",discover);
+  if(advertiseTab)advertiseTab.classList.toggle("active",!discover);
+  if(!discover){loadMyCampaigns();refreshWallet();}
+  haptic("select");
+}
+function filterCampaigns(){loadCampaigns();}
+window.addEventListener("scroll",()=>{const section=el("campaigns");if(section&&section.classList.contains("active"))section.classList.toggle("campaign-scrolled",window.scrollY>34);},{passive:true});
+function openDiscoveryDestination(id){
+  const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));if(!c)return;
+  if(tg?.openLink)tg.openLink(c.url);else window.open(c.url,"_blank");
+}
+function openDiscoveryTelegram(id){
+  openDiscoveryDestination(id);
+  const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));
+  const card=document.querySelector('#campaignList .discovery-card button[onclick="openDiscoveryTelegram('+Number(id)+')"]');
+  if(card){card.textContent="Verify membership";card.setAttribute("onclick","submitDiscoveryCampaign("+Number(id)+",true)");}
+  setTimeout(()=>toast("Join the channel, return here and tap Verify membership."),250);
+}
+function openDiscoveryProof(id){const box=el("discoveryProof"+id);if(box)box.classList.toggle("hidden");openDiscoveryDestination(id);}
+async function submitDiscoveryCampaign(id,auto){
+  const proof=auto?"":(el("discoveryProofText"+id)?.value||"").trim();
+  if(!auto&&!proof)return toast("Add proof before submitting.",true);
+  try{const d=await api("/api/discovery/campaigns/"+id+"/submit",{method:"POST",body:JSON.stringify({proof})});toast(d.message||"Submitted.");await Promise.all([loadCampaigns(),loadMe()]);}
+  catch(e){toast(e.message,true);}
+}
+async function loadMyCampaigns(){
+  const box=el("myCampaignList");if(!box||!tg?.initData)return;
+  try{
+    const [d,legacy]=await Promise.all([api("/api/discovery/my-campaigns"),api("/api/my-campaigns").catch(()=>({campaigns:[]}))]);
+    const items=(d.campaigns||[]).map(c=>({...c,legacy:false}));
+    (legacy.campaigns||[]).forEach(c=>items.push({...c,platform:"Telegram",completed:c.joined,legacy:true}));
+    box.innerHTML=!items.length?'<p class="note">You have not created any campaigns yet.</p>':items.map(c=>'<div class="panel"><div class="row"><strong>'+esc(c.title)+'</strong><span class="badge">'+esc(c.status)+'</span></div><p class="note">'+esc(c.platform||"Telegram")+' · '+Number(c.completed||0)+'/'+Number(c.target||0)+' completions</p><div class="row"><span>Total advertiser charge</span><strong>'+money(c.gross_budget||c.budget,3)+' USDT</strong></div><div class="row"><span>EarnWave commission</span><strong>'+money(c.commission||0,3)+' USDT</strong></div><div class="row"><span>User reward pool / spent</span><strong>'+money(c.budget,3)+' / '+money(c.spent,3)+' USDT</strong></div><div class="row"><span>Remaining reward pool</span><strong>'+money(c.remaining,3)+' USDT</strong></div>'+((c.status==="pending"||c.status==="active")?'<button class="btn danger" type="button" onclick="cancelDiscoveryCampaign('+Number(c.id)+')">Cancel campaign</button>':'')+'</div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function cancelDiscoveryCampaign(id){
+  if(!confirm("Cancel this campaign? Unused funds will return to your advertiser wallet. Commission already earned on an approved campaign is not refundable."))return;
+  try{
+    const d=await api("/api/discovery/campaigns/"+id+"/cancel",{method:"POST",body:"{}"});
+    toast(d.message||"Campaign cancelled.");
+    await Promise.all([loadMyCampaigns(),loadCampaigns(),refreshWallet()]);
+  }catch(e){toast(e.message,true);}
+}
+async function loadDiscoveryAdmin(){
+  if(!isAdmin)return;
+  const panel=el("discoveryCampaignAdmin");if(panel)panel.classList.remove("hidden");
+  try{
+    const [campaigns,proofs]=await Promise.all([api("/api/admin/discovery/campaigns"),api("/api/admin/discovery/queue")]);
+    const cb=el("discoveryCampaignQueue"),pb=el("discoveryProofQueue");
+    if(cb)cb.innerHTML=!campaigns.items.length?'<p class="note">No campaigns awaiting approval.</p>':campaigns.items.map(c=>'<div class="discovery-admin-item"><strong>'+esc(c.title)+'</strong><p class="note">'+esc(c.platform)+' · '+esc(c.task_type)+' · '+c.target+' slots · Total '+money(c.gross_budget||c.budget,3)+' USDT · Commission '+money(c.commission||0,3)+' · Reward pool '+money(c.budget,3)+' USDT</p><p>'+esc(c.description)+'</p><p><a href="'+esc(c.target_url)+'" target="_blank" rel="noopener">Review campaign destination</a></p>'+(c.image_url?'<img src="'+esc(c.image_url)+'" style="width:100%;max-height:140px;object-fit:cover;border-radius:12px">':'')+'<div class="actions"><button class="btn success smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'approve\')">Publish</button><button class="btn danger smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'reject\')">Reject + refund</button></div></div>').join("");
+    if(pb)pb.innerHTML=!proofs.items.length?'<p class="note">No proof submissions awaiting review.</p>':proofs.items.map(p=>'<div class="discovery-admin-item"><strong>'+esc(p.title)+'</strong><p class="note">User '+p.user_id+' · '+p.reward_points+' Points</p><p>'+esc(p.proof)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewDiscoveryProof('+p.id+',\'approve\')">Approve & pay</button><button class="btn danger smallbtn" onclick="reviewDiscoveryProof('+p.id+',\'reject\')">Reject</button></div></div>').join("");
+  }catch(e){const cb=el("discoveryCampaignQueue");if(cb)cb.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function reviewDiscoveryCampaign(id,action){
+  if(!confirm(action==="approve"?"Publish this campaign?":"Reject and refund its reserved budget?"))return;
+  try{await api("/api/admin/discovery/campaign-review",{method:"POST",body:JSON.stringify({id,action})});toast("Campaign review saved.");await loadDiscoveryAdmin();await loadCampaigns();await refreshWallet();}
+  catch(e){toast(e.message,true);}
+}
+async function reviewDiscoveryProof(id,action){
+  if(!confirm(action==="approve"?"Approve proof and credit Points?":"Reject this proof?"))return;
+  try{await api("/api/admin/discovery/review",{method:"POST",body:JSON.stringify({id,action})});toast("Proof review saved.");await loadDiscoveryAdmin();await loadAdminSummary();}
+  catch(e){toast(e.message,true);}
+}
+
+async function openLegacyCampaign(id){
+  try{const d=await joinCampaign(id);const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));if(c)c.status=d.status||"pending";if(d.link){if(tg?.openLink)tg.openLink(d.link);else window.open(d.link,"_blank");}toast("Join the channel, then return and verify.");await loadCampaigns();}
+  catch(e){toast(e.message,true);}
+}
+async function verifyLegacyCampaign(id){
+  try{await verifyCampaign(id);await loadCampaigns();}
+  catch(e){toast(e.message,true);}
+}
+</script>
+<div id="vipLiveEffect" aria-hidden="true"></div>
+</body>
+</html>
++money(c.reward_usdt,3)+'</div><small class="campaign-points">'+Number(c.reward_points||0).toLocaleString()+' Points</small></div></div><div class="campaign-card-bottom"><div class="campaign-progress-wrap"><div class="campaign-progress"><span style="width:'+width+'%"></span></div><div class="campaign-meta-line"><small class="campaign-slots">'+slots.toLocaleString()+' slots left</small>'+(c.preview?'<span class="campaign-preview-disclosure">No real reward · Preview only</span>':'')+'</div></div>'+action+'</div></article>';
 }
 function startFeaturedAutoScroll(track){
   if(window.featuredAutoTimer){clearInterval(window.featuredAutoTimer);window.featuredAutoTimer=null;}
