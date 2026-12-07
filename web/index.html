@@ -5416,7 +5416,7 @@ async function loadCampaigns(){
       .map(c=>({id:c.id,title:c.title,description:"Join this public Telegram channel and verify membership to earn your reward.",platform:"Telegram",category:"telegram",task_type:"legacy_channel",task_label:"Telegram Channel Join",url:c.link,image_url:"",target:c.target,completed:c.joined,reward_usdt:c.reward,reward_points:Math.floor(Number(c.reward)*1000),status:c.status||"",legacy:true}));
     const realCampaigns=modern.concat(legacy);
     const demoExamples=[
-      {id:-901,title:"Aether Pay Official",description:"Demo campaign example for a Telegram channel. This card is a preview only and cannot be joined for rewards.",platform:"Telegram",category:"telegram",task_type:"telegram_channel",task_label:"Telegram Channel",url:"",image_url:"",target:1420,completed:0,reward_usdt:0.35,reward_points:350,preview:true},
+      {id:-901,title:"Aether Pay Official",description:"Demo campaign example for a Telegram channel. This card is a preview only and cannot be joined for rewards.",platform:"Telegram",category:"telegram",task_type:"telegram_channel",task_label:"Telegram Channel",url:"",image_url:"",target:1420,completed:0,preview_meta:"1,420 example spots",reward_usdt:0.35,reward_points:350,preview:true},
       {id:-902,title:"Kova Labs on X",description:"Demo campaign example for a social media task. This card is a preview only and cannot be joined for rewards.",platform:"Social",category:"other",task_type:"custom",task_label:"Social Media",url:"",image_url:"",target:0,completed:0,reward_usdt:0.22,reward_points:220,preview:true},
       {id:-903,title:"Explore Pulse Cloud",description:"Demo campaign example for a website visit. This card is a preview only and cannot be joined for rewards.",platform:"Website",category:"other",task_type:"website_visit",task_label:"Website Visit",url:"",image_url:"",target:0,completed:0,reward_usdt:0.15,reward_points:150,preview:true}
     ];
@@ -5718,7 +5718,7 @@ window.addEventListener("scroll",()=>{
 </body>
 </html>
 +money(c.reward_usdt,3)+'</strong><small>'+Number(c.reward_points||0).toLocaleString()+' Points</small>';
-  const footer=c.preview?'<small class="campaign-slots">Example listing</small>'+action:'<small class="campaign-slots">'+slots.toLocaleString()+' left</small>'+action;
+  const footer=c.preview?'<small class="campaign-slots">'+esc(c.preview_meta||"Example listing")+'</small>'+action:'<small class="campaign-slots">'+slots.toLocaleString()+' left</small>'+action;
   return '<article class="panel discovery-card">'+cover+'<div class="campaign-card-content"><div class="campaign-title-line"><h3>'+esc(c.title||"Campaign")+'</h3>'+(done?'<span class="campaign-complete-mark">✓</span>':'')+'</div><div class="campaign-card-reward">'+reward+'</div><div class="campaign-card-footer">'+footer+'</div>'+(c.preview?'<span class="campaign-preview-disclosure">Preview only · No real reward</span>':'')+'</div></article>';
 }
 function renderDiscoveryCampaigns(campaigns){
