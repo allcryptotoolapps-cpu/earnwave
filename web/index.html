@@ -2026,6 +2026,19 @@ body{-webkit-overflow-scrolling:touch}
   #campaigns #campaignList.discovery-feed{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
+
+/* Restore native iOS momentum + rubber-band scrolling; keep horizontal overflow clipped only. */
+html,body{
+  overscroll-behavior-y:auto!important;
+  overscroll-behavior-x:none!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+body{touch-action:pan-y}
+#campaigns.section.active{
+  overscroll-behavior-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+
 </style>
 </head>
 <body>
