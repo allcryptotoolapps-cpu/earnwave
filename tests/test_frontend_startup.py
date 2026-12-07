@@ -347,3 +347,21 @@ class RegressionRecoveryTests(unittest.TestCase):
         self.assertIn('min-height:44px;padding:0 11px', WEB)
         self.assertIn('gap:12px', WEB)
         self.assertIn('Preview only · No real reward', WEB)
+
+
+class CampaignContentRailTests(unittest.TestCase):
+    def test_campaign_controls_stay_inside_shared_content_rails(self):
+        self.assertIn("Campaigns content-rail correction", WEB)
+        self.assertIn("#campaigns .campaign-sticky-controls{", WEB)
+        self.assertIn("margin-left:0!important", WEB)
+        self.assertIn("margin-right:0!important", WEB)
+        self.assertIn("#campaigns .campaign-search-row{", WEB)
+        self.assertIn("flex:1 1 0!important", WEB)
+        self.assertIn("#campaigns .campaign-filter-toggle{", WEB)
+        self.assertIn("padding-bottom:calc(36px + var(--sab))!important", WEB)
+        # The correction must not replace native page scrolling or card geometry.
+        self.assertIn("overscroll-behavior-y:auto!important", WEB)
+        self.assertIn("-webkit-overflow-scrolling:touch", WEB)
+        self.assertIn("grid-template-columns:repeat(2,minmax(0,1fr))!important", WEB)
+        self.assertIn("aspect-ratio:16/9!important", WEB)
+        self.assertIn("aspect-ratio:4/5!important", WEB)
