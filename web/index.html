@@ -1604,10 +1604,17 @@ html:has(#tasks.active),body:has(#tasks.active){
 #campaigns .campaign-sticky-controls{position:sticky;top:var(--sat);z-index:16;margin:0 -20px 12px;padding:8px 20px 10px;background:linear-gradient(180deg,rgba(7,11,22,.98),rgba(7,11,22,.94));border-bottom:1px solid rgba(148,163,184,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 #campaigns .campaign-mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 0 9px;padding:4px;border:1px solid rgba(148,163,184,.16);border-radius:15px;background:#111827;box-shadow:none}
 #campaigns .campaign-mode-tabs .chip-action{min-height:44px;border:1px solid transparent;border-radius:11px;background:transparent;color:#9CA3AF;font-size:13px}
+#campaigns .campaign-mode-tabs .chip-action svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#campaigns .campaign-mode-tabs .chip-action span{display:inline-block}
 #campaigns .campaign-mode-tabs .chip-action.active{background:rgba(232,181,74,.13);border-color:rgba(232,181,74,.3);color:#F5D58C;box-shadow:none}
 #campaigns #campaignDiscoverControls[hidden]{display:none!important}
 #campaigns .campaign-toolbar{display:grid;gap:8px;margin:0;padding:0;border:0;border-radius:0;background:transparent}
-#campaigns .campaign-search-row{display:flex;align-items:center;gap:8px;min-height:40px}
+#campaigns .campaign-search-row{display:flex;align-items:center;gap:8px;min-height:44px}
+#campaigns .campaign-search-row .campaign-search-input{width:100%;min-width:0;flex:1;height:44px;min-height:44px;padding:0 14px;border:1px solid rgba(148,163,184,.2);border-radius:13px;background:#111827;color:#F3F4F6;font-size:14px;opacity:1;pointer-events:auto}
+#campaigns .campaign-search-row .campaign-search-input::placeholder{color:#7D8798}
+#campaigns .campaign-filter-toggle{width:44px;height:44px;flex-basis:44px}
+#campaigns .campaign-filter-toggle[aria-expanded="true"]{border-color:rgba(232,181,74,.4);background:rgba(232,181,74,.12);color:#F2D28A}
+#campaigns .campaign-categories[hidden]{display:none!important}
 #campaigns .campaign-search-toggle{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border:1px solid rgba(148,163,184,.2);border-radius:13px;background:#111827;color:#E5E7EB}
 #campaigns .campaign-search-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 #campaigns .campaign-search-input{width:0;min-width:0;height:40px;min-height:40px;padding:0;border:0;opacity:0;pointer-events:none;background:#111827;font-size:14px;transition:width .2s ease,opacity .18s ease,padding .2s ease}
@@ -1627,7 +1634,6 @@ html:has(#tasks.active),body:has(#tasks.active){
 #campaigns .campaign-featured-media>.campaign-platform-mark{position:absolute;left:12px;bottom:12px;z-index:1;width:30px;height:30px;border:1px solid rgba(255,255,255,.22);border-radius:9px;font-size:15px}
 #campaigns .campaign-featured-fallback{display:grid;place-items:center}
 #campaigns .campaign-featured-fallback .campaign-platform-mark{position:relative;left:auto;bottom:auto;width:52px;height:52px;border-radius:16px;font-size:24px}
-#campaigns .campaign-featured-card{min-height:274px}
 #campaigns .campaign-media-fallback{justify-content:center;border-radius:12px;background:linear-gradient(145deg,#1C2D46,#182235)}
 #campaigns .campaign-media-fallback .campaign-platform-mark{position:static;width:40px;height:40px;border-radius:12px}
 #campaigns .campaign-featured-card{flex-basis:82%;min-height:228px;padding:13px;overflow:hidden}
@@ -1640,6 +1646,7 @@ html:has(#tasks.active),body:has(#tasks.active){
 #campaigns .campaign-featured-card h3{margin:7px 0 3px;color:#F3F4F6;font-size:14px;line-height:1.25}
 #campaigns .campaign-featured-card .campaign-featured-reward{color:#E8B54A;font-size:20px;font-weight:800}
 #campaigns .campaign-featured-card .campaign-featured-platform{color:#8B97AA;font-size:10px}
+#campaigns .campaign-featured-card{flex-basis:82%;min-height:228px;padding:13px;overflow:hidden}
 #campaigns .discovery-feed{display:grid;gap:8px}
 #campaigns .discovery-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;min-height:100px;padding:10px 11px!important;border:1px solid rgba(148,163,184,.13);border-radius:15px;background:#111827;box-shadow:0 5px 16px rgba(0,0,0,.13)}
 #campaigns .campaign-card-main{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:9px;min-width:0}
@@ -1855,16 +1862,17 @@ html:has(#tasks.active),body:has(#tasks.active){
     <div class="intro campaign-intro"><span class="eyebrow">EarnWave Marketplace</span><h1>Campaigns</h1><p class="lede">Discover sponsored tasks or manage campaigns you advertise.</p></div>
     <div class="campaign-sticky-controls">
       <div class="campaign-mode-tabs" role="tablist" aria-label="Campaign workspace">
-        <button class="chip-action active" id="campaignDiscoverTab" type="button" onclick="setCampaignMode('discover')">Discover</button>
-        <button class="chip-action" id="campaignAdvertiseTab" type="button" onclick="setCampaignMode('advertise')">Advertise</button>
+        <button class="chip-action active" id="campaignDiscoverTab" type="button" onclick="setCampaignMode('discover')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"></path></svg><span>Discover</span></button>
+        <button class="chip-action" id="campaignAdvertiseTab" type="button" onclick="setCampaignMode('advertise')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 12-5v14L3 14z"></path><path d="M15 9h3a3 3 0 0 1 0 6h-3M6 15l1.5 5h3L9 16"></path></svg><span>Advertise</span></button>
       </div>
       <div id="campaignDiscoverControls">
         <div class="campaign-toolbar">
           <div class="campaign-search-row">
-            <button id="campaignSearchToggle" class="campaign-search-toggle" type="button" aria-label="Search campaigns" aria-expanded="false" onclick="toggleCampaignSearch()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg></button>
-            <input id="campaignSearch" class="campaign-search-input" type="search" placeholder="Search campaigns…" oninput="filterCampaigns()" aria-label="Search campaigns"><span class="campaign-search-hint">Find a campaign</span>
+            <input id="campaignSearch" class="campaign-search-input" type="search" placeholder="Search campaigns…" oninput="filterCampaigns()" aria-label="Search campaigns">
+            <button id="campaignFilterToggle" class="campaign-search-toggle campaign-filter-toggle" type="button" aria-label="Show platform filters" aria-expanded="false" onclick="toggleCampaignFilters()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"></path><circle cx="9" cy="6" r="1.5"></circle><circle cx="15" cy="12" r="1.5"></circle></svg></button>
           </div>
-          <div class="campaign-categories" id="campaignCategories">
+          <div class="campaign-sort-row" role="group" aria-label="Sort campaigns"><button class="campaign-sort-chip active" data-sort="highest" type="button" onclick="setDiscoverySort('highest')">Highest reward</button><button class="campaign-sort-chip" data-sort="new" type="button" onclick="setDiscoverySort('new')">New</button><button class="campaign-sort-chip" data-sort="almost" type="button" onclick="setDiscoverySort('almost')">Almost full</button></div>
+          <div class="campaign-categories" id="campaignCategories" hidden>
             <button class="chip-action active" data-category="" onclick="setCampaignCategory('')">For you</button><button class="chip-action" data-category="telegram" onclick="setCampaignCategory('telegram')">Telegram</button><button class="chip-action" data-category="youtube" onclick="setCampaignCategory('youtube')">YouTube</button><button class="chip-action" data-category="facebook" onclick="setCampaignCategory('facebook')">Facebook</button><button class="chip-action" data-category="instagram" onclick="setCampaignCategory('instagram')">Instagram</button><button class="chip-action" data-category="website" onclick="setCampaignCategory('website')">Website</button><button class="chip-action" data-category="apps" onclick="setCampaignCategory('apps')">Apps</button><button class="chip-action" data-category="other" onclick="setCampaignCategory('other')">Other</button>
           </div>
           <div class="campaign-sort-row" role="group" aria-label="Sort campaigns"><button class="campaign-sort-chip active" data-sort="highest" type="button" onclick="setDiscoverySort('highest')">Highest reward</button><button class="campaign-sort-chip" data-sort="new" type="button" onclick="setDiscoverySort('new')">New</button><button class="campaign-sort-chip" data-sort="almost" type="button" onclick="setDiscoverySort('almost')">Almost full</button></div>
@@ -1872,7 +1880,7 @@ html:has(#tasks.active),body:has(#tasks.active){
       </div>
     </div>
     <div id="campaignDiscoverPane">
-      <section id="campaignFeatured" class="campaign-featured" hidden aria-label="Featured campaigns"><div class="campaign-featured-heading"><span>Featured</span><small>Hand-picked opportunities</small></div><div id="campaignFeaturedTrack" class="campaign-featured-track"></div></section>
+      <section id="campaignFeatured" class="campaign-featured" hidden aria-label="Featured campaigns"><div class="campaign-featured-heading"><span>Featured Ads</span><small>Swipe to explore</small></div><div id="campaignFeaturedTrack" class="campaign-featured-track"></div></section>
       <div id="campaignList" class="discovery-feed"><div class="campaign-skeleton" aria-hidden="true"><span></span><i></i><b></b></div><div class="campaign-skeleton" aria-hidden="true"><span></span><i></i><b></b></div><div class="campaign-skeleton" aria-hidden="true"><span></span><i></i><b></b></div></div>
     </div>
     <div id="campaignAdvertisePane" hidden>
@@ -4735,10 +4743,10 @@ function renderDiscoveryCampaigns(campaigns){
 }
 window.discoverySort=window.discoverySort||"highest";
 function setDiscoverySort(sort){window.discoverySort=sort;document.querySelectorAll("#campaigns .campaign-sort-chip").forEach(b=>b.classList.toggle("active",b.dataset.sort===sort));renderDiscoveryCampaigns(window.discoveryCampaignCache||[]);}
-function toggleCampaignSearch(){
-  const row=document.querySelector("#campaigns .campaign-search-row"),input=el("campaignSearch"),button=el("campaignSearchToggle");if(!row||!input)return;
-  const expanded=!row.classList.contains("expanded");row.classList.toggle("expanded",expanded);if(button)button.setAttribute("aria-expanded",expanded?"true":"false");
-  if(expanded)input.focus();else{input.value="";filterCampaigns();}
+function toggleCampaignFilters(){
+  const filters=el("campaignCategories"),button=el("campaignFilterToggle");if(!filters||!button)return;
+  const expanded=filters.hidden;filters.hidden=!expanded;button.setAttribute("aria-expanded",expanded?"true":"false");
+  haptic("select");
 }
 
 function setCampaignMode(mode){
