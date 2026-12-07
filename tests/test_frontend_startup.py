@@ -220,10 +220,11 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
         section = WEB[start:WEB.index('<div id="campaignAdvertisePane"', start)]
         for marker in ('campaign-sticky-controls', 'campaignDiscoverControls', 'campaignSearch',
                        'campaignFilterToggle', 'toggleCampaignFilters()', 'campaignDiscoverTab',
-                       'campaignAdvertiseTab', 'campaignFeatured', 'campaignFeaturedTrack',
-                       'campaign-sort-row', 'campaignSortPanel', 'Show sort options',
-                       'Highest reward', 'Almost full', 'campaignList', 'Featured Ads'):
+                       'campaignAdvertiseTab', 'campaign-sort-row', 'campaignSortPanel',
+                       'Highest reward', 'Almost full', 'campaignList'):
             self.assertIn(marker, section)
+        self.assertNotIn('campaignFeatured', section)
+        self.assertNotIn('Featured Ads', section)
 
     def test_campaign_styles_are_scoped_and_use_requested_palette(self):
         css = WEB[WEB.index('/* Campaigns Discover premium redesign'):WEB.index('</style>')]
@@ -239,24 +240,19 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
         self.assertIn('Keep Campaigns in a stable document flow', WEB)
         self.assertNotIn('campaign-scrolled .campaign-intro{display:none}', css)
 
-    def test_campaign_rendering_uses_existing_actions_and_optional_featured_flags(self):
-        self.assertIn('No real reward · Preview only', WEB)
+    def test_campaign_rendering_uses_square_grid_and_existing_actions(self):
+        self.assertIn('Preview only · No real reward', WEB)
         for handler in ('openDiscoveryTelegram(', 'openDiscoveryProof(', 'openLegacyCampaign(', 'verifyLegacyCampaign('):
             self.assertIn(handler, WEB)
-        self.assertIn('c.featured===true||c.boosted===true', WEB)
+        self.assertNotIn('c.featured===true||c.boosted===true', WEB)
+        self.assertNotIn('function startFeaturedAutoScroll', WEB)
+        self.assertNotIn('campaignFeaturedTrack', WEB)
         self.assertIn('campaignIsCompleted', WEB)
         self.assertIn('campaign-promote-card', WEB)
         self.assertIn('function campaignPlatformMark(c)', WEB)
-        self.assertIn('data-category="telegram"', WEB)
-        self.assertIn('data-category="youtube"', WEB)
-        self.assertIn('data-category="facebook"', WEB)
-        self.assertIn('background:#229ED9', WEB)
-        self.assertIn('background:#FF0033', WEB)
-        self.assertIn('min-height:34px', WEB)
-        self.assertIn('gap:5px', WEB)
-        self.assertNotIn('#382c59', WEB)
-        self.assertIn('function startFeaturedAutoScroll', WEB)
-        self.assertIn('},4500);', WEB)
-        self.assertIn('campaign-featured-fallback', WEB)
-        self.assertIn('campaign-media-fallback', WEB)
-        self.assertIn('ordered.map(c=>campaignCardMarkup(c,false)).join("")+', WEB)
+        self.assertIn('campaign-card-cover', WEB)
+        self.assertIn('campaign-default-cover', WEB)
+        self.assertIn('aspect-ratio:1/1', WEB)
+        self.assertIn('aspect-ratio:16/9', WEB)
+        self.assertIn('grid-template-columns:repeat(2,minmax(0,1fr))', WEB)
+        self.assertIn('ordered.map(c=>campaignCardMarkup(c)).join("")+', WEB)
