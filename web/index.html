@@ -2249,6 +2249,32 @@ body{
   line-height:1.4!important;
   color:#A9B3C7!important;
 }
+
+/* Country insights and feature lock UI — scoped to the relevant surfaces. */
+#campaigns .audience-insights{margin:0 0 14px;padding:14px;background:linear-gradient(145deg,#182235,#111827);border-color:rgba(148,163,184,.18)}
+#campaigns .audience-insights-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#campaigns .audience-insights-head h3{margin:0;font-size:16px}
+#campaigns .audience-insights-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+#campaigns .audience-insights-summary .stat{min-width:0;padding:10px;border-radius:12px}
+#campaigns .audience-insights-summary .stat small{font-size:9px;letter-spacing:.04em}
+#campaigns .audience-insights-summary .stat strong{font-size:19px;margin-top:5px}
+#campaigns .audience-country-list{border-top:1px solid var(--line)}
+#campaigns .audience-country-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+#campaigns .audience-country-row:last-child{border-bottom:0}
+#campaigns .audience-country-name{font-size:13px;font-weight:700}
+#campaigns .audience-country-meta{margin-top:3px;color:var(--muted);font-size:10px;line-height:1.5}
+#campaigns .audience-country-total{text-align:right;white-space:nowrap;font-size:14px;font-weight:750}
+#campaigns .audience-country-total small{display:block;margin-top:2px;color:var(--muted);font-size:10px;font-weight:500}
+.nav-btn[data-page="leaderboard"].is-locked{opacity:.52}
+.nav-btn .nav-lock-mark{display:none;font-size:9px;line-height:1}
+.nav-btn[data-page="leaderboard"].is-locked .nav-lock-mark{display:block}
+#leaderboard .leaderboard-locked-state{text-align:center;padding:34px 18px}
+#leaderboard .leaderboard-locked-state .lock-symbol{width:56px;height:56px;margin:0 auto 14px;display:grid;place-items:center;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid var(--line);font-size:25px}
+#adminFeatureLockPanel .feature-lock-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+#adminFeatureLockPanel .feature-lock-row label{margin:0}
+.campaign-demo-disclosure{display:block;margin-top:5px;color:#e8c77f;font-size:9px;line-height:1.35;font-weight:650;letter-spacing:.02em}
+@media(max-width:360px){#campaigns .audience-insights-summary{gap:5px}#campaigns .audience-insights-summary .stat{padding:8px}#campaigns .audience-insights-summary .stat strong{font-size:17px}}
+
 </style>
 </head>
 <body>
@@ -2431,6 +2457,13 @@ body{
       <div id="campaignList" class="discovery-feed"><div class="campaign-skeleton" aria-hidden="true"><span></span><i></i><b></b></div><div class="campaign-skeleton" aria-hidden="true"><span></span><i></i><b></b></div><div class="campaign-skeleton" aria-hidden="true"><span></span><i></i><b></b></div></div>
     </div>
     <div id="campaignAdvertisePane" hidden>
+      <div class="panel audience-insights" id="campaignAudienceInsights">
+        <div class="audience-insights-head"><h3>Audience Insights</h3><span class="badge">Read-only</span></div>
+        <p class="note">Explore EarnWave’s audience by country. All countries remain eligible for every campaign; this information cannot be used to target or exclude users.</p>
+        <div class="audience-insights-summary" id="campaignAudienceSummary"><div class="stat"><small>Total audience</small><strong>—</strong></div><div class="stat"><small>Active · 30 days</small><strong>—</strong></div><div class="stat"><small>New · 30 days</small><strong>—</strong></div></div>
+        <div id="campaignAudienceCountries" class="audience-country-list"><p class="note">Loading country insights…</p></div>
+        <p class="note">Country is approximate and may be affected by VPNs or proxies. Countries with fewer than 5 users are grouped to protect privacy. No IP addresses or precise locations are shown.</p>
+      </div>
       <div class="panel campaign-advertiser-panel"><span class="eyebrow">For advertisers</span><h2>Promote your channel, page or product.</h2><p class="note">Create a sponsored task, set a reward per verified completion and reserve its full budget from your advertiser wallet.</p>
         <details class="fold"><summary>Create a campaign <b>+</b></summary>
           <label for="campaignTitle">Campaign title</label><input id="campaignTitle" maxlength="120" placeholder="What are you promoting?">
@@ -2696,6 +2729,15 @@ body{
       <div class="stat"><small>CAMPAIGNS</small><strong id="adminCampaigns">0</strong></div>
     </div>
 
+    <div class="panel" id="adminFeatureLockPanel">
+      <h3>Feature Access</h3>
+      <p class="note">Control access to features that are not ready for public use. A locked feature is blocked in both the interface and its API.</p>
+      <div class="feature-lock-row"><div><strong>Leaderboard</strong><p class="note">Unlock when the EarnWave community is ready.</p></div><label class="choice"><input id="adminLeaderboardLocked" type="checkbox" checked> Keep locked</label></div>
+      <label for="adminLeaderboardLockMessage">Message shown to members</label>
+      <textarea id="adminLeaderboardLockMessage" rows="2" maxlength="240" placeholder="Leaderboard will unlock when the community grows."></textarea>
+      <button class="btn" type="button" onclick="saveFeatureLockAdmin()">Save feature access</button>
+      <p class="note" id="adminFeatureLockStatus">Loading feature access…</p>
+    </div>
     <div class="panel" id="adminAdSafetyReports">
       <h3>Ad Safety Reports</h3>
       <p class="note">Automatic checks flag repeated screenshots and suspicious report patterns. Review the screenshot before approving. An approved violation automatically pauses that provider and credits 100 points once per screenshot.</p>
@@ -2876,7 +2918,7 @@ body{
   <button class="nav-btn active" data-page="home" type="button" onclick="navigate('home')" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
   <button class="nav-btn" data-page="tasks" type="button" onclick="navigate('tasks')" aria-label="Earn"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.8 8H19l-4.2 3.1L16.4 16 12 13.2 7.6 16l1.6-4.9L5 8h5.2z"/></svg><span>Earn</span></button>
   <button class="nav-btn" data-page="campaigns" type="button" onclick="navigate('campaigns')" aria-label="Campaigns"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 16 0"/><path d="M7 13a5 5 0 0 1 10 0"/><path d="M10 16a2 2 0 0 1 4 0"/><path d="M12 16v4"/></svg><span>Campaigns</span></button>
-  <button class="nav-btn" data-page="leaderboard" type="button" onclick="navigate('leaderboard')" aria-label="Leaderboard"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 7H4v2a4 4 0 0 0 4 4M17 7h3v2a4 4 0 0 1-4 4"/></svg><span>Leaderboard</span></button>
+  <button class="nav-btn is-locked" data-page="leaderboard" type="button" onclick="navigate('leaderboard')" aria-label="Leaderboard locked"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 7H4v2a4 4 0 0 0 4 4M17 7h3v2a4 4 0 0 1-4 4"/></svg><span>Leaderboard</span><small class="nav-lock-mark" aria-hidden="true">🔒</small></button>
   <button class="nav-btn" data-page="wallet" type="button" onclick="navigate('wallet')" aria-label="Wallet"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1"/></svg><span>Wallet</span></button>
   <button class="nav-btn vip-nav" data-page="profile" type="button" onclick="navigate('profile')" aria-label="VIP and profile"><svg id="vipNavIcon" viewBox="0 0 24 24"><path d="m12 3 2.2 5.2 5.6.5-4.2 3.8 1.2 5.5-4.8-2.8-4.8 2.8 1.2-5.5-4.2-3.8 5.6-.5z"/><path d="M5 21h14"/></svg><span>VIP</span></button>
 </nav>
@@ -2970,12 +3012,21 @@ body{
     <p class="note" id="adsSheetNote">Checking which ads are ready.</p>
   </div>
 </div>
+<div id="featureLockSheet" class="sheet-overlay hidden" onclick="closeSheet('featureLockSheet')" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="featureLockTitle" onclick="event.stopPropagation()">
+    <div class="handle"></div><div class="sheet-head"><h2 id="featureLockTitle">Leaderboard is locked</h2><button class="sheet-close" type="button" aria-label="Close" onclick="closeSheet('featureLockSheet')">×</button></div>
+    <div class="leaderboard-locked-state"><div class="lock-symbol" aria-hidden="true">🔒</div><h3>Coming soon</h3><p class="note" id="featureLockMessage">This feature is temporarily locked. Please check back later.</p></div>
+    <button class="btn secondary" type="button" onclick="closeSheet('featureLockSheet')">Got it</button>
+  </div>
+</div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script>
 "use strict";
 const tg = window.Telegram && window.Telegram.WebApp;
 const API_BASE = "";
 let me = null, walletData = null, isAdmin = false, toastTimer = null, adBusy = false;
+let leaderboardLocked = true;
+let leaderboardLockMessage = "Leaderboard will unlock when the EarnWave community grows.";
 let adStatus = {monetag:{configured:false}, adsun:{configured:false}};
 let adCap = {cap_reached:false, rewarded_today:0, daily_cap:20};
 let earnCheckin = {day:1, claimed:false, loaded:false};
@@ -3352,6 +3403,7 @@ async function loadReferralQuality(){
  catch(e){toast(e.message,true);}
 }
 function navigate(page,fromBack){
+  if(page==="leaderboard"&&leaderboardLocked){openFeatureLockSheet();return;}
   if(!fromBack&&page!==currentPage){
     if(topLevelPages.has(page))pageHistory=[];
     else{
@@ -3383,7 +3435,7 @@ function navigate(page,fromBack){
   if (page === "activity") loadHistory();
   if (page === "referral") loadReferralQuality();
   if (page === "leaderboard") { loadLeaderboard("weekly","referrals"); }
-  if (page === "admin") { loadGiveawayAdmin(); loadAdminSummary(); loadAdminList(); loadAdminVipOverview();loadAdminVipTestAccess(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadAdminAchievements(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); }
+  if (page === "admin") { loadGiveawayAdmin(); loadAdminSummary(); loadAdminList(); loadAdminVipOverview();loadAdminVipTestAccess(); loadAdminVipPlans(); loadAdminVipStarsOrders(); loadAdminAchievements(); loadDiscoveryAdmin(); loadOfficialTaskAdmin(); loadFeatureLockAdmin(); }
   if (page === "home") { loadNotificationCount(); loadGiveaways(); }
   if (page === "giveaways") loadGiveaways();
   window.scrollTo({top:0, behavior: prefersReducedMotion() ? "auto" : "smooth"});
@@ -4008,6 +4060,7 @@ async function loadMe(){
   me = d;
   isAdmin = !!d.is_admin;
   loadNotificationCount();
+  loadFeatureStatus();
   const first = (d.user && d.user.first_name) || "there";
   const full = [d.user && d.user.first_name, d.user && d.user.last_name].filter(Boolean).join(" ") || "EarnWave member";
   setText("greeting", "Hello, " + first + "!");
@@ -4138,7 +4191,47 @@ async function claimDailyCheckin(){
 
 let currentLeaderboardPeriod="weekly";
 let currentLeaderboardCategory="referrals";
+
+async function loadFeatureStatus(){
+  try{
+    const d=await api("/api/features/status");
+    leaderboardLocked=!!d.leaderboard_locked;
+    leaderboardLockMessage=String(d.leaderboard_message||leaderboardLockMessage);
+  }catch(e){leaderboardLocked=true;}
+  const nav=document.querySelector('.nav-btn[data-page="leaderboard"]');
+  if(nav){nav.classList.toggle("is-locked",leaderboardLocked);nav.setAttribute("aria-label",leaderboardLocked?"Leaderboard locked":"Leaderboard");}
+}
+function openFeatureLockSheet(){
+  setText("featureLockMessage",leaderboardLockMessage);
+  openSheet("featureLockSheet");
+}
+async function loadFeatureLockAdmin(){
+  if(!isAdmin)return;
+  const status=el("adminFeatureLockStatus");
+  try{
+    const d=await api("/api/admin/feature-locks");
+    if(el("adminLeaderboardLocked"))el("adminLeaderboardLocked").checked=!!d.leaderboard_locked;
+    if(el("adminLeaderboardLockMessage"))el("adminLeaderboardLockMessage").value=d.leaderboard_message||"";
+    if(status)status.textContent=d.leaderboard_locked?"Leaderboard is currently locked.":"Leaderboard is currently unlocked.";
+  }catch(e){if(status)status.textContent=e.message;}
+}
+async function saveFeatureLockAdmin(){
+  if(!isAdmin)return;
+  const locked=!!el("adminLeaderboardLocked")?.checked;
+  const message=(el("adminLeaderboardLockMessage")?.value||"").trim();
+  try{
+    const d=await api("/api/admin/feature-locks",{method:"POST",body:JSON.stringify({feature:"leaderboard",locked,message})});
+    leaderboardLocked=!!d.leaderboard_locked;
+    leaderboardLockMessage=String(d.leaderboard_message||leaderboardLockMessage);
+    const nav=document.querySelector('.nav-btn[data-page="leaderboard"]');
+    if(nav){nav.classList.toggle("is-locked",leaderboardLocked);nav.setAttribute("aria-label",leaderboardLocked?"Leaderboard locked":"Leaderboard");}
+    setText("adminFeatureLockStatus",leaderboardLocked?"Leaderboard is now locked.":"Leaderboard is now unlocked.");
+    toast("Feature access saved.");
+  }catch(e){toast(e.message,true);}
+}
+
 async function loadLeaderboard(period,category){
+  if(leaderboardLocked){openFeatureLockSheet();return;}
   currentLeaderboardPeriod=period||currentLeaderboardPeriod;
   currentLeaderboardCategory=category||currentLeaderboardCategory;
   const selected=currentLeaderboardPeriod,cat=currentLeaderboardCategory;
@@ -5321,15 +5414,14 @@ async function loadCampaigns(){
     const legacy=(discoveryCategory&&discoveryCategory!=="telegram"?[]:(legacyData.campaigns||[]))
       .filter(c=>!q||String(c.title||"").toLowerCase().includes(q.toLowerCase()))
       .map(c=>({id:c.id,title:c.title,description:"Join this public Telegram channel and verify membership to earn your reward.",platform:"Telegram",category:"telegram",task_type:"legacy_channel",task_label:"Telegram Channel Join",url:c.link,image_url:"",target:c.target,completed:c.joined,reward_usdt:c.reward,reward_points:Math.floor(Number(c.reward)*1000),status:c.status||"",legacy:true}));
-    const previewCampaigns=isAdmin?[
-      {id:-901,title:"TEST 01 · Telegram Community",description:"UI preview only. Join the EarnWave community and explore the campaign card layout.",platform:"Telegram",category:"telegram",task_type:"telegram_channel",task_label:"Telegram Channel",url:"https://t.me/EarnWaveOfficial2026",image_url:"",target:100,completed:12,reward_usdt:0.01,reward_points:10,preview:true,featured:true},
-      {id:-902,title:"TEST 02 · Channel Updates",description:"UI preview only. Follow the channel to see announcements and project updates.",platform:"Telegram",category:"telegram",task_type:"telegram_channel",task_label:"Telegram Channel",url:"https://t.me/EarnWaveOfficial2026",image_url:"",target:150,completed:38,reward_usdt:0.02,reward_points:20,preview:true,featured:true},
-      {id:-903,title:"TEST 03 · Join Our Community",description:"UI preview only. Become part of the community and stay connected with the latest news.",platform:"Telegram",category:"telegram",task_type:"telegram_group",task_label:"Telegram Group",url:"https://t.me/EarnWaveOfficial2026",image_url:"",target:200,completed:76,reward_usdt:0.03,reward_points:30,preview:true},
-      {id:-904,title:"TEST 04 · Official News",description:"UI preview only. Visit the official Telegram destination for news and important notices.",platform:"Telegram",category:"telegram",task_type:"telegram_channel",task_label:"Telegram Channel",url:"https://t.me/EarnWaveOfficial2026",image_url:"",target:75,completed:9,reward_usdt:0.01,reward_points:10,preview:true},
-      {id:-905,title:"TEST 05 · EarnWave Network",description:"UI preview only. Connect with the community and discover what is happening on EarnWave.",platform:"Telegram",category:"telegram",task_type:"telegram_group",task_label:"Telegram Group",url:"https://t.me/EarnWaveOfficial2026",image_url:"",target:300,completed:124,reward_usdt:0.05,reward_points:50,preview:true},
-      {id:-906,title:"TEST 06 · Stay Connected",description:"UI preview only. Follow the official destination and keep up with future updates.",platform:"Telegram",category:"telegram",task_type:"telegram_channel",task_label:"Telegram Channel",url:"https://t.me/EarnWaveOfficial2026",image_url:"",target:120,completed:51,reward_usdt:0.02,reward_points:20,preview:true}
-    ].filter(c=>(!discoveryCategory||discoveryCategory==="telegram")&&(!q||c.title.toLowerCase().includes(q.toLowerCase())||c.description.toLowerCase().includes(q.toLowerCase()))):[];
-    const campaigns=previewCampaigns.concat(modern,legacy);window.discoveryCampaignCache=campaigns;
+    const realCampaigns=modern.concat(legacy);
+    const demoExamples=[
+      {id:-901,title:"Aether Pay Official",description:"Demo campaign example for a Telegram channel. This card is a preview only and cannot be joined for rewards.",platform:"Telegram",category:"telegram",task_type:"telegram_channel",task_label:"Telegram Channel",url:"",image_url:"",target:1420,completed:0,reward_usdt:0.35,reward_points:350,preview:true},
+      {id:-902,title:"Kova Labs on X",description:"Demo campaign example for a social media task. This card is a preview only and cannot be joined for rewards.",platform:"Social",category:"other",task_type:"custom",task_label:"Social Media",url:"",image_url:"",target:0,completed:0,reward_usdt:0.22,reward_points:220,preview:true},
+      {id:-903,title:"Explore Pulse Cloud",description:"Demo campaign example for a website visit. This card is a preview only and cannot be joined for rewards.",platform:"Website",category:"other",task_type:"website_visit",task_label:"Website Visit",url:"",image_url:"",target:0,completed:0,reward_usdt:0.15,reward_points:150,preview:true}
+    ];
+    const previewCampaigns=realCampaigns.length?[]:demoExamples.filter(c=>(!discoveryCategory||c.category===discoveryCategory)&&(!q||c.title.toLowerCase().includes(q.toLowerCase())||c.description.toLowerCase().includes(q.toLowerCase())));
+    const campaigns=previewCampaigns.concat(realCampaigns);window.discoveryCampaignCache=campaigns;
     renderDiscoveryCampaigns(campaigns);await loadMyCampaigns();if(isAdmin)await loadDiscoveryAdmin();
   }catch(e){box.innerHTML='<div class="campaign-empty"><strong>Could not load campaigns</strong><p>'+esc(e.message)+'</p></div>';}
 }
@@ -5342,8 +5434,8 @@ function campaignCardMarkup(c){
   const id=Number(c.id),done=campaignIsCompleted(c),auto=(c.task_type==="telegram_channel"||c.task_type==="telegram_group"),slots=campaignSlotsLeft(c);
   const platform=campaignPlatformKey(c),mark=campaignPlatformMark(c);
   const cover=c.image_url?'<div class="campaign-card-cover"><img src="'+esc(c.image_url)+'" alt="" loading="lazy"></div>':'<div class="campaign-card-cover campaign-default-cover '+platform+'"><span class="campaign-default-logo">'+mark+'</span><small>'+esc(c.platform||c.category||"EarnWave")+'</small></div>';
-  const action=c.preview?'<button class="campaign-start" type="button" disabled>Preview</button>':c.legacy?(c.status==="pending"?'<button class="campaign-start" type="button" onclick="verifyLegacyCampaign('+id+')">Verify</button>':c.status==="approved"?'<span class="campaign-complete-mark" aria-label="Completed">✓</span>':'<button class="campaign-start" type="button" onclick="openLegacyCampaign('+id+')">Start</button>'):c.status?(done?'<span class="campaign-complete-mark" aria-label="Completed">✓</span>':campaignStatusMarkup(c)):done?'<span class="campaign-complete-mark" aria-label="Completed">✓</span>':auto?'<button class="campaign-start" type="button" onclick="openDiscoveryTelegram('+id+')">Start</button>':'<button class="campaign-start" type="button" onclick="openDiscoveryProof('+id+')">Start</button>';
-  return '<article class="panel discovery-card">'+cover+'<div class="campaign-card-content"><div class="campaign-title-line"><h3>'+esc(c.title||"Campaign")+'</h3>'+(done?'<span class="campaign-complete-mark">✓</span>':'')+'</div><div class="campaign-card-reward"><strong>$'+money(c.reward_usdt,3)+'</strong><small>'+Number(c.reward_points||0).toLocaleString()+' Points</small></div><div class="campaign-card-footer"><small class="campaign-slots">'+slots.toLocaleString()+' left</small>'+action+'</div>'+(c.preview?'<span class="campaign-preview-disclosure">Preview only · No real reward</span>':'')+'</div></article>';
+  const action=c.preview?'<button class="campaign-start" type="button" disabled>Demo</button>':c.legacy?(c.status==="pending"?'<button class="campaign-start" type="button" onclick="verifyLegacyCampaign('+id+')">Verify</button>':c.status==="approved"?'<span class="campaign-complete-mark" aria-label="Completed">✓</span>':'<button class="campaign-start" type="button" onclick="openLegacyCampaign('+id+')">Start</button>'):c.status?(done?'<span class="campaign-complete-mark" aria-label="Completed">✓</span>':campaignStatusMarkup(c)):done?'<span class="campaign-complete-mark" aria-label="Completed">✓</span>':auto?'<button class="campaign-start" type="button" onclick="openDiscoveryTelegram('+id+')">Start</button>':'<button class="campaign-start" type="button" onclick="openDiscoveryProof('+id+')">Start</button>';
+  const reward=c.preview?'<strong>+'+Number(c.reward_points||0).toLocaleString()+' pts</strong><small>Sample value · 
 }
 function renderDiscoveryCampaigns(campaigns){
   const box=el("campaignList");if(!box)return;
@@ -5362,6 +5454,29 @@ function toggleCampaignFilters(){
   haptic("select");
 }
 
+
+function campaignCountryName(code){
+  if(code==="OTHER")return "Other / private";
+  if(code==="ZZ")return "Unknown";
+  try{return new Intl.DisplayNames(["en"],{type:"region"}).of(code)||code;}catch(e){return code;}
+}
+async function loadCampaignAudienceInsights(){
+  const summary=el("campaignAudienceSummary"),list=el("campaignAudienceCountries");
+  if(!summary||!list)return;
+  try{
+    const d=await api("/api/campaigns/audience-insights"),t=d.totals||{};
+    summary.innerHTML='<div class="stat"><small>Total audience</small><strong>'+Number(t.total_users||0).toLocaleString()+'</strong></div><div class="stat"><small>Active · 30 days</small><strong>'+Number(t.active_users_30d||0).toLocaleString()+'</strong></div><div class="stat"><small>New · 30 days</small><strong>'+Number(t.new_users_30d||0).toLocaleString()+'</strong></div>';
+    const items=d.countries||[];
+    list.innerHTML=!items.length?'<p class="note">Country insights will appear as audience data becomes available.</p>':items.map(c=>{
+      const meta=Number(c.active_users_30d||0).toLocaleString()+" active · "+Number(c.new_users_30d||0).toLocaleString()+" new (30d)<br>"+Number(c.campaign_completions||0).toLocaleString()+" campaign completions · "+Number(c.paid_withdrawals||0).toLocaleString()+" paid withdrawals";
+      return '<div class="audience-country-row"><div style="min-width:0"><div class="audience-country-name">'+esc(campaignCountryName(c.country_code))+'</div><div class="audience-country-meta">'+meta+'</div></div><div class="audience-country-total">'+Number(c.total_users||0).toLocaleString()+'<small>'+Number(c.percentage||0).toFixed(1)+'%</small></div></div>';
+    }).join("");
+  }catch(e){
+    summary.innerHTML='<div class="stat"><small>Total audience</small><strong>—</strong></div><div class="stat"><small>Active · 30 days</small><strong>—</strong></div><div class="stat"><small>New · 30 days</small><strong>—</strong></div>';
+    list.innerHTML='<p class="note">Could not load audience insights: '+esc(e.message)+'</p>';
+  }
+}
+
 function setCampaignMode(mode){
   const discover=mode!=="advertise";
   const discoverPane=el("campaignDiscoverPane"),advertisePane=el("campaignAdvertisePane"),discoverControls=el("campaignDiscoverControls");
@@ -5371,7 +5486,291 @@ function setCampaignMode(mode){
   const discoverTab=el("campaignDiscoverTab"),advertiseTab=el("campaignAdvertiseTab");
   if(discoverTab)discoverTab.classList.toggle("active",discover);
   if(advertiseTab)advertiseTab.classList.toggle("active",!discover);
-  if(!discover){loadMyCampaigns();refreshWallet();}
+  if(!discover){loadMyCampaigns();refreshWallet();loadCampaignAudienceInsights();}
+  haptic("select");
+}
+function filterCampaigns(){loadCampaigns();}
+// Keep Campaigns in a stable document flow; avoid hide/show jumps while scrolling.
+function openDiscoveryDestination(id){
+  const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));if(!c)return;
+  if(tg?.openLink)tg.openLink(c.url);else window.open(c.url,"_blank");
+}
+function openDiscoveryTelegram(id){
+  openDiscoveryDestination(id);
+  const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));
+  const card=document.querySelector('#campaignList .discovery-card button[onclick="openDiscoveryTelegram('+Number(id)+')"]');
+  if(card){card.textContent="Verify membership";card.setAttribute("onclick","submitDiscoveryCampaign("+Number(id)+",true)");}
+  setTimeout(()=>toast("Join the channel, return here and tap Verify membership."),250);
+}
+function openDiscoveryProof(id){const box=el("discoveryProof"+id);if(box)box.classList.toggle("hidden");openDiscoveryDestination(id);}
+async function submitDiscoveryCampaign(id,auto){
+  const proof=auto?"":(el("discoveryProofText"+id)?.value||"").trim();
+  if(!auto&&!proof)return toast("Add proof before submitting.",true);
+  try{const d=await api("/api/discovery/campaigns/"+id+"/submit",{method:"POST",body:JSON.stringify({proof})});toast(d.message||"Submitted.");await Promise.all([loadCampaigns(),loadMe()]);}
+  catch(e){toast(e.message,true);}
+}
+async function loadMyCampaigns(){
+  const box=el("myCampaignList");if(!box||!tg?.initData)return;
+  try{
+    const [d,legacy]=await Promise.all([api("/api/discovery/my-campaigns"),api("/api/my-campaigns").catch(()=>({campaigns:[]}))]);
+    const items=(d.campaigns||[]).map(c=>({...c,legacy:false}));
+    (legacy.campaigns||[]).forEach(c=>items.push({...c,platform:"Telegram",completed:c.joined,legacy:true}));
+    box.innerHTML=!items.length?'<p class="note">You have not created any campaigns yet.</p>':items.map(c=>'<div class="panel"><div class="row"><strong>'+esc(c.title)+'</strong><span class="badge">'+esc(c.status)+'</span></div><p class="note">'+esc(c.platform||"Telegram")+' · '+Number(c.completed||0)+'/'+Number(c.target||0)+' completions</p><div class="row"><span>Total advertiser charge</span><strong>'+money(c.gross_budget||c.budget,3)+' USDT</strong></div><div class="row"><span>EarnWave commission</span><strong>'+money(c.commission||0,3)+' USDT</strong></div><div class="row"><span>User reward pool / spent</span><strong>'+money(c.budget,3)+' / '+money(c.spent,3)+' USDT</strong></div><div class="row"><span>Remaining reward pool</span><strong>'+money(c.remaining,3)+' USDT</strong></div>'+((c.status==="pending"||c.status==="active")?'<button class="btn danger" type="button" onclick="cancelDiscoveryCampaign('+Number(c.id)+')">Cancel campaign</button>':'')+'</div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function cancelDiscoveryCampaign(id){
+  if(!confirm("Cancel this campaign? Unused funds will return to your advertiser wallet. Commission already earned on an approved campaign is not refundable."))return;
+  try{
+    const d=await api("/api/discovery/campaigns/"+id+"/cancel",{method:"POST",body:"{}"});
+    toast(d.message||"Campaign cancelled.");
+    await Promise.all([loadMyCampaigns(),loadCampaigns(),refreshWallet()]);
+  }catch(e){toast(e.message,true);}
+}
+async function loadDiscoveryAdmin(){
+  if(!isAdmin)return;
+  const panel=el("discoveryCampaignAdmin");if(panel)panel.classList.remove("hidden");
+  try{
+    const [campaigns,proofs]=await Promise.all([api("/api/admin/discovery/campaigns"),api("/api/admin/discovery/queue")]);
+    const cb=el("discoveryCampaignQueue"),pb=el("discoveryProofQueue");
+    if(cb)cb.innerHTML=!campaigns.items.length?'<p class="note">No campaigns awaiting approval.</p>':campaigns.items.map(c=>'<div class="discovery-admin-item"><strong>'+esc(c.title)+'</strong><p class="note">'+esc(c.platform)+' · '+esc(c.task_type)+' · '+c.target+' slots · Total '+money(c.gross_budget||c.budget,3)+' USDT · Commission '+money(c.commission||0,3)+' · Reward pool '+money(c.budget,3)+' USDT</p><p>'+esc(c.description)+'</p><p><a href="'+esc(c.target_url)+'" target="_blank" rel="noopener">Review campaign destination</a></p>'+(c.image_url?'<img src="'+esc(c.image_url)+'" style="width:100%;max-height:140px;object-fit:cover;border-radius:12px">':'')+'<div class="actions"><button class="btn success smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'approve\')">Publish</button><button class="btn danger smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'reject\')">Reject + refund</button></div></div>').join("");
+    if(pb)pb.innerHTML=!proofs.items.length?'<p class="note">No proof submissions awaiting review.</p>':proofs.items.map(p=>'<div class="discovery-admin-item"><strong>'+esc(p.title)+'</strong><p class="note">User '+p.user_id+' · '+p.reward_points+' Points</p><p>'+esc(p.proof)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewDiscoveryProof('+p.id+',\'approve\')">Approve & pay</button><button class="btn danger smallbtn" onclick="reviewDiscoveryProof('+p.id+',\'reject\')">Reject</button></div></div>').join("");
+  }catch(e){const cb=el("discoveryCampaignQueue");if(cb)cb.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function reviewDiscoveryCampaign(id,action){
+  if(!confirm(action==="approve"?"Publish this campaign?":"Reject and refund its reserved budget?"))return;
+  try{await api("/api/admin/discovery/campaign-review",{method:"POST",body:JSON.stringify({id,action})});toast("Campaign review saved.");await loadDiscoveryAdmin();await loadCampaigns();await refreshWallet();}
+  catch(e){toast(e.message,true);}
+}
+async function reviewDiscoveryProof(id,action){
+  if(!confirm(action==="approve"?"Approve proof and credit Points?":"Reject this proof?"))return;
+  try{await api("/api/admin/discovery/review",{method:"POST",body:JSON.stringify({id,action})});toast("Proof review saved.");await loadDiscoveryAdmin();await loadAdminSummary();}
+  catch(e){toast(e.message,true);}
+}
+
+async function openLegacyCampaign(id){
+  try{const d=await joinCampaign(id);const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));if(c)c.status=d.status||"pending";if(d.link){if(tg?.openLink)tg.openLink(d.link);else window.open(d.link,"_blank");}toast("Join the channel, then return and verify.");await loadCampaigns();}
+  catch(e){toast(e.message,true);}
+}
+async function verifyLegacyCampaign(id){
+  try{await verifyCampaign(id);await loadCampaigns();}
+  catch(e){toast(e.message,true);}
+}
+
+let campaignControlsLastY=0;
+let campaignControlsFrame=false;
+window.addEventListener("scroll",()=>{
+  if(campaignControlsFrame)return;
+  campaignControlsFrame=true;
+  requestAnimationFrame(()=>{
+    campaignControlsFrame=false;
+    const controls=el("campaignStickyControls");
+    if(!controls)return;
+    const y=window.scrollY||document.documentElement.scrollTop||0;
+    const delta=y-campaignControlsLastY;
+    if(currentPage!=="campaigns"||y<24||delta<-2)controls.classList.remove("is-hidden");
+    else if(delta>2)controls.classList.add("is-hidden");
+    campaignControlsLastY=y;
+  });
+},{passive:true});
+</script>
+<div id="vipLiveEffect" aria-hidden="true"></div>
+</body>
+</html>
++money(c.reward_usdt,2)+' USDT</small>':'<strong>
+}
+function renderDiscoveryCampaigns(campaigns){
+  const box=el("campaignList");if(!box)return;
+  const completed=campaigns.filter(campaignIsCompleted),active=campaigns.filter(c=>!campaignIsCompleted(c)),sort=window.discoverySort||"highest";
+  const byReward=(a,b)=>Number(b.reward_usdt||0)-Number(a.reward_usdt||0),byNew=(a,b)=>new Date(b.created_at||b.createdAt||b.created||0).getTime()-new Date(a.created_at||a.createdAt||a.created||0).getTime(),bySlots=(a,b)=>campaignSlotsLeft(a)-campaignSlotsLeft(b),sorter=sort==="new"?byNew:sort==="almost"?bySlots:byReward;
+  active.sort(sorter);completed.sort(sorter);const ordered=active.concat(completed);
+  if(!ordered.length){box.innerHTML='<div class="campaign-empty"><div class="campaign-empty-mark">✦</div><strong>No campaigns here yet</strong><p>New opportunities will appear here as soon as they are available.</p><button type="button" onclick="setCampaignCategory(\'\')">Show all campaigns</button></div>';return;}
+  box.innerHTML=ordered.map(c=>campaignCardMarkup(c)).join("")+'<aside class="campaign-promote-card"><div><strong>Promote your channel</strong><small>Reach EarnWave users with a sponsored campaign</small></div><button type="button" onclick="setCampaignMode(\'advertise\')">Advertise</button></aside>';
+}
+window.discoverySort=window.discoverySort||"highest";
+function setDiscoverySort(sort){window.discoverySort=sort;document.querySelectorAll("#campaigns .campaign-sort-chip").forEach(b=>b.classList.toggle("active",b.dataset.sort===sort));renderDiscoveryCampaigns(window.discoveryCampaignCache||[]);}
+function toggleCampaignFilters(){
+  const panel=el("campaignSortPanel"),button=el("campaignFilterToggle");if(!panel||!button)return;
+  const expanded=panel.hidden;panel.hidden=!expanded;button.setAttribute("aria-expanded",expanded?"true":"false");
+  button.setAttribute("aria-label",expanded?"Hide filters":"Show filters");
+  haptic("select");
+}
+
+
+function campaignCountryName(code){
+  if(code==="OTHER")return "Other / private";
+  if(code==="ZZ")return "Unknown";
+  try{return new Intl.DisplayNames(["en"],{type:"region"}).of(code)||code;}catch(e){return code;}
+}
+async function loadCampaignAudienceInsights(){
+  const summary=el("campaignAudienceSummary"),list=el("campaignAudienceCountries");
+  if(!summary||!list)return;
+  try{
+    const d=await api("/api/campaigns/audience-insights"),t=d.totals||{};
+    summary.innerHTML='<div class="stat"><small>Total audience</small><strong>'+Number(t.total_users||0).toLocaleString()+'</strong></div><div class="stat"><small>Active · 30 days</small><strong>'+Number(t.active_users_30d||0).toLocaleString()+'</strong></div><div class="stat"><small>New · 30 days</small><strong>'+Number(t.new_users_30d||0).toLocaleString()+'</strong></div>';
+    const items=d.countries||[];
+    list.innerHTML=!items.length?'<p class="note">Country insights will appear as audience data becomes available.</p>':items.map(c=>{
+      const meta=Number(c.active_users_30d||0).toLocaleString()+" active · "+Number(c.new_users_30d||0).toLocaleString()+" new (30d)<br>"+Number(c.campaign_completions||0).toLocaleString()+" campaign completions · "+Number(c.paid_withdrawals||0).toLocaleString()+" paid withdrawals";
+      return '<div class="audience-country-row"><div style="min-width:0"><div class="audience-country-name">'+esc(campaignCountryName(c.country_code))+'</div><div class="audience-country-meta">'+meta+'</div></div><div class="audience-country-total">'+Number(c.total_users||0).toLocaleString()+'<small>'+Number(c.percentage||0).toFixed(1)+'%</small></div></div>';
+    }).join("");
+  }catch(e){
+    summary.innerHTML='<div class="stat"><small>Total audience</small><strong>—</strong></div><div class="stat"><small>Active · 30 days</small><strong>—</strong></div><div class="stat"><small>New · 30 days</small><strong>—</strong></div>';
+    list.innerHTML='<p class="note">Could not load audience insights: '+esc(e.message)+'</p>';
+  }
+}
+
+function setCampaignMode(mode){
+  const discover=mode!=="advertise";
+  const discoverPane=el("campaignDiscoverPane"),advertisePane=el("campaignAdvertisePane"),discoverControls=el("campaignDiscoverControls");
+  if(discoverPane)discoverPane.hidden=!discover;
+  if(discoverControls)discoverControls.hidden=!discover;
+  if(advertisePane)advertisePane.hidden=discover;
+  const discoverTab=el("campaignDiscoverTab"),advertiseTab=el("campaignAdvertiseTab");
+  if(discoverTab)discoverTab.classList.toggle("active",discover);
+  if(advertiseTab)advertiseTab.classList.toggle("active",!discover);
+  if(!discover){loadMyCampaigns();refreshWallet();loadCampaignAudienceInsights();}
+  haptic("select");
+}
+function filterCampaigns(){loadCampaigns();}
+// Keep Campaigns in a stable document flow; avoid hide/show jumps while scrolling.
+function openDiscoveryDestination(id){
+  const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));if(!c)return;
+  if(tg?.openLink)tg.openLink(c.url);else window.open(c.url,"_blank");
+}
+function openDiscoveryTelegram(id){
+  openDiscoveryDestination(id);
+  const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));
+  const card=document.querySelector('#campaignList .discovery-card button[onclick="openDiscoveryTelegram('+Number(id)+')"]');
+  if(card){card.textContent="Verify membership";card.setAttribute("onclick","submitDiscoveryCampaign("+Number(id)+",true)");}
+  setTimeout(()=>toast("Join the channel, return here and tap Verify membership."),250);
+}
+function openDiscoveryProof(id){const box=el("discoveryProof"+id);if(box)box.classList.toggle("hidden");openDiscoveryDestination(id);}
+async function submitDiscoveryCampaign(id,auto){
+  const proof=auto?"":(el("discoveryProofText"+id)?.value||"").trim();
+  if(!auto&&!proof)return toast("Add proof before submitting.",true);
+  try{const d=await api("/api/discovery/campaigns/"+id+"/submit",{method:"POST",body:JSON.stringify({proof})});toast(d.message||"Submitted.");await Promise.all([loadCampaigns(),loadMe()]);}
+  catch(e){toast(e.message,true);}
+}
+async function loadMyCampaigns(){
+  const box=el("myCampaignList");if(!box||!tg?.initData)return;
+  try{
+    const [d,legacy]=await Promise.all([api("/api/discovery/my-campaigns"),api("/api/my-campaigns").catch(()=>({campaigns:[]}))]);
+    const items=(d.campaigns||[]).map(c=>({...c,legacy:false}));
+    (legacy.campaigns||[]).forEach(c=>items.push({...c,platform:"Telegram",completed:c.joined,legacy:true}));
+    box.innerHTML=!items.length?'<p class="note">You have not created any campaigns yet.</p>':items.map(c=>'<div class="panel"><div class="row"><strong>'+esc(c.title)+'</strong><span class="badge">'+esc(c.status)+'</span></div><p class="note">'+esc(c.platform||"Telegram")+' · '+Number(c.completed||0)+'/'+Number(c.target||0)+' completions</p><div class="row"><span>Total advertiser charge</span><strong>'+money(c.gross_budget||c.budget,3)+' USDT</strong></div><div class="row"><span>EarnWave commission</span><strong>'+money(c.commission||0,3)+' USDT</strong></div><div class="row"><span>User reward pool / spent</span><strong>'+money(c.budget,3)+' / '+money(c.spent,3)+' USDT</strong></div><div class="row"><span>Remaining reward pool</span><strong>'+money(c.remaining,3)+' USDT</strong></div>'+((c.status==="pending"||c.status==="active")?'<button class="btn danger" type="button" onclick="cancelDiscoveryCampaign('+Number(c.id)+')">Cancel campaign</button>':'')+'</div>').join("");
+  }catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function cancelDiscoveryCampaign(id){
+  if(!confirm("Cancel this campaign? Unused funds will return to your advertiser wallet. Commission already earned on an approved campaign is not refundable."))return;
+  try{
+    const d=await api("/api/discovery/campaigns/"+id+"/cancel",{method:"POST",body:"{}"});
+    toast(d.message||"Campaign cancelled.");
+    await Promise.all([loadMyCampaigns(),loadCampaigns(),refreshWallet()]);
+  }catch(e){toast(e.message,true);}
+}
+async function loadDiscoveryAdmin(){
+  if(!isAdmin)return;
+  const panel=el("discoveryCampaignAdmin");if(panel)panel.classList.remove("hidden");
+  try{
+    const [campaigns,proofs]=await Promise.all([api("/api/admin/discovery/campaigns"),api("/api/admin/discovery/queue")]);
+    const cb=el("discoveryCampaignQueue"),pb=el("discoveryProofQueue");
+    if(cb)cb.innerHTML=!campaigns.items.length?'<p class="note">No campaigns awaiting approval.</p>':campaigns.items.map(c=>'<div class="discovery-admin-item"><strong>'+esc(c.title)+'</strong><p class="note">'+esc(c.platform)+' · '+esc(c.task_type)+' · '+c.target+' slots · Total '+money(c.gross_budget||c.budget,3)+' USDT · Commission '+money(c.commission||0,3)+' · Reward pool '+money(c.budget,3)+' USDT</p><p>'+esc(c.description)+'</p><p><a href="'+esc(c.target_url)+'" target="_blank" rel="noopener">Review campaign destination</a></p>'+(c.image_url?'<img src="'+esc(c.image_url)+'" style="width:100%;max-height:140px;object-fit:cover;border-radius:12px">':'')+'<div class="actions"><button class="btn success smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'approve\')">Publish</button><button class="btn danger smallbtn" onclick="reviewDiscoveryCampaign('+c.id+',\'reject\')">Reject + refund</button></div></div>').join("");
+    if(pb)pb.innerHTML=!proofs.items.length?'<p class="note">No proof submissions awaiting review.</p>':proofs.items.map(p=>'<div class="discovery-admin-item"><strong>'+esc(p.title)+'</strong><p class="note">User '+p.user_id+' · '+p.reward_points+' Points</p><p>'+esc(p.proof)+'</p><div class="actions"><button class="btn success smallbtn" onclick="reviewDiscoveryProof('+p.id+',\'approve\')">Approve & pay</button><button class="btn danger smallbtn" onclick="reviewDiscoveryProof('+p.id+',\'reject\')">Reject</button></div></div>').join("");
+  }catch(e){const cb=el("discoveryCampaignQueue");if(cb)cb.innerHTML='<p class="note">'+esc(e.message)+'</p>';}
+}
+async function reviewDiscoveryCampaign(id,action){
+  if(!confirm(action==="approve"?"Publish this campaign?":"Reject and refund its reserved budget?"))return;
+  try{await api("/api/admin/discovery/campaign-review",{method:"POST",body:JSON.stringify({id,action})});toast("Campaign review saved.");await loadDiscoveryAdmin();await loadCampaigns();await refreshWallet();}
+  catch(e){toast(e.message,true);}
+}
+async function reviewDiscoveryProof(id,action){
+  if(!confirm(action==="approve"?"Approve proof and credit Points?":"Reject this proof?"))return;
+  try{await api("/api/admin/discovery/review",{method:"POST",body:JSON.stringify({id,action})});toast("Proof review saved.");await loadDiscoveryAdmin();await loadAdminSummary();}
+  catch(e){toast(e.message,true);}
+}
+
+async function openLegacyCampaign(id){
+  try{const d=await joinCampaign(id);const c=(window.discoveryCampaignCache||[]).find(x=>Number(x.id)===Number(id));if(c)c.status=d.status||"pending";if(d.link){if(tg?.openLink)tg.openLink(d.link);else window.open(d.link,"_blank");}toast("Join the channel, then return and verify.");await loadCampaigns();}
+  catch(e){toast(e.message,true);}
+}
+async function verifyLegacyCampaign(id){
+  try{await verifyCampaign(id);await loadCampaigns();}
+  catch(e){toast(e.message,true);}
+}
+
+let campaignControlsLastY=0;
+let campaignControlsFrame=false;
+window.addEventListener("scroll",()=>{
+  if(campaignControlsFrame)return;
+  campaignControlsFrame=true;
+  requestAnimationFrame(()=>{
+    campaignControlsFrame=false;
+    const controls=el("campaignStickyControls");
+    if(!controls)return;
+    const y=window.scrollY||document.documentElement.scrollTop||0;
+    const delta=y-campaignControlsLastY;
+    if(currentPage!=="campaigns"||y<24||delta<-2)controls.classList.remove("is-hidden");
+    else if(delta>2)controls.classList.add("is-hidden");
+    campaignControlsLastY=y;
+  });
+},{passive:true});
+</script>
+<div id="vipLiveEffect" aria-hidden="true"></div>
+</body>
+</html>
++money(c.reward_usdt,3)+'</strong><small>'+Number(c.reward_points||0).toLocaleString()+' Points</small>';
+  const footer=c.preview?'<small class="campaign-slots">Example listing</small>'+action:'<small class="campaign-slots">'+slots.toLocaleString()+' left</small>'+action;
+  return '<article class="panel discovery-card">'+cover+'<div class="campaign-card-content"><div class="campaign-title-line"><h3>'+esc(c.title||"Campaign")+'</h3>'+(done?'<span class="campaign-complete-mark">✓</span>':'')+'</div><div class="campaign-card-reward">'+reward+'</div><div class="campaign-card-footer">'+footer+'</div>'+(c.preview?'<span class="campaign-preview-disclosure">Preview only · No real reward</span>':'')+'</div></article>';
+}
+function renderDiscoveryCampaigns(campaigns){
+  const box=el("campaignList");if(!box)return;
+  const completed=campaigns.filter(campaignIsCompleted),active=campaigns.filter(c=>!campaignIsCompleted(c)),sort=window.discoverySort||"highest";
+  const byReward=(a,b)=>Number(b.reward_usdt||0)-Number(a.reward_usdt||0),byNew=(a,b)=>new Date(b.created_at||b.createdAt||b.created||0).getTime()-new Date(a.created_at||a.createdAt||a.created||0).getTime(),bySlots=(a,b)=>campaignSlotsLeft(a)-campaignSlotsLeft(b),sorter=sort==="new"?byNew:sort==="almost"?bySlots:byReward;
+  active.sort(sorter);completed.sort(sorter);const ordered=active.concat(completed);
+  if(!ordered.length){box.innerHTML='<div class="campaign-empty"><div class="campaign-empty-mark">✦</div><strong>No campaigns here yet</strong><p>New opportunities will appear here as soon as they are available.</p><button type="button" onclick="setCampaignCategory(\'\')">Show all campaigns</button></div>';return;}
+  box.innerHTML=ordered.map(c=>campaignCardMarkup(c)).join("")+'<aside class="campaign-promote-card"><div><strong>Promote your channel</strong><small>Reach EarnWave users with a sponsored campaign</small></div><button type="button" onclick="setCampaignMode(\'advertise\')">Advertise</button></aside>';
+}
+window.discoverySort=window.discoverySort||"highest";
+function setDiscoverySort(sort){window.discoverySort=sort;document.querySelectorAll("#campaigns .campaign-sort-chip").forEach(b=>b.classList.toggle("active",b.dataset.sort===sort));renderDiscoveryCampaigns(window.discoveryCampaignCache||[]);}
+function toggleCampaignFilters(){
+  const panel=el("campaignSortPanel"),button=el("campaignFilterToggle");if(!panel||!button)return;
+  const expanded=panel.hidden;panel.hidden=!expanded;button.setAttribute("aria-expanded",expanded?"true":"false");
+  button.setAttribute("aria-label",expanded?"Hide filters":"Show filters");
+  haptic("select");
+}
+
+
+function campaignCountryName(code){
+  if(code==="OTHER")return "Other / private";
+  if(code==="ZZ")return "Unknown";
+  try{return new Intl.DisplayNames(["en"],{type:"region"}).of(code)||code;}catch(e){return code;}
+}
+async function loadCampaignAudienceInsights(){
+  const summary=el("campaignAudienceSummary"),list=el("campaignAudienceCountries");
+  if(!summary||!list)return;
+  try{
+    const d=await api("/api/campaigns/audience-insights"),t=d.totals||{};
+    summary.innerHTML='<div class="stat"><small>Total audience</small><strong>'+Number(t.total_users||0).toLocaleString()+'</strong></div><div class="stat"><small>Active · 30 days</small><strong>'+Number(t.active_users_30d||0).toLocaleString()+'</strong></div><div class="stat"><small>New · 30 days</small><strong>'+Number(t.new_users_30d||0).toLocaleString()+'</strong></div>';
+    const items=d.countries||[];
+    list.innerHTML=!items.length?'<p class="note">Country insights will appear as audience data becomes available.</p>':items.map(c=>{
+      const meta=Number(c.active_users_30d||0).toLocaleString()+" active · "+Number(c.new_users_30d||0).toLocaleString()+" new (30d)<br>"+Number(c.campaign_completions||0).toLocaleString()+" campaign completions · "+Number(c.paid_withdrawals||0).toLocaleString()+" paid withdrawals";
+      return '<div class="audience-country-row"><div style="min-width:0"><div class="audience-country-name">'+esc(campaignCountryName(c.country_code))+'</div><div class="audience-country-meta">'+meta+'</div></div><div class="audience-country-total">'+Number(c.total_users||0).toLocaleString()+'<small>'+Number(c.percentage||0).toFixed(1)+'%</small></div></div>';
+    }).join("");
+  }catch(e){
+    summary.innerHTML='<div class="stat"><small>Total audience</small><strong>—</strong></div><div class="stat"><small>Active · 30 days</small><strong>—</strong></div><div class="stat"><small>New · 30 days</small><strong>—</strong></div>';
+    list.innerHTML='<p class="note">Could not load audience insights: '+esc(e.message)+'</p>';
+  }
+}
+
+function setCampaignMode(mode){
+  const discover=mode!=="advertise";
+  const discoverPane=el("campaignDiscoverPane"),advertisePane=el("campaignAdvertisePane"),discoverControls=el("campaignDiscoverControls");
+  if(discoverPane)discoverPane.hidden=!discover;
+  if(discoverControls)discoverControls.hidden=!discover;
+  if(advertisePane)advertisePane.hidden=discover;
+  const discoverTab=el("campaignDiscoverTab"),advertiseTab=el("campaignAdvertiseTab");
+  if(discoverTab)discoverTab.classList.toggle("active",discover);
+  if(advertiseTab)advertiseTab.classList.toggle("active",!discover);
+  if(!discover){loadMyCampaigns();refreshWallet();loadCampaignAudienceInsights();}
   haptic("select");
 }
 function filterCampaigns(){loadCampaigns();}
