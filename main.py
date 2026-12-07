@@ -221,6 +221,8 @@ async def setup_database():
         ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_paid BOOLEAN NOT NULL DEFAULT FALSE;
         ALTER TABLE users ADD COLUMN IF NOT EXISTS language TEXT NOT NULL DEFAULT 'en';
         ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS country_code CHAR(2);
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ;
 
         CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS tasks(
@@ -352,7 +354,9 @@ async def setup_database():
           INSERT INTO settings(key,value) VALUES
           ('min_withdraw','5000'),('points_per_usdt','1000'),
           ('referral_bonus','10'),('adv_min_withdraw','5'),
-          ('campaign_commission_percent','20')
+          ('campaign_commission_percent','20'),
+          ('feature_lock_leaderboard','true'),
+          ('feature_lock_leaderboard_message','Leaderboard will unlock when the EarnWave community grows.')
           ON CONFLICT(key) DO NOTHING
         """)
         # Keep the minimum at 5 USDT (1,000 points = 1 USDT).
