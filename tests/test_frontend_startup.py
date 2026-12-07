@@ -122,7 +122,7 @@ class TopbarStyleTests(unittest.TestCase):
         self.assertIn('id="connection" role="status"', WEB)
         self.assertIn('id="profileAdminButton"', WEB)
         self.assertNotIn('id="topbarAdminButton"', WEB)
-        self.assertIn('position:fixed;z-index:1000;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px)) + 5px)', WEB)
+        self.assertIn('position:fixed;z-index:1000;top:calc(max(var(--tg-content-safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + 6px)', WEB)
         self.assertIn('background:linear-gradient(180deg,rgba(17,24,39,.94),rgba(7,11,22,.9))', WEB)
         self.assertIn('padding:0 72px 0 10px', WEB)
         self.assertIn('--tg-content-safe-area-inset-top', WEB)
@@ -263,7 +263,9 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
         self.assertIn('function campaignPlatformMark(c)', WEB)
         self.assertIn('campaign-card-cover', WEB)
         self.assertIn('campaign-default-cover', WEB)
-        self.assertIn('aspect-ratio:4/5', WEB)
+        self.assertIn('aspect-ratio:16/10', WEB)
+        self.assertIn('aspect-ratio:auto', WEB)
+        self.assertNotIn('#campaigns .discovery-card{display:flex;flex-direction:column;min-width:0;aspect-ratio:4/5', WEB)
         self.assertIn('aspect-ratio:16/9', WEB)
         self.assertIn('grid-template-columns:repeat(2,minmax(0,1fr))', WEB)
         self.assertIn('ordered.map(c=>campaignCardMarkup(c)).join("")+', WEB)
@@ -301,3 +303,23 @@ class TelegramShellAndCampaignScrollTests(unittest.TestCase):
         self.assertIn('aspect-ratio:16/9', WEB)
         self.assertIn('white-space:normal;overflow-wrap:anywhere', WEB)
         self.assertIn('campaign-preview-disclosure', WEB)
+
+
+class RegressionRecoveryTests(unittest.TestCase):
+    def test_topbar_retains_logo_bell_admin_and_connected(self):
+        header = re.search(r'<header class="topbar".*?</header>', WEB, re.S)
+        self.assertIsNotNone(header)
+        markup = header.group(0)
+        for token in ('<b>E</b>', 'EARNWAVE', 'topbarNotificationButton',
+                      'topbarAdminButton', 'Admin', 'id="connection"'):
+            self.assertIn(token, markup)
+        self.assertIn('setConnection("Connected", "ok")', WEB)
+
+    def test_campaign_cards_are_content_sized_and_disclosure_is_visible(self):
+        self.assertIn('#campaigns .discovery-card{display:flex;flex-direction:column;min-width:0;min-height:0;height:auto;aspect-ratio:auto', WEB)
+        self.assertIn('#campaigns .campaign-card-cover{width:100%;aspect-ratio:16/10', WEB)
+        self.assertIn('font-size:14px;font-weight:650', WEB)
+        self.assertIn('font-size:18px;font-weight:800', WEB)
+        self.assertIn('font-size:11px;line-height:1.3;white-space:normal', WEB)
+        self.assertIn('gap:12px', WEB)
+        self.assertIn('Preview only · No real reward', WEB)
