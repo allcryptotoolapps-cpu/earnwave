@@ -349,6 +349,41 @@ class RegressionRecoveryTests(unittest.TestCase):
         self.assertIn('Preview only · No real reward', WEB)
 
 
+
+
+class WalletSheetIOSInteractionTests(unittest.TestCase):
+    def test_deposit_and_withdraw_keep_scoped_ios_bottom_sheet_motion(self):
+        for sheet_id in ("depositSheet", "withdrawSheet"):
+            self.assertIn('id="%s" class="sheet-overlay ios-wallet-sheet hidden"' % sheet_id, WEB)
+        self.assertIn(".ios-wallet-sheet:not(.hidden) .sheet{animation:walletSheetSpringIn", WEB)
+        self.assertIn("@keyframes walletSheetSpringIn", WEB)
+        self.assertIn("@keyframes walletSheetBackdropOut", WEB)
+        self.assertIn("prefers-reduced-motion:reduce", WEB)
+        self.assertIn("overscroll-behavior-y:contain", WEB)
+        self.assertIn("-webkit-overflow-scrolling:touch", WEB)
+
+    def test_wallet_sheet_drag_is_limited_to_the_handle(self):
+        start = WEB.index("function initWalletSheetGestures()")
+        end = WEB.index("function updateDepositAddress()", start)
+        gesture = WEB[start:end]
+        self.assertIn('["depositSheet","withdrawSheet"]', gesture)
+        self.assertIn('handle.addEventListener("pointerdown"', gesture)
+        self.assertIn('handle.addEventListener("pointermove"', gesture)
+        self.assertIn("distance>=105", gesture)
+        self.assertIn("closeSheet(id)", gesture)
+        self.assertIn("handle.setPointerCapture", gesture)
+        self.assertIn("touch-action:none", WEB)
+
+    def test_wallet_sheet_close_animation_does_not_change_other_sheets(self):
+        start = WEB.index("function closeSheet(id)")
+        end = WEB.index("function initWalletSheetGestures()", start)
+        close = WEB[start:end]
+        self.assertIn('node.classList.contains("ios-wallet-sheet")', close)
+        self.assertIn('node.classList.add("is-closing")', close)
+        self.assertIn('node.classList.add("hidden")', close)
+        self.assertIn('node.classList.add("hidden")', close[close.index("  node.classList.add(\"hidden\")"):])
+
+
 class CampaignContentRailTests(unittest.TestCase):
     def test_campaign_controls_stay_inside_shared_content_rails(self):
         self.assertIn("Campaigns content-rail correction", WEB)
