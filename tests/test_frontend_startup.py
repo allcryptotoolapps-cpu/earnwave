@@ -431,7 +431,7 @@ class CampaignsHeaderMatchesEarnTests(unittest.TestCase):
 
     def test_campaign_header_fix_is_scoped_to_campaigns_intro(self):
         start = WEB.index("/* Campaigns header: match the Earn page intro exactly.")
-        end = WEB.index("</style>", start)
+        end = WEB.index("/* Country insights and feature lock UI", start)
         scoped = WEB[start:end]
         self.assertNotIn("#tasks", scoped)
         self.assertNotIn(".nav", scoped)
