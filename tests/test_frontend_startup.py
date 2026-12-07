@@ -409,10 +409,32 @@ class SharedPageBottomSpacingTests(unittest.TestCase):
         self.assertIn(".app{padding-bottom:0!important}", WEB)
         self.assertIn(".section{padding-bottom:0!important}", WEB)
         self.assertIn("#campaigns #campaignList.discovery-feed{padding-bottom:12px!important}", WEB)
-        for page_id in ("home", "tasks", "campaigns", "leaderboard", "wallet", "vip"):
+        for page_id in ("home", "tasks", "campaigns", "leaderboard", "wallet", "profile"):
             self.assertIn('id="%s"' % page_id, WEB)
 
     def test_ios_vertical_rubber_scroll_remains_enabled(self):
         self.assertIn("overscroll-behavior-y:auto!important", WEB)
         self.assertIn("-webkit-overflow-scrolling:touch", WEB)
         self.assertNotIn("overscroll-behavior-y:none!important", WEB)
+
+
+class CampaignsHeaderMatchesEarnTests(unittest.TestCase):
+    def test_campaigns_intro_matches_earn_typography_and_spacing(self):
+        self.assertIn("#tasks .intro{margin:6px 2px 14px}", WEB)
+        self.assertIn("#tasks .intro .eyebrow{font-size:10px;letter-spacing:.16em;color:var(--em-gold)}", WEB)
+        self.assertIn("#tasks .intro h1{margin:5px 0 0;font-size:30px;font-weight:750;letter-spacing:-.035em;line-height:1.1}", WEB)
+        self.assertIn("#tasks .intro .lede{margin:6px 0 0;font-size:13px;line-height:1.4;color:var(--em-sec)}", WEB)
+        self.assertIn("#campaigns .campaign-intro{\n  margin:6px 2px 14px!important;", WEB)
+        self.assertIn("font-size:10px!important;\n  font-weight:700!important;\n  letter-spacing:.16em!important;", WEB)
+        self.assertIn("font-size:30px!important;\n  font-weight:750!important;\n  letter-spacing:-.035em!important;\n  line-height:1.1!important;", WEB)
+        self.assertIn("font-size:13px!important;\n  font-weight:400!important;\n  line-height:1.4!important;\n  color:#A9B3C7!important;", WEB)
+
+    def test_campaign_header_fix_is_scoped_to_campaigns_intro(self):
+        start = WEB.index("/* Campaigns header: match the Earn page intro exactly.")
+        end = WEB.index("</style>", start)
+        scoped = WEB[start:end]
+        self.assertNotIn("#tasks", scoped)
+        self.assertNotIn(".nav", scoped)
+        self.assertNotIn(".topbar", scoped)
+        self.assertNotIn("overscroll", scoped)
+        self.assertNotIn("campaign-sticky-controls", scoped)
