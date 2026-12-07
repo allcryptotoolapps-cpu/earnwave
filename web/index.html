@@ -1855,7 +1855,6 @@ html:has(#tasks.active),body:has(#tasks.active){
   <div id="historyList"><div class="empty">Loading your activity…</div></div>
 </section>
 <section id="leaderboard" class="section" aria-label="Leaderboard">
-  <button class="back" type="button" onclick="navigate('home')">Back</button>
   <div class="intro"><span class="eyebrow">EarnWave community</span><h1>Leaderboard</h1><p class="lede">Compete through genuine referrals, verified earnings and completed campaigns.</p></div>
   <div class="leaderboard panel" id="leaderboardPanel">
     <div class="section-head" style="margin-top:0"><div><span class="eyebrow">Community rankings</span><h2 id="leaderboardHeading">Top Referrers</h2></div><span class="badge">Top 50</span></div>
@@ -2531,8 +2530,9 @@ function skeleton(){
   return '<div class="group"><div class="cell"><div style="flex:1"><span class="skel w80"></span><span class="skel w40"></span></div></div></div>';
 }
 let myPublicProfile=null;
-let pageHistory=["home"];
+let pageHistory=[];
 let currentPage="home";
+const topLevelPages=new Set(["home","tasks","campaigns","leaderboard","wallet","profile"]);
 function syncTelegramBackButton(){
   if(!tg||!tg.BackButton)return;
   const sheetOpen=!!document.querySelector(".sheet-overlay:not(.hidden)");
@@ -2645,7 +2645,13 @@ async function loadReferralQuality(){
  catch(e){toast(e.message,true);}
 }
 function navigate(page,fromBack){
-  if(!fromBack&&page!==currentPage){pageHistory.push(page);if(pageHistory.length>20)pageHistory.shift();}
+  if(!fromBack&&page!==currentPage){
+    if(topLevelPages.has(page))pageHistory=[];
+    else{
+      pageHistory.push(currentPage);
+      if(pageHistory.length>20)pageHistory.shift();
+    }
+  }
   currentPage=page;
   const note = el("toast");
   if (note) note.className = "toast";
