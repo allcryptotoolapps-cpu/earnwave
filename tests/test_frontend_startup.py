@@ -249,7 +249,7 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
         self.assertIn('Keep Campaigns in a stable document flow', WEB)
         self.assertNotIn('campaign-scrolled .campaign-intro{display:none}', css)
 
-    def test_campaign_rendering_uses_square_grid_and_existing_actions(self):
+    def test_campaign_rendering_uses_portrait_grid_and_existing_actions(self):
         self.assertIn('Preview only · No real reward', WEB)
         for handler in ('openDiscoveryTelegram(', 'openDiscoveryProof(', 'openLegacyCampaign(', 'verifyLegacyCampaign('):
             self.assertIn(handler, WEB)
@@ -261,7 +261,7 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
         self.assertIn('function campaignPlatformMark(c)', WEB)
         self.assertIn('campaign-card-cover', WEB)
         self.assertIn('campaign-default-cover', WEB)
-        self.assertIn('aspect-ratio:1/1', WEB)
+        self.assertIn('aspect-ratio:4/5', WEB)
         self.assertIn('aspect-ratio:16/9', WEB)
         self.assertIn('grid-template-columns:repeat(2,minmax(0,1fr))', WEB)
         self.assertIn('ordered.map(c=>campaignCardMarkup(c)).join("")+', WEB)
