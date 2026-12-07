@@ -2191,6 +2191,21 @@ body{
   padding-bottom:calc(36px + var(--sab))!important;
 }
 
+
+
+/* iOS-native interaction is isolated to Deposit and Withdraw sheets only. */
+.ios-wallet-sheet:not(.hidden){animation:walletSheetBackdropIn .28s ease both!important}
+.ios-wallet-sheet:not(.hidden) .sheet{animation:walletSheetSpringIn .44s cubic-bezier(.22,1,.36,1) both!important;will-change:transform}
+.ios-wallet-sheet.is-closing{animation:walletSheetBackdropOut .24s ease both!important;pointer-events:none}
+.ios-wallet-sheet.is-closing .sheet{animation:none!important;transition:transform .24s cubic-bezier(.32,0,.67,0)!important;transform:translate3d(0,105%,0)!important}
+.ios-wallet-sheet .handle{touch-action:none;cursor:grab}
+.ios-wallet-sheet .handle:active{cursor:grabbing}
+@keyframes walletSheetBackdropIn{from{opacity:0}to{opacity:1}}
+@keyframes walletSheetBackdropOut{from{opacity:1}to{opacity:0}}
+@keyframes walletSheetSpringIn{0%{opacity:.72;transform:translate3d(0,100%,0)}72%{opacity:1;transform:translate3d(0,-3px,0)}100%{transform:translate3d(0,0,0)}}
+@media(prefers-reduced-motion:reduce){
+  .ios-wallet-sheet:not(.hidden),.ios-wallet-sheet:not(.hidden) .sheet,.ios-wallet-sheet.is-closing,.ios-wallet-sheet.is-closing .sheet{animation:none!important;transition:none!important}
+}
 </style>
 </head>
 <body>
@@ -2842,7 +2857,7 @@ body{
   </div>
 </div>
 
-<div id="depositSheet" class="sheet-overlay hidden" onclick="closeSheet('depositSheet')">
+<div id="depositSheet" class="sheet-overlay ios-wallet-sheet hidden" onclick="closeSheet('depositSheet')">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="depositSheetTitle" onclick="event.stopPropagation()">
     <div class="handle"></div>
     <div class="sheet-head"><h2 id="depositSheetTitle">Deposit USDT</h2><button class="sheet-close" type="button" aria-label="Close" onclick="closeSheet('depositSheet')">×</button></div>
@@ -2862,7 +2877,7 @@ body{
     <button class="btn" type="button" onclick="submitDeposit()">Submit proof</button>
   </div>
 </div>
-<div id="withdrawSheet" class="sheet-overlay hidden" onclick="closeSheet('withdrawSheet')">
+<div id="withdrawSheet" class="sheet-overlay ios-wallet-sheet hidden" onclick="closeSheet('withdrawSheet')">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="withdrawSheetTitle" onclick="event.stopPropagation()">
     <div class="handle"></div>
     <div class="sheet-head"><h2 id="withdrawSheetTitle">Withdraw points</h2><button class="sheet-close" type="button" aria-label="Close" onclick="closeSheet('withdrawSheet')">×</button></div>
@@ -3184,6 +3199,12 @@ function openSheet(id){
   if (!node) return;
   lastSheetFocus = document.activeElement;
   if(!node.classList.contains("hidden"))return;
+  if(node.classList.contains("ios-wallet-sheet")){
+    node.classList.remove("is-closing");
+    node.style.backgroundColor="";
+    const sheet=node.querySelector(".sheet");
+    if(sheet){sheet.style.transform="";sheet.style.transition="";}
+  }
   node.classList.remove("hidden");
   node.setAttribute("aria-hidden", "false");
   document.body.classList.add("sheet-open");
@@ -3195,11 +3216,72 @@ function openSheet(id){
 function closeSheet(id){
   const node = el(id);
   if (!node) return;
+  if(node.classList.contains("ios-wallet-sheet")){
+    if(node.classList.contains("is-closing"))return;
+    const sheet=node.querySelector(".sheet");
+    if(sheet){sheet.style.transition="";sheet.style.transform="";}
+    node.style.backgroundColor="";
+    node.setAttribute("aria-hidden", "true");
+    node.classList.add("is-closing");
+    setTimeout(()=>{
+      node.classList.add("hidden");
+      node.classList.remove("is-closing");
+      if(sheet){sheet.style.transform="";sheet.style.transition="";}
+      if (!document.querySelector(".sheet-overlay:not(.hidden)")) { document.body.classList.remove("sheet-open"); syncTelegramBackButton(); }
+      if (lastSheetFocus && lastSheetFocus.focus) lastSheetFocus.focus();
+    },260);
+    return;
+  }
   node.classList.add("hidden");
   node.setAttribute("aria-hidden", "true");
   if (!document.querySelector(".sheet-overlay:not(.hidden)")) { document.body.classList.remove("sheet-open"); syncTelegramBackButton(); }
   if (lastSheetFocus && lastSheetFocus.focus) lastSheetFocus.focus();
 }
+function initWalletSheetGestures(){
+  ["depositSheet","withdrawSheet"].forEach(id=>{
+    const overlay=el(id),sheet=overlay?.querySelector(".sheet"),handle=sheet?.querySelector(".handle");
+    if(!overlay||!sheet||!handle||handle.dataset.walletDragReady)return;
+    handle.dataset.walletDragReady="1";
+    let activePointer=null,startY=0,lastY=0,startedAt=0,dragging=false;
+    handle.addEventListener("pointerdown",event=>{
+      if(event.pointerType==="mouse"&&event.button!==0)return;
+      activePointer=event.pointerId;
+      startY=lastY=event.clientY;
+      startedAt=performance.now();
+      dragging=true;
+      sheet.style.transition="none";
+      if(handle.setPointerCapture)handle.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    handle.addEventListener("pointermove",event=>{
+      if(!dragging||event.pointerId!==activePointer)return;
+      lastY=event.clientY;
+      const distance=Math.max(0,lastY-startY);
+      sheet.style.transform="translate3d(0,"+distance+"px,0)";
+      overlay.style.backgroundColor="rgba(0,0,0,"+Math.max(.16,.55*(1-distance/520))+")";
+    });
+    const finish=event=>{
+      if(!dragging||event.pointerId!==activePointer)return;
+      const endY=Number.isFinite(event.clientY)?event.clientY:lastY;
+      const distance=Math.max(0,endY-startY);
+      const elapsed=Math.max(1,performance.now()-startedAt);
+      const velocity=distance/elapsed;
+      dragging=false;
+      activePointer=null;
+      if(distance>=105||(distance>=45&&velocity>=.65)){
+        closeSheet(id);
+        return;
+      }
+      sheet.style.transition="transform 360ms cubic-bezier(.22,1,.36,1)";
+      sheet.style.transform="translate3d(0,0,0)";
+      overlay.style.backgroundColor="";
+      setTimeout(()=>{sheet.style.transition="";},380);
+    };
+    handle.addEventListener("pointerup",finish);
+    handle.addEventListener("pointercancel",finish);
+  });
+}
+initWalletSheetGestures();
 function updateDepositAddress(){
   const network = (el("depositNetwork") && el("depositNetwork").value) || "TRC20";
   const address = network === "TRC20" ? (walletData && walletData.trc20) || "" : (walletData && walletData.bep20) || "";
