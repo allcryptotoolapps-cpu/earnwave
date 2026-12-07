@@ -122,7 +122,9 @@ class TopbarStyleTests(unittest.TestCase):
         self.assertIn('id="connection" role="status"', WEB)
         self.assertIn('id="profileAdminButton"', WEB)
         self.assertNotIn('id="topbarAdminButton"', WEB)
-        self.assertIn('position:fixed;z-index:100;top:max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px))', WEB)
+        self.assertIn('position:fixed;z-index:1000;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px)) + 5px)', WEB)
+        self.assertIn('background:linear-gradient(180deg,rgba(17,24,39,.94),rgba(7,11,22,.9))', WEB)
+        self.assertIn('padding:0 72px 0 10px', WEB)
         self.assertIn('--tg-content-safe-area-inset-top', WEB)
         self.assertIn('tg.setHeaderColor(header)', WEB)
         self.assertIn('tg.setBackgroundColor(header)', WEB)
@@ -270,7 +272,10 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
 class TelegramShellAndCampaignScrollTests(unittest.TestCase):
     def test_overscroll_background_is_consistent(self):
         self.assertIn('html,body{margin:0;min-height:100%;background:#070B16', WEB)
-        self.assertIn('html,body,*{overscroll-behavior:none}', WEB)
+        self.assertIn('overscroll-behavior-x:none;overscroll-behavior-y:auto', WEB)
+        self.assertIn('-webkit-overflow-scrolling:touch', WEB)
+        self.assertNotIn('html,body,*{overscroll-behavior:none}', WEB)
+        self.assertIn('z-index:1000;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px)) + 5px)', WEB)
         self.assertIn('tg.setBackgroundColor(header)', WEB)
         self.assertIn('tg.setHeaderColor(header)', WEB)
         self.assertIn('typeof tg.disableVerticalSwipes === "function"', WEB)
