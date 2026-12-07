@@ -210,3 +210,30 @@ class EarnPageRedesignTests(unittest.TestCase):
         # Old purple and blue button recipes must be gone from the Earn page.
         self.assertNotIn("#8f76d8", WEB)
         self.assertNotIn("#315f9d", WEB)
+
+
+class CampaignDiscoverRedesignTests(unittest.TestCase):
+    def test_campaign_redesign_markup_and_controls_exist(self):
+        start = WEB.index('<section id="campaigns"')
+        section = WEB[start:WEB.index('<div id="campaignAdvertisePane"', start)]
+        for marker in ('campaign-sticky-controls', 'campaignDiscoverControls', 'campaignSearchToggle',
+                       'campaignFeatured', 'campaignFeaturedTrack', 'campaign-sort-row',
+                       'Highest reward', 'Almost full', 'campaignList'):
+            self.assertIn(marker, section)
+
+    def test_campaign_styles_are_scoped_and_use_requested_palette(self):
+        css = WEB[WEB.index('/* Campaigns Discover premium redesign'):WEB.index('</style>')]
+        selectors = [line.split('{', 1)[0].strip() for line in css.splitlines()
+                     if '{' in line and not line.lstrip().startswith(('@', 'to'))]
+        for selector in selectors:
+            self.assertTrue(selector.startswith('#campaigns'), 'unscoped Campaigns selector: ' + selector)
+        for color in ('#070B16', '#111827', '#E8B54A', '#2EC4A6'):
+            self.assertIn(color, css)
+
+    def test_campaign_rendering_uses_existing_actions_and_optional_featured_flags(self):
+        self.assertIn('No real reward · Preview only', WEB)
+        for handler in ('openDiscoveryTelegram(', 'openDiscoveryProof(', 'openLegacyCampaign(', 'verifyLegacyCampaign('):
+            self.assertIn(handler, WEB)
+        self.assertIn('c.featured===true||c.boosted===true', WEB)
+        self.assertIn('campaignIsCompleted', WEB)
+        self.assertIn('campaign-promote-card', WEB)
