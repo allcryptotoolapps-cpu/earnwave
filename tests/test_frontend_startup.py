@@ -96,8 +96,8 @@ class FrontendStartupTests(unittest.TestCase):
         self.assertNotIn("/api/leaderboard/reward-status", WEB)
         self.assertNotIn("/api/admin/leaderboard/rewards", APP)
         self.assertNotIn("leaderboardRewardAdmin", WEB)
-        self.assertIn('id="topbarAdminButton"', WEB)
-        self.assertNotIn('id="profileAdminButton"', WEB)
+        self.assertIn('id="profileAdminButton"', WEB)
+        self.assertNotIn('id="topbarAdminButton"', WEB)
         self.assertIn("playable", APP)
         self.assertIn('app.router.add_get("/api/ads/status", api_ads_status)', APP)
         for name in (
@@ -116,10 +116,17 @@ class FrontendStartupTests(unittest.TestCase):
 
 
 class TopbarStyleTests(unittest.TestCase):
-    def test_topbar_is_rounded_card(self):
-        html = (Path(__file__).resolve().parents[1] / "web" / "index.html").read_text()
-        self.assertIn("border:1px solid rgba(255,255,255,.08);border-radius:18px;", html)
-        self.assertIn("header.topbar{top:6px}", html)
+    def test_topbar_uses_telegram_native_header_row(self):
+        self.assertIn('class="topbar" aria-label="EarnWave controls"', WEB)
+        self.assertIn('id="topbarNotificationButton"', WEB)
+        self.assertIn('id="connection" role="status"', WEB)
+        self.assertIn('id="profileAdminButton"', WEB)
+        self.assertNotIn('id="topbarAdminButton"', WEB)
+        self.assertIn('position:fixed;z-index:100;top:max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px))', WEB)
+        self.assertIn('--tg-content-safe-area-inset-top', WEB)
+        self.assertIn('tg.setHeaderColor(header)', WEB)
+        self.assertIn('tg.setBackgroundColor(header)', WEB)
+        self.assertIn('tg.disableVerticalSwipes()', WEB)
 
 
 class EarnPageRedesignTests(unittest.TestCase):
@@ -258,3 +265,34 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
         self.assertIn('aspect-ratio:16/9', WEB)
         self.assertIn('grid-template-columns:repeat(2,minmax(0,1fr))', WEB)
         self.assertIn('ordered.map(c=>campaignCardMarkup(c)).join("")+', WEB)
+
+
+class TelegramShellAndCampaignScrollTests(unittest.TestCase):
+    def test_overscroll_background_is_consistent(self):
+        self.assertIn('html,body{margin:0;min-height:100%;background:#070B16', WEB)
+        self.assertIn('html,body,*{overscroll-behavior:none}', WEB)
+        self.assertIn('tg.setBackgroundColor(header)', WEB)
+        self.assertIn('tg.setHeaderColor(header)', WEB)
+        self.assertIn('typeof tg.disableVerticalSwipes === "function"', WEB)
+
+    def test_campaign_has_one_page_scroll_and_directional_sticky_bar(self):
+        self.assertIn('id="campaignStickyControls"', WEB)
+        self.assertIn('position:sticky!important', WEB)
+        self.assertIn('campaignControlsLastY', WEB)
+        self.assertIn('delta<-2', WEB)
+        self.assertIn('delta>2', WEB)
+        self.assertIn('transition:transform .2s ease', WEB)
+        self.assertIn('prefers-reduced-motion:reduce', WEB)
+        self.assertNotIn('position:fixed!important;left:50%', WEB)
+        self.assertNotIn('overflow-y:auto;overflow-x:hidden;padding:0 2px 12px', WEB)
+
+    def test_campaign_featured_is_removed_from_markup_styles_and_scripts(self):
+        self.assertNotIn('campaignFeatured', WEB)
+        self.assertNotIn('campaign-featured', WEB)
+        self.assertNotIn('Featured Ads', WEB)
+
+    def test_campaign_cards_are_portrait_and_preview_disclosure_can_wrap(self):
+        self.assertIn('aspect-ratio:4/5', WEB)
+        self.assertIn('aspect-ratio:16/9', WEB)
+        self.assertIn('white-space:normal;overflow-wrap:anywhere', WEB)
+        self.assertIn('campaign-preview-disclosure', WEB)
