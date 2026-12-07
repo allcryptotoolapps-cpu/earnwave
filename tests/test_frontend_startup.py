@@ -221,8 +221,8 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
         for marker in ('campaign-sticky-controls', 'campaignDiscoverControls', 'campaignSearch',
                        'campaignFilterToggle', 'toggleCampaignFilters()', 'campaignDiscoverTab',
                        'campaignAdvertiseTab', 'campaignFeatured', 'campaignFeaturedTrack',
-                       'campaign-sort-row', 'Highest reward', 'Almost full', 'campaignList',
-                       'Featured Ads'):
+                       'campaign-sort-row', 'campaignSortPanel', 'Show sort options',
+                       'Highest reward', 'Almost full', 'campaignList', 'Featured Ads'):
             self.assertIn(marker, section)
 
     def test_campaign_styles_are_scoped_and_use_requested_palette(self):
@@ -233,6 +233,11 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
             self.assertTrue(selector.startswith('#campaigns'), 'unscoped Campaigns selector: ' + selector)
         for color in ('#070B16', '#111827', '#E8B54A', '#2EC4A6'):
             self.assertIn(color, css)
+        self.assertIn('#campaigns.section.active{animation:none!important', css)
+        self.assertIn('#campaigns .campaign-mode-tabs .chip-action{display:flex', css)
+        self.assertIn('#campaigns .campaign-sort-panel[hidden]{display:none!important}', css)
+        self.assertIn('Keep Campaigns in a stable document flow', WEB)
+        self.assertNotIn('campaign-scrolled .campaign-intro{display:none}', css)
 
     def test_campaign_rendering_uses_existing_actions_and_optional_featured_flags(self):
         self.assertIn('No real reward · Preview only', WEB)
