@@ -236,7 +236,7 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
             self.assertTrue(selector.startswith('#campaigns'), 'unscoped Campaigns selector: ' + selector)
         for color in ('#070B16', '#111827', '#E8B54A', '#2EC4A6'):
             self.assertIn(color, css)
-        self.assertIn('#campaigns.section.active{animation:none!important', css)
+        self.assertIn('#campaigns.section.active{animation:none!important', WEB)
         self.assertIn('#campaigns .campaign-mode-tabs .chip-action{display:flex', css)
         self.assertIn('#campaigns .campaign-sort-panel[hidden]{display:none!important}', css)
         self.assertIn('Keep Campaigns in a stable document flow', WEB)
