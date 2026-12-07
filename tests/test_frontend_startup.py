@@ -136,6 +136,7 @@ class TopbarStyleTests(unittest.TestCase):
         self.assertIn('tg.setBackgroundColor(header)', WEB)
         self.assertIn('tg.disableVerticalSwipes()', WEB)
         self.assertIn('--ew-topbar-height:42px', WEB)
+        self.assertIn('body::before{content:"";position:fixed;z-index:900', WEB)
 
     def test_profile_vip_sections_use_home_spacing(self):
         self.assertIn('#profile .intro{margin:10px 0 16px!important}', WEB)
@@ -263,7 +264,7 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
         self.assertIn('Keep Campaigns in a stable document flow', WEB)
         self.assertNotIn('campaign-scrolled .campaign-intro{display:none}', css)
 
-    def test_campaign_rendering_uses_portrait_grid_and_existing_actions(self):
+    def test_campaign_rendering_uses_content_sized_grid_and_existing_actions(self):
         self.assertIn('Preview only · No real reward', WEB)
         for handler in ('openDiscoveryTelegram(', 'openDiscoveryProof(', 'openLegacyCampaign(', 'verifyLegacyCampaign('):
             self.assertIn(handler, WEB)
