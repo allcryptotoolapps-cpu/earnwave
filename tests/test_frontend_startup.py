@@ -97,7 +97,6 @@ class FrontendStartupTests(unittest.TestCase):
         self.assertNotIn("/api/admin/leaderboard/rewards", APP)
         self.assertNotIn("leaderboardRewardAdmin", WEB)
         self.assertIn('id="profileAdminButton"', WEB)
-        self.assertNotIn('id="topbarAdminButton"', WEB)
         self.assertIn("playable", APP)
         self.assertIn('app.router.add_get("/api/ads/status", api_ads_status)', APP)
         for name in (
@@ -116,16 +115,23 @@ class FrontendStartupTests(unittest.TestCase):
 
 
 class TopbarStyleTests(unittest.TestCase):
-    def test_topbar_uses_telegram_native_header_row(self):
+    def test_full_branded_topbar_contains_logo_bell_admin_and_connected(self):
         self.assertIn('class="topbar" aria-label="EarnWave controls"', WEB)
+        self.assertIn('<b>E</b><span class="brand-name">EARNWAVE</span>', WEB)
         self.assertIn('id="topbarNotificationButton"', WEB)
+        self.assertIn('id="topbarAdminButton"', WEB)
+        self.assertIn('>Admin</button>', WEB)
         self.assertIn('id="connection" role="status"', WEB)
+        self.assertIn('>Connected</span>', WEB)
+        self.assertIn('topbarAdminButton.classList.toggle("hidden", !isAdmin)', WEB)
         self.assertIn('id="profileAdminButton"', WEB)
-        self.assertNotIn('id="topbarAdminButton"', WEB)
-        self.assertIn('position:fixed;z-index:1000;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px)) + 5px)', WEB)
-        self.assertIn('background:linear-gradient(180deg,rgba(17,24,39,.94),rgba(7,11,22,.9))', WEB)
-        self.assertIn('padding:0 72px 0 10px', WEB)
-        self.assertIn('--tg-content-safe-area-inset-top', WEB)
+
+    def test_topbar_sits_below_telegram_native_header_with_solid_shell(self):
+        self.assertIn('--ew-native-header-bottom:max(var(--tg-content-safe-area-inset-top,0px),calc(max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + 42px))', WEB)
+        self.assertIn('--ew-topbar-top:calc(var(--ew-native-header-bottom) + 7px)', WEB)
+        self.assertIn('top:var(--ew-topbar-top)!important', WEB)
+        self.assertIn('background:#070B16!important', WEB)
+        self.assertIn('height:var(--ew-topbar-height)!important', WEB)
         self.assertIn('tg.setHeaderColor(header)', WEB)
         self.assertIn('tg.setBackgroundColor(header)', WEB)
         self.assertIn('tg.disableVerticalSwipes()', WEB)
@@ -263,8 +269,8 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
         self.assertIn('function campaignPlatformMark(c)', WEB)
         self.assertIn('campaign-card-cover', WEB)
         self.assertIn('campaign-default-cover', WEB)
-        self.assertIn('aspect-ratio:4/5', WEB)
-        self.assertIn('aspect-ratio:16/9', WEB)
+        self.assertIn('#campaigns .discovery-card{aspect-ratio:auto!important', WEB)
+        self.assertIn('aspect-ratio:16/10!important', WEB)
         self.assertIn('grid-template-columns:repeat(2,minmax(0,1fr))', WEB)
         self.assertIn('ordered.map(c=>campaignCardMarkup(c)).join("")+', WEB)
 
@@ -275,7 +281,7 @@ class TelegramShellAndCampaignScrollTests(unittest.TestCase):
         self.assertIn('overscroll-behavior-x:none;overscroll-behavior-y:auto', WEB)
         self.assertIn('-webkit-overflow-scrolling:touch', WEB)
         self.assertNotIn('html,body,*{overscroll-behavior:none}', WEB)
-        self.assertIn('z-index:1000;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px)) + 5px)', WEB)
+        self.assertIn('--ew-topbar-top:calc(var(--ew-native-header-bottom) + 7px)', WEB)
         self.assertIn('tg.setBackgroundColor(header)', WEB)
         self.assertIn('tg.setHeaderColor(header)', WEB)
         self.assertIn('typeof tg.disableVerticalSwipes === "function"', WEB)
@@ -296,8 +302,13 @@ class TelegramShellAndCampaignScrollTests(unittest.TestCase):
         self.assertNotIn('campaign-featured', WEB)
         self.assertNotIn('Featured Ads', WEB)
 
-    def test_campaign_cards_are_portrait_and_preview_disclosure_can_wrap(self):
-        self.assertIn('aspect-ratio:4/5', WEB)
-        self.assertIn('aspect-ratio:16/9', WEB)
-        self.assertIn('white-space:normal;overflow-wrap:anywhere', WEB)
+    def test_campaign_cards_grow_to_content_and_banner_alone_has_fixed_ratio(self):
+        self.assertIn('#campaigns .discovery-card{aspect-ratio:auto!important', WEB)
+        self.assertIn('height:auto!important', WEB)
+        self.assertIn('aspect-ratio:16/10!important', WEB)
+        self.assertIn('font-size:14.5px!important', WEB)
+        self.assertIn('font-size:18px!important', WEB)
+        self.assertIn('min-height:44px!important;height:44px!important', WEB)
+        self.assertIn('font-size:11px!important;line-height:1.3!important;font-weight:600!important', WEB)
+        self.assertIn('white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important', WEB)
         self.assertIn('campaign-preview-disclosure', WEB)
