@@ -227,7 +227,9 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
         self.assertNotIn('Featured Ads', section)
 
     def test_campaign_styles_are_scoped_and_use_requested_palette(self):
-        css = WEB[WEB.index('/* Campaigns Discover premium redesign'):WEB.index('</style>')]
+        css_start = WEB.index('/* Campaigns Discover premium redesign')
+        css_end = WEB.index('/* Campaign feed refinement */', css_start)
+        css = WEB[css_start:css_end]
         selectors = [line.split('{', 1)[0].strip() for line in css.splitlines()
                      if '{' in line and not line.lstrip().startswith(('@', 'to'))]
         for selector in selectors:
