@@ -1621,11 +1621,15 @@ html:has(#tasks.active),body:has(#tasks.active){
 #campaigns .campaign-sort-chip{min-height:44px;flex:0 0 auto;padding:0 11px;border:1px solid rgba(148,163,184,.13);border-radius:999px;background:transparent;color:#7F8A9D;font-size:11px;font-weight:650}
 #campaigns .campaign-sort-chip.active{border-color:rgba(46,196,166,.32);background:rgba(46,196,166,.09);color:#75DCC5}
 #campaigns .campaign-featured{margin:4px 0 15px}
-#campaigns .campaign-featured-media{position:relative;height:104px;overflow:hidden;margin:-13px -13px 11px;border-radius:16px 16px 10px 10px;background:linear-gradient(135deg,#26385A,#182235 58%,#26304B)}
+#campaigns .campaign-featured-media{position:relative;height:150px;overflow:hidden;margin:-13px -13px 11px;border-radius:16px 16px 10px 10px;background:linear-gradient(135deg,#26385A,#182235 58%,#26304B)}
 #campaigns .campaign-featured-media img{width:100%;height:100%;display:block;object-fit:cover}
 #campaigns .campaign-featured-media:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(7,11,22,.55))}
+#campaigns .campaign-featured-media>.campaign-platform-mark{position:absolute;left:12px;bottom:12px;z-index:1;width:30px;height:30px;border:1px solid rgba(255,255,255,.22);border-radius:9px;font-size:15px}
 #campaigns .campaign-featured-fallback{display:grid;place-items:center}
-#campaigns .campaign-featured-fallback .campaign-platform-mark{width:52px;height:52px;border-radius:16px;font-size:24px}
+#campaigns .campaign-featured-fallback .campaign-platform-mark{position:relative;left:auto;bottom:auto;width:52px;height:52px;border-radius:16px;font-size:24px}
+#campaigns .campaign-featured-card{min-height:274px}
+#campaigns .campaign-media-fallback{justify-content:center;border-radius:12px;background:linear-gradient(145deg,#1C2D46,#182235)}
+#campaigns .campaign-media-fallback .campaign-platform-mark{position:static;width:40px;height:40px;border-radius:12px}
 #campaigns .campaign-featured-card{flex-basis:82%;min-height:228px;padding:13px;overflow:hidden}
 #campaigns .campaign-featured-card .campaign-featured-platform{display:block;margin-bottom:4px}
 #campaigns .campaign-featured-heading{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 9px;color:#F3F4F6;font-size:15px;font-weight:750}
@@ -2537,7 +2541,7 @@ function bootTelegram(){
   try { tg.ready(); } catch (e) {}
   try { tg.expand(); } catch (e) {}
   // Use Telegram fullscreen when supported; expand() remains the fallback.
-  try { if (typeof tg.requestFullscreen === "function" && !tg.isFullscreen) tg.requestFullscreen(); } catch (e) {}
+  try { if (typeof tg.requestFullscreen === "function" && !tg.isFullscreen) { const request = tg.requestFullscreen(); if (request && typeof request.catch === "function") request.catch(() => {}); } } catch (e) {}
   try { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) {}
   try { tg.onEvent("themeChanged", applyChrome); } catch (e) {}
   try { tg.onEvent("viewportChanged", applyChrome); } catch (e) {}
