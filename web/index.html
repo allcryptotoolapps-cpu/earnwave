@@ -2206,6 +2206,17 @@ body{
 @media(prefers-reduced-motion:reduce){
   .ios-wallet-sheet:not(.hidden),.ios-wallet-sheet:not(.hidden) .sheet,.ios-wallet-sheet.is-closing,.ios-wallet-sheet.is-closing .sheet{animation:none!important;transition:none!important}
 }
+
+
+/* Shared page-bottom clearance: reserve the fixed tab bar once, on every page. */
+body{
+  padding-bottom:calc(72px + var(--sab))!important;
+  overscroll-behavior-y:auto!important;
+  -webkit-overflow-scrolling:touch;
+}
+.app{padding-bottom:0!important}
+.section{padding-bottom:0!important}
+#campaigns #campaignList.discovery-feed{padding-bottom:12px!important}
 </style>
 </head>
 <body>
