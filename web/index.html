@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#070B16">
 <meta name="color-scheme" content="dark">
 <title>EarnWave</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,7 +16,7 @@
 <style>
 :root{
   color-scheme:dark;
-  --bg:#000000;
+  --bg:#070B16;
   --text:#f5f5f7;
   --muted:#c7c7cc;
   --faint:#8e8e93;
@@ -35,14 +35,18 @@
   --spring:cubic-bezier(.22,1,.36,1);
   --font:Inter,system-ui,sans-serif;
   --sat:env(safe-area-inset-top,0px);
+  --tg-safe-area-inset-top:env(safe-area-inset-top,0px);
+  --tg-content-safe-area-inset-top:0px;
   --sab:env(safe-area-inset-bottom,0px);
   --tg-vh:100dvh;
   --r:22px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:#000000;color:var(--text)}
+html,body{margin:0;min-height:100%;background:#070B16;color:var(--text);overscroll-behavior:none}
 body{
-  min-height:var(--tg-vh);
+  min-height:max(100%,var(--tg-vh));
+  background:#070B16;
+  overscroll-behavior:none;
   font-family:var(--font);
   font-size:16px;
   line-height:1.35;
@@ -56,7 +60,7 @@ body.sheet-open{overflow:hidden}
 button,input,textarea,select{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer}
 button:disabled{cursor:default;opacity:.42}
-.app{width:min(440px,100%);margin:0 auto;padding:calc(6px + var(--sat)) 20px 12px}
+.app{width:min(440px,100%);margin:0 auto;padding:calc(max(var(--tg-content-safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px) + 42px) + 8px) 20px 16px}
 .topbar{display:flex;align-items:center;justify-content:space-between;min-height:32px}
 .brand{display:flex;align-items:center;gap:8px;color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.22em}
 .brand b{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(145deg,#f3e6c4,#a8884e);color:#1a160f;font-size:13px;font-weight:700;letter-spacing:0;box-shadow:0 4px 14px rgba(214,189,131,.28)}
@@ -1631,26 +1635,8 @@ html:has(#tasks.active),body:has(#tasks.active){
 #campaigns .campaign-sort-row{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;overflow:visible;padding:0}
 #campaigns .campaign-sort-chip{min-height:31px;flex:0 0 auto;padding:0 10px;border:1px solid rgba(148,163,184,.13);border-radius:999px;background:transparent;color:#7F8A9D;font-size:10px;font-weight:650}
 #campaigns .campaign-sort-chip.active{border-color:rgba(46,196,166,.32);background:rgba(46,196,166,.09);color:#75DCC5}
-#campaigns .campaign-featured{margin:4px 0 15px}
-#campaigns .campaign-featured-media{position:relative;height:150px;overflow:hidden;margin:-13px -13px 11px;border-radius:16px 16px 10px 10px;background:linear-gradient(135deg,#26385A,#182235 58%,#26304B)}
-#campaigns .campaign-featured-media img{width:100%;height:100%;display:block;object-fit:cover}
-#campaigns .campaign-featured-media:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(7,11,22,.55))}
-#campaigns .campaign-featured-media>.campaign-platform-mark{position:absolute;left:12px;bottom:12px;z-index:1;width:30px;height:30px;border:1px solid rgba(255,255,255,.22);border-radius:9px;font-size:15px}
-#campaigns .campaign-featured-fallback{display:grid;place-items:center}
-#campaigns .campaign-featured-fallback .campaign-platform-mark{position:relative;left:auto;bottom:auto;width:52px;height:52px;border-radius:16px;font-size:24px}
 #campaigns .campaign-media-fallback{justify-content:center;border-radius:12px;background:linear-gradient(145deg,#1C2D46,#182235)}
 #campaigns .campaign-media-fallback .campaign-platform-mark{position:static;width:40px;height:40px;border-radius:12px}
-#campaigns .campaign-featured-card{flex-basis:82%;min-height:228px;padding:13px;overflow:hidden}
-#campaigns .campaign-featured-card .campaign-featured-platform{display:block;margin-bottom:4px}
-#campaigns .campaign-featured-heading{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 9px;color:#F3F4F6;font-size:15px;font-weight:750}
-#campaigns .campaign-featured-heading small{color:#7D8798;font-size:10px;font-weight:500}
-#campaigns .campaign-featured-track{display:flex;gap:10px;overflow-x:auto;padding:1px 1px 8px;scroll-snap-type:x mandatory;scrollbar-width:none}
-#campaigns .campaign-featured-track::-webkit-scrollbar{display:none}
-#campaigns .campaign-featured-card{display:flex;flex:0 0 78%;min-height:126px;flex-direction:column;justify-content:space-between;padding:13px;border:1px solid rgba(232,181,74,.22);border-radius:17px;background:linear-gradient(135deg,#182235,#111827 68%);scroll-snap-align:start}
-#campaigns .campaign-featured-card h3{margin:7px 0 3px;color:#F3F4F6;font-size:14px;line-height:1.25}
-#campaigns .campaign-featured-card .campaign-featured-reward{color:#E8B54A;font-size:20px;font-weight:800}
-#campaigns .campaign-featured-card .campaign-featured-platform{color:#8B97AA;font-size:10px}
-#campaigns .campaign-featured-card{flex-basis:82%;min-height:228px;padding:13px;overflow:hidden}
 #campaigns .discovery-feed{display:grid;gap:8px}
 #campaigns .discovery-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;min-height:100px;padding:10px 11px!important;border:1px solid rgba(148,163,184,.13);border-radius:15px;background:#111827;box-shadow:0 5px 16px rgba(0,0,0,.13)}
 #campaigns .campaign-card-main{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:9px;min-width:0}
@@ -1755,7 +1741,6 @@ html:has(#tasks.active),body:has(#tasks.active){
 #campaigns .campaign-mode-tabs #campaignAdvertiseTab.active{background:rgba(46,196,166,.14);border-color:rgba(46,196,166,.38);color:#76DCC7}
 #campaigns .campaign-categories{gap:5px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;padding:0 0 2px}
 #campaigns .campaign-categories .chip-action{min-height:31px;padding:0 10px;font-size:10px}
-#campaigns .campaign-featured-track{touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
 #campaigns .campaign-promote-card{margin-top:6px}
 @media(max-width:390px){
   #campaigns .campaign-sticky-controls{margin-left:-15px;margin-right:-15px;padding-left:15px;padding-right:15px}
@@ -1763,60 +1748,9 @@ html:has(#tasks.active),body:has(#tasks.active){
   #campaigns .campaign-advertiser-panel{padding:10px}
 }
 
-/* Campaigns: fixed two-zone workspace; only the lower feed scrolls. */
-html,body{touch-action:pan-x pan-y}
-#campaigns.section.active{
-  position:fixed!important;left:50%!important;right:auto!important;
-  top:calc(var(--sat) + 42px)!important;
-  bottom:calc(66px + var(--sab))!important;
-  width:min(440px,100%)!important;height:auto!important;
-  margin:0!important;padding:0 18px 4px!important;
-  display:flex!important;flex-direction:column!important;
-  overflow:hidden!important;transform:translateX(-50%)!important;
-  z-index:10;min-height:0!important;
-}
-#campaigns .campaign-intro{flex:0 0 auto;margin:0 0 5px!important}
-#campaigns .campaign-sticky-controls{position:relative!important;top:auto!important;z-index:4;flex:0 0 auto;margin:0 -18px 5px!important;padding:5px 18px 6px!important}
-#campaigns .campaign-mode-tabs{margin-bottom:5px!important}
-#campaigns .campaign-mode-tabs .chip-action{min-height:34px!important}
-#campaigns .campaign-toolbar{gap:5px!important}
-#campaigns .campaign-search-row,#campaigns .campaign-search-row .campaign-search-input{height:36px!important;min-height:36px!important}
-#campaigns .campaign-filter-toggle{width:36px!important;height:36px!important;flex-basis:36px!important}
-#campaigns .campaign-sort-panel{display:grid!important;gap:8px;margin-top:6px;padding:9px!important;max-height:34vh;overflow-y:auto}
-#campaigns .campaign-sort-panel[hidden]{display:none!important}
-#campaigns .campaign-filter-group>span{display:block;margin:0 0 5px;color:#8994A7;font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
-#campaigns .campaign-categories{display:flex!important;flex-wrap:wrap;gap:5px!important;overflow:visible!important;padding:0!important}
-#campaigns .campaign-categories .chip-action{min-height:29px!important;padding:0 9px!important;font-size:10px!important}
-#campaigns .campaign-sort-row{justify-content:flex-start!important;gap:5px!important}
-#campaigns .campaign-featured{flex:0 0 auto;max-height:37%;overflow:hidden;margin:2px 0 6px!important}
-#campaigns .campaign-featured-heading{margin:0 0 5px!important;font-size:13px!important}
-#campaigns .campaign-featured-track{max-height:155px;overflow-x:auto;overflow-y:hidden;padding:0 1px 4px!important;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
-#campaigns .campaign-featured-card{flex:0 0 82%!important;min-height:0!important;height:145px!important;padding:9px!important}
-#campaigns .campaign-featured-media{height:62px!important;margin:-9px -9px 6px!important;border-radius:12px 12px 8px 8px!important}
-#campaigns .campaign-featured-fallback .campaign-platform-mark{width:36px!important;height:36px!important;font-size:18px!important}
-#campaigns .campaign-featured-card h3{margin:3px 0!important;font-size:12px!important}
-#campaigns .campaign-featured-card .campaign-featured-reward{font-size:16px!important}
-#campaigns .campaign-featured-card .campaign-start{min-height:29px!important;padding:0 10px!important;font-size:10px!important}
-#campaigns #campaignDiscoverPane{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow:hidden}
-#campaigns #campaignDiscoverPane[hidden],#campaigns #campaignAdvertisePane[hidden]{display:none!important}
-#campaigns #campaignList.discovery-feed{display:grid;grid-auto-rows:max-content;align-content:start;gap:7px;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 2px 12px 0;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-#campaigns #campaignList.discovery-feed::-webkit-scrollbar,#campaigns #campaignAdvertisePane::-webkit-scrollbar{display:none}
-#campaigns #campaignAdvertisePane{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding-bottom:12px;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
-#campaigns .campaign-featured[hidden]{display:none!important}
-#campaigns .campaign-promote-card{margin-bottom:8px}
-@media(max-height:700px){
-  #campaigns .campaign-featured{max-height:32%}
-  #campaigns .campaign-featured-card{height:126px!important}
-  #campaigns .campaign-featured-media{height:48px!important}
-}
-@media(max-width:390px){
-  #campaigns.section.active{padding-left:15px!important;padding-right:15px!important}
-  #campaigns .campaign-sticky-controls{margin-left:-15px!important;margin-right:-15px!important;padding-left:15px!important;padding-right:15px!important}
-}
-
-/* Campaigns square-grid redesign: two cards per row, 16:9 cover inside 1:1 card. */
+/* Campaigns portrait-grid redesign: two cards per row, 4:5 cards with 16:9 banners. */
 #campaigns #campaignList.discovery-feed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:10px}
-#campaigns .discovery-card{display:flex;flex-direction:column;min-width:0;aspect-ratio:1/1;min-height:0;padding:0!important;overflow:hidden;gap:0;border:1px solid rgba(148,163,184,.16);border-radius:15px;background:#111827}
+#campaigns .discovery-card{display:flex;flex-direction:column;min-width:0;aspect-ratio:4/5;min-height:0;padding:0!important;overflow:hidden;gap:0;border:1px solid rgba(148,163,184,.16);border-radius:15px;background:#111827}
 #campaigns .campaign-card-cover{position:relative;display:grid;flex:0 0 auto;place-items:center;width:100%;aspect-ratio:16/9;overflow:hidden;background:#17243A}
 #campaigns .campaign-card-cover img{display:block;width:100%;height:100%;object-fit:cover}
 #campaigns .campaign-default-cover{align-content:center;gap:5px;background:linear-gradient(135deg,#17243A,#101827)}
@@ -1847,13 +1781,67 @@ html,body{touch-action:pan-x pan-y}
   #campaigns .campaign-card-reward strong{font-size:12px}
   #campaigns .campaign-card-footer .campaign-start{min-width:48px;padding:0 7px}
 }
+
+/* EarnWave Telegram shell and native page scrolling. */
+html,body{min-height:100%;background:#070B16;overscroll-behavior:none}
+body{overscroll-behavior:none;background:#070B16}
+html,body,*{overscroll-behavior:none}
+.topbar{
+  position:fixed;z-index:100;top:max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px));
+  left:50%;transform:translateX(-50%);width:min(440px,100%);height:36px;min-height:36px;
+  display:flex;align-items:center;justify-content:space-between;padding:0 72px;pointer-events:none
+}
+.topbar>*{pointer-events:auto}
+.topbar .brand{gap:0;font-size:0;letter-spacing:0}
+.topbar .brand b{width:32px;height:32px;border-radius:10px;font-size:16px}
+.topbar-actions{display:flex;align-items:center;gap:12px;height:36px}
+.topbar .notification-bell{position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(17,24,39,.92);border:1px solid rgba(148,163,184,.2);color:#E8B54A}
+.topbar .notification-bell svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.topbar #connection{display:block;width:8px;height:8px;min-width:8px;padding:0;border:0;border-radius:50%;background:#2EC4A6;box-shadow:0 0 0 4px rgba(46,196,166,.12),0 0 12px rgba(46,196,166,.55);font-size:0;line-height:0}
+.topbar #connection:before{display:none}
+.profile-admin-entry{width:auto;min-height:40px;padding:0 16px;margin:12px 0 0;font-size:13px}
+#campaigns.section.active{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:0 18px 18px!important;display:block!important;overflow:visible!important;transform:none!important;z-index:auto!important}
+#campaigns .campaign-intro{margin:2px 0 9px!important}
+#campaigns .campaign-sticky-controls{
+  position:sticky!important;top:max(var(--tg-content-safe-area-inset-top,0px),calc(var(--tg-safe-area-inset-top,0px) + 42px))!important;
+  z-index:40;display:block;flex:none;margin:0 -18px 10px!important;padding:6px 18px 8px!important;
+  background:#070B16;border-bottom:1px solid rgba(148,163,184,.1);
+  transform:translateY(0);transition:transform .2s ease;will-change:transform
+}
+#campaigns .campaign-sticky-controls.is-hidden{transform:translateY(-115%);pointer-events:none}
+#campaigns #campaignDiscoverPane{display:block!important;min-height:0!important;overflow:visible!important}
+#campaigns #campaignAdvertisePane{display:block;min-height:0!important;overflow:visible!important;padding-bottom:18px}
+#campaigns #campaignAdvertisePane[hidden],#campaigns #campaignDiscoverPane[hidden]{display:none!important}
+#campaigns #campaignList.discovery-feed{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;align-content:start;gap:10px;min-height:0;overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;padding:0 0 20px!important;overscroll-behavior:none}
+#campaigns .discovery-card{aspect-ratio:4/5!important;min-height:0!important;height:auto!important}
+#campaigns .campaign-card-cover{flex:0 0 auto;aspect-ratio:16/9!important}
+#campaigns .campaign-card-content{display:flex;flex:1 1 auto;flex-direction:column;justify-content:flex-start;min-height:0;overflow:hidden;padding:8px!important;gap:5px!important}
+#campaigns .campaign-card-content .campaign-title-line{min-width:0;flex:0 0 auto}
+#campaigns .campaign-card-content .campaign-title-line h3{display:-webkit-box;overflow:hidden;font-size:11px;line-height:1.2;white-space:normal;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#campaigns .campaign-card-reward{display:flex;align-items:baseline;justify-content:space-between;gap:4px;margin:0;flex:0 0 auto}
+#campaigns .campaign-card-reward strong{font-size:13px;line-height:1.2}
+#campaigns .campaign-card-reward small{font-size:8px}
+#campaigns .campaign-card-footer{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:28px;margin-top:auto;flex:0 0 auto}
+#campaigns .campaign-card-footer .campaign-slots{font-size:9px;line-height:1.2;white-space:nowrap}
+#campaigns .campaign-card-footer .campaign-start{min-width:54px;min-height:27px;padding:0 9px;border-radius:9px;font-size:9px}
+#campaigns .campaign-preview-disclosure{display:block;flex:0 0 auto;max-width:100%;margin:0;padding:2px 0 0;font-size:8px;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+#campaigns .campaign-promote-card{grid-column:1/-1}
+@media(max-width:390px){
+  .app{padding-left:15px;padding-right:15px}
+  .topbar{padding-left:70px;padding-right:70px}
+  #campaigns.section.active{padding-left:15px!important;padding-right:15px!important}
+  #campaigns .campaign-sticky-controls{margin-left:-15px!important;margin-right:-15px!important;padding-left:15px!important;padding-right:15px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #campaigns .campaign-sticky-controls{transition:none!important}
+}
 </style>
 </head>
 <body>
 <div class="app">
-  <header class="topbar">
-    <div class="brand"><b>E</b> EARNWAVE</div>
-    <div class="topbar-actions"><button class="notification-bell" id="topbarNotificationButton" type="button" onclick="navigate('notifications')" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="notification-dot" id="topbarNotificationDot" hidden></span></button><button id="topbarAdminButton" class="btn secondary hidden" style="padding:7px 11px;min-height:30px;font-size:11px" type="button" onclick="navigate(&quot;admin&quot;)">Admin</button><div class="pill" id="connection">Connecting</div></div>
+  <header class="topbar" aria-label="EarnWave controls">
+    <div class="brand" aria-label="EarnWave"><b>E</b></div>
+    <div class="topbar-actions"><button class="notification-bell" id="topbarNotificationButton" type="button" onclick="navigate('notifications')" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="notification-dot" id="topbarNotificationDot" hidden></span></button><span class="pill ok" id="connection" role="status" aria-label="Connecting"></span></div>
   </header>
 
   <section id="home" class="section active" aria-label="Home">
@@ -2004,7 +1992,7 @@ html,body{touch-action:pan-x pan-y}
   <section id="campaigns" class="section" aria-label="Campaigns">
     <input id="campaignTarget" type="hidden" value="100"><input id="campaignReward" type="hidden" value="0.01">
     <div class="intro campaign-intro"><span class="eyebrow">EarnWave Marketplace</span><h1>Campaigns</h1><p class="lede">Discover &amp; join campaigns to earn more!</p></div>
-    <div class="campaign-sticky-controls">
+    <div class="campaign-sticky-controls" id="campaignStickyControls">
       <div class="campaign-mode-tabs" role="tablist" aria-label="Campaign workspace">
         <button class="chip-action active" id="campaignDiscoverTab" type="button" onclick="setCampaignMode('discover')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"></path></svg><span>Discover</span></button>
         <button class="chip-action" id="campaignAdvertiseTab" type="button" onclick="setCampaignMode('advertise')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 12-5v14L3 14z"></path><path d="M15 9h3a3 3 0 0 1 0 6h-3M6 15l1.5 5h3L9 16"></path></svg><span>Advertise</span></button>
@@ -2121,6 +2109,7 @@ html,body{touch-action:pan-x pan-y}
       <span class="eyebrow">Your identity</span>
       <h1>Profile</h1>
       <p class="lede">Your account, VIP membership and personal style.</p>
+      <button id="profileAdminButton" class="btn secondary hidden profile-admin-entry" type="button" onclick="navigate('admin')">Open Admin Panel</button>
     </div>
     <div class="vip">
       <div class="who">
@@ -2678,14 +2667,17 @@ function applyChrome(){
   if (h) root.style.setProperty("--tg-vh", h + "px");
   const sa = tg.safeAreaInset || {};
   const csa = tg.contentSafeAreaInset || {};
-  // Prefer the content-safe insets; taking the maximum can reserve Telegram chrome twice.
-  const top = Number(csa.top ?? sa.top) || 0;
+  const safeTop = Number(sa.top) || 0;
+  const contentTop = Number(csa.top) || 0;
   const bottom = Number(csa.bottom ?? sa.bottom) || 0;
-  root.style.setProperty("--sat", top + "px");
+  root.style.setProperty("--tg-safe-area-inset-top", safeTop + "px");
+  root.style.setProperty("--tg-content-safe-area-inset-top", contentTop + "px");
+  root.style.setProperty("--sat", Math.max(safeTop, contentTop) + "px");
   root.style.setProperty("--sab", bottom + "px");
-  const header = "#000000";
+  const header = "#070B16";
   try { tg.setHeaderColor(header); } catch (e) {}
-  try { tg.setBackgroundColor(themeParams.bg_color ? header : header); } catch (e) {}
+  try { tg.setBackgroundColor(header); } catch (e) {}
+  try { if (typeof tg.disableVerticalSwipes === "function") tg.disableVerticalSwipes(); } catch (e) {}
 }
 function bootTelegram(){
   applyChrome();
@@ -2709,6 +2701,7 @@ function setConnection(text, kind){
   const n = el("connection");
   if (n) {
     n.textContent = text;
+    n.setAttribute("aria-label", text);
     n.className = "pill" + (kind === "ok" ? " ok" : kind === "bad" ? " bad" : "");
   }
   const live = el("balanceLive");
@@ -3565,7 +3558,7 @@ async function loadMe(){
   setText("profileId", (d.user && d.user.id) || "—");
   setText("profileLanguage", d.language || "en");
   setText("profileRole", isAdmin ? "Administrator" : "User");
-  const adminButton = el("topbarAdminButton");
+  const adminButton = el("profileAdminButton");
   if (adminButton) adminButton.classList.toggle("hidden", !isAdmin);
   setConnection("Connected", "ok");
   // Earning Journey was removed; do not call its deleted loader.
@@ -4711,7 +4704,7 @@ function paintPreview(){
   showError("historyList", "No activity yet", "Open EarnWave from Telegram to load it.");
   paintProvider("monetag", {playable:false, configured:false, detail:"Unavailable until you open EarnWave in Telegram. This does not add points."});
   paintProvider("adsun", {playable:false, configured:false, detail:"Unavailable until you open EarnWave in Telegram. This does not add points."});
-  const adminButton = el("topbarAdminButton");
+  const adminButton = el("profileAdminButton");
   if (adminButton) adminButton.classList.add("hidden");
 }
 async function startApp(){
@@ -4951,6 +4944,23 @@ async function verifyLegacyCampaign(id){
   try{await verifyCampaign(id);await loadCampaigns();}
   catch(e){toast(e.message,true);}
 }
+
+let campaignControlsLastY=0;
+let campaignControlsFrame=false;
+window.addEventListener("scroll",()=>{
+  if(campaignControlsFrame)return;
+  campaignControlsFrame=true;
+  requestAnimationFrame(()=>{
+    campaignControlsFrame=false;
+    const controls=el("campaignStickyControls");
+    if(!controls)return;
+    const y=window.scrollY||document.documentElement.scrollTop||0;
+    const delta=y-campaignControlsLastY;
+    if(currentPage!=="campaigns"||y<24||delta<-2)controls.classList.remove("is-hidden");
+    else if(delta>2)controls.classList.add("is-hidden");
+    campaignControlsLastY=y;
+  });
+},{passive:true});
 </script>
 <div id="vipLiveEffect" aria-hidden="true"></div>
 </body>
