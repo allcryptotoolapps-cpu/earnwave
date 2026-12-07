@@ -265,8 +265,8 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
         self.assertIn('campaign-card-cover', WEB)
         self.assertIn('campaign-default-cover', WEB)
         self.assertIn('aspect-ratio:16/10', WEB)
-        self.assertIn('aspect-ratio:auto', WEB)
-        self.assertNotIn('aspect-ratio:4/5', WEB)
+        self.assertIn('aspect-ratio:4/5!important', WEB)
+        self.assertIn('position:absolute;top:calc(100% + 7px)', WEB)
         self.assertIn('aspect-ratio:16/10', WEB)
         self.assertIn('grid-template-columns:repeat(2,minmax(0,1fr))', WEB)
         self.assertIn('ordered.map(c=>campaignCardMarkup(c)).join("")+', WEB)
@@ -300,8 +300,8 @@ class TelegramShellAndCampaignScrollTests(unittest.TestCase):
         self.assertNotIn('Featured Ads', WEB)
 
     def test_campaign_cards_are_portrait_and_preview_disclosure_can_wrap(self):
-        self.assertIn('aspect-ratio:auto', WEB)
-        self.assertIn('aspect-ratio:16/10', WEB)
+        self.assertIn('aspect-ratio:4/5!important', WEB)
+        self.assertIn('aspect-ratio:16/10!important', WEB)
         self.assertIn('white-space:normal;overflow-wrap:anywhere', WEB)
         self.assertIn('campaign-preview-disclosure', WEB)
 
@@ -317,8 +317,9 @@ class RegressionRecoveryTests(unittest.TestCase):
         self.assertIn('setConnection("Connected", "ok")', WEB)
 
     def test_campaign_cards_are_content_sized_and_disclosure_is_visible(self):
-        self.assertIn('#campaigns .discovery-card{display:flex;flex-direction:column;min-width:0;min-height:0;height:auto;aspect-ratio:auto', WEB)
-        self.assertIn('#campaigns .campaign-card-cover{width:100%;aspect-ratio:16/10', WEB)
+        self.assertIn('#campaigns .discovery-card{display:flex!important;flex-direction:column!important', WEB)
+        self.assertIn('#campaigns .discovery-card{display:flex!important;flex-direction:column!important;min-width:0;min-height:0!important;height:auto!important;aspect-ratio:4/5!important', WEB)
+        self.assertIn('#campaigns .campaign-card-cover{width:100%;aspect-ratio:16/10!important', WEB)
         self.assertIn('font-size:14px;font-weight:650', WEB)
         self.assertIn('font-size:18px;font-weight:800', WEB)
         self.assertIn('font-size:11px;line-height:1.3;white-space:normal', WEB)
