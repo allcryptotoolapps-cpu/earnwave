@@ -1598,7 +1598,7 @@ html:has(#tasks.active),body:has(#tasks.active){
 #tasks .em-report{font-size:12px;font-weight:650;color:var(--em-sec);border-bottom:1px solid rgba(169,179,199,.3);padding:2px 0}
 
 /* Campaigns Discover premium redesign — intentionally scoped to #campaigns. */
-#campaigns{--campaign-bg:#070B16;--campaign-card:#111827;--campaign-gold:#E8B54A;--campaign-teal:#2EC4A6}
+#campaigns{background:#070B16;--campaign-bg:#070B16;--campaign-card:#111827;--campaign-gold:#E8B54A;--campaign-teal:#2EC4A6}
 #campaigns .campaign-intro{margin:8px 0 16px;transition:opacity .18s ease,margin .18s ease}
 #campaigns.campaign-scrolled .campaign-intro{display:none}
 #campaigns .campaign-sticky-controls{position:sticky;top:calc(39px + var(--sat));z-index:16;margin:0 -20px 12px;padding:8px 20px 10px;background:linear-gradient(180deg,rgba(7,11,22,.98),rgba(7,11,22,.94));border-bottom:1px solid rgba(148,163,184,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
@@ -1637,7 +1637,11 @@ html:has(#tasks.active),body:has(#tasks.active){
 #campaigns .campaign-platform-mark.youtube{background:rgba(255,65,65,.12);color:#FF6868}
 #campaigns .campaign-platform-mark.facebook{background:rgba(72,132,255,.13);color:#75A7FF}
 #campaigns .campaign-platform-mark.instagram{background:rgba(219,111,163,.12);color:#E69AC1}
+#campaigns .campaign-media{position:relative;display:block;width:42px;height:40px}
+#campaigns .campaign-media .campaign-platform-mark{position:absolute;right:-5px;bottom:-4px;width:18px;height:18px;border:1px solid #111827;border-radius:6px;font-size:9px}
 #campaigns .campaign-thumb{width:42px;height:40px;object-fit:cover;border-radius:10px;border:1px solid rgba(255,255,255,.08)}
+#campaigns .campaign-platform-badge{flex:0 0 auto;padding:2px 5px;border:1px solid rgba(148,163,184,.13);border-radius:999px;color:#98A4B6;font-size:8px;font-weight:650;text-transform:capitalize}
+
 #campaigns .campaign-title-wrap{min-width:0}
 #campaigns .campaign-title-line{display:flex;align-items:center;gap:6px;min-width:0}
 #campaigns .campaign-title-line h3{overflow:hidden;margin:0;color:#F3F4F6;font-size:13px;font-weight:720;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}
@@ -1677,7 +1681,7 @@ html:has(#tasks.active),body:has(#tasks.active){
 #campaigns .campaign-advertiser-panel .btn{min-height:48px;background:#2EC4A6;color:#06251F;box-shadow:none}
 @keyframes campaign-shimmer{to{transform:translateX(100%)}}
 @media(prefers-reduced-motion:reduce){#campaigns .campaign-skeleton:after{animation:none}}
-@media(max-width:380px){#campaigns .campaign-card-main{grid-template-columns:36px minmax(0,1fr) auto;gap:7px}#campaigns .campaign-platform-mark,#campaigns .campaign-thumb{width:36px;height:36px}#campaigns .campaign-reward{font-size:15px}#campaigns .campaign-start{min-width:66px;padding:0 10px}}
+@media(max-width:380px){#campaigns .campaign-card-main{grid-template-columns:36px minmax(0,1fr) auto;gap:7px}#campaigns .campaign-platform-mark,#campaigns .campaign-thumb,#campaigns .campaign-media{width:36px;height:36px}#campaigns .campaign-reward{font-size:15px}#campaigns .campaign-start{min-width:66px;padding:0 10px}}
 
 </style>
 </head>
@@ -4674,7 +4678,7 @@ function campaignPlatformKey(c){const p=String(c.platform||c.category||"other").
 function campaignPlatformMark(c){const p=campaignPlatformKey(c),mark={telegram:"➤",youtube:"▶",facebook:"f",instagram:"◎",other:"•"}[p];return '<span class="campaign-platform-mark '+p+'" aria-label="'+esc(p)+'">'+mark+'</span>';}
 function campaignCardMarkup(c,featured){
   const id=Number(c.id),done=campaignIsCompleted(c),auto=(c.task_type==="telegram_channel"||c.task_type==="telegram_group"),slots=campaignSlotsLeft(c),target=Number(c.target||0),completed=Number(c.completed||0),width=target>0?Math.max(0,Math.min(100,completed/target*100)):0;
-  const image=c.image_url?'<img class="campaign-thumb" src="'+esc(c.image_url)+'" alt="">':campaignPlatformMark(c);
+  const image=c.image_url?'<span class="campaign-media"><img class="campaign-thumb" src="'+esc(c.image_url)+'" alt="">'+campaignPlatformMark(c)+'</span>':campaignPlatformMark(c);
   const action=c.preview?'<button class="campaign-start" type="button" disabled>Preview</button>':done?'<span class="campaign-complete-mark" aria-label="Completed">✓</span>':c.legacy?(c.status==="pending"?'<button class="campaign-start" type="button" onclick="verifyLegacyCampaign('+id+')">Verify</button>':'<button class="campaign-start" type="button" onclick="openLegacyCampaign('+id+')">Start</button>'):auto?'<button class="campaign-start" type="button" onclick="openDiscoveryTelegram('+id+')">Start</button>':'<button class="campaign-start" type="button" onclick="openDiscoveryProof('+id+')">Start</button>';
   if(featured)return '<article class="campaign-featured-card"><div><span class="campaign-featured-platform">'+esc(c.platform||"Campaign")+'</span><h3>'+esc(c.title||"Featured campaign")+'</h3></div><div class="row"><strong class="campaign-featured-reward">$'+money(c.reward_usdt,3)+' USDT</strong>'+action+'</div></article>';
   const summary=String(c.description||c.task_label||"Complete this sponsored task to earn USDT.").replace(/\s+/g," ").trim();
