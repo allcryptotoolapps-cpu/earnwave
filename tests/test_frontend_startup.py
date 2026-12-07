@@ -405,7 +405,7 @@ class CampaignContentRailTests(unittest.TestCase):
 class SharedPageBottomSpacingTests(unittest.TestCase):
     def test_fixed_tab_bar_clearance_is_reserved_once_across_pages(self):
         self.assertIn("Shared page-bottom clearance: reserve the fixed tab bar once", WEB)
-        self.assertIn("padding-bottom:calc(72px + var(--sab))!important", WEB)
+        self.assertIn("padding-bottom:calc(112px + var(--sab))!important", WEB)
         self.assertIn(".app{padding-bottom:0!important}", WEB)
         self.assertIn(".section{padding-bottom:0!important}", WEB)
         self.assertIn("#campaigns #campaignList.discovery-feed{padding-bottom:12px!important}", WEB)
