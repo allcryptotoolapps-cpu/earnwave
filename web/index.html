@@ -4737,7 +4737,7 @@ function campaignPlatformMark(c){const p=campaignPlatformKey(c),mark={telegram:"
 function campaignCardMarkup(c,featured){
   const id=Number(c.id),done=campaignIsCompleted(c),auto=(c.task_type==="telegram_channel"||c.task_type==="telegram_group"),slots=campaignSlotsLeft(c),target=Number(c.target||0),completed=Number(c.completed||0),width=target>0?Math.max(0,Math.min(100,completed/target*100)):0;
   const mark=campaignPlatformMark(c);
-  const image=c.image_url?'<span class="campaign-media"><img class="campaign-thumb" src="'+esc(c.image_url)+'" alt="">'+mark+'</span>':'<span class="campaign-media campaign-media-fallback">'+mark+'</span>';
+  const image='<span class="campaign-media campaign-media-fallback">'+mark+'</span>';
   const action=c.preview?'<button class="campaign-start" type="button" disabled>Preview</button>':c.legacy?(c.status==="pending"?'<button class="campaign-start" type="button" onclick="verifyLegacyCampaign('+id+')">Verify</button>':c.status==="approved"?'<span class="campaign-complete-mark" aria-label="Completed">✓</span>':'<button class="campaign-start" type="button" onclick="openLegacyCampaign('+id+')">Start</button>'):c.status?(done?'<span class="campaign-complete-mark" aria-label="Completed">✓</span>':campaignStatusMarkup(c)):done?'<span class="campaign-complete-mark" aria-label="Completed">✓</span>':auto?'<button class="campaign-start" type="button" onclick="openDiscoveryTelegram('+id+')">Start</button>':'<button class="campaign-start" type="button" onclick="openDiscoveryProof('+id+')">Start</button>';
   if(featured){
     const cover=c.image_url?'<div class="campaign-featured-media"><img src="'+esc(c.image_url)+'" alt="">'+mark+'</div>':'<div class="campaign-featured-media campaign-featured-fallback">'+mark+'</div>';
