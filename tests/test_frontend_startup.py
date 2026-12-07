@@ -409,7 +409,7 @@ class SharedPageBottomSpacingTests(unittest.TestCase):
         self.assertIn(".app{padding-bottom:0!important}", WEB)
         self.assertIn(".section{padding-bottom:0!important}", WEB)
         self.assertIn("#campaigns #campaignList.discovery-feed{padding-bottom:12px!important}", WEB)
-        for page_id in ("home", "tasks", "campaigns", "leaderboard", "wallet", "vip"):
+        for page_id in ("home", "tasks", "campaigns", "leaderboard", "wallet", "profile"):
             self.assertIn('id="%s"' % page_id, WEB)
 
     def test_ios_vertical_rubber_scroll_remains_enabled(self):
