@@ -1600,7 +1600,8 @@ html:has(#tasks.active),body:has(#tasks.active){
 /* Campaigns Discover premium redesign — intentionally scoped to #campaigns. */
 #campaigns{background:#070B16;--campaign-bg:#070B16;--campaign-card:#111827;--campaign-gold:#E8B54A;--campaign-teal:#2EC4A6}
 #campaigns .campaign-intro{margin:2px 0 7px;padding:0}
-#campaigns .campaign-intro .eyebrow,#campaigns .campaign-intro .lede{display:none}
+#campaigns .campaign-intro .eyebrow{display:none}
+#campaigns .campaign-intro .lede{display:block;margin:4px 0 0;color:#8D98A9;font-size:11px;line-height:1.35}
 #campaigns .campaign-intro h1{margin:0;font-size:22px;line-height:1.15;letter-spacing:-.035em}
 #campaigns .campaign-sticky-controls{position:sticky;top:var(--sat);z-index:16;margin:0 -18px 8px;padding:6px 18px 7px;background:#070B16;border-bottom:1px solid rgba(148,163,184,.1);backdrop-filter:none;-webkit-backdrop-filter:none}
 #campaigns .campaign-mode-tabs{display:flex;gap:7px;margin:0 0 7px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
@@ -1611,7 +1612,7 @@ html:has(#tasks.active),body:has(#tasks.active){
 #campaigns #campaignDiscoverControls[hidden]{display:none!important}
 #campaigns .campaign-toolbar{display:grid;gap:8px;margin:0;padding:0;border:0;border-radius:0;background:transparent}
 #campaigns .campaign-search-row{display:flex;align-items:center;gap:7px;min-height:38px}
-#campaigns .campaign-search-row .campaign-search-input{width:100%;min-width:0;flex:1;height:38px;min-height:38px;padding:0 12px;border:1px solid rgba(148,163,184,.18);border-radius:12px;background:#111827;color:#F3F4F6;font-size:13px;opacity:1;pointer-events:auto}
+#campaigns .campaign-search-row .campaign-search-input{width:100%;min-width:0;flex:1;height:38px;min-height:38px;padding:0 12px;border:1px solid rgba(148,163,184,.18);border-radius:12px;background:#111827;color:#F3F4F6;font-size:16px!important;opacity:1;pointer-events:auto;touch-action:manipulation;-webkit-appearance:none;appearance:none}
 #campaigns .campaign-search-row .campaign-search-input::placeholder{color:#7D8798}
 #campaigns .campaign-filter-toggle{width:38px;height:38px;flex-basis:38px;border-radius:12px}
 #campaigns .campaign-filter-toggle[aria-expanded="true"]{border-color:rgba(232,181,74,.4);background:rgba(232,181,74,.12);color:#F2D28A}
@@ -1917,7 +1918,7 @@ html:has(#tasks.active),body:has(#tasks.active){
 
   <section id="campaigns" class="section" aria-label="Campaigns">
     <input id="campaignTarget" type="hidden" value="100"><input id="campaignReward" type="hidden" value="0.01">
-    <div class="intro campaign-intro"><span class="eyebrow">EarnWave Marketplace</span><h1>Campaigns</h1><p class="lede">Discover sponsored tasks or manage campaigns you advertise.</p></div>
+    <div class="intro campaign-intro"><span class="eyebrow">EarnWave Marketplace</span><h1>Campaigns</h1><p class="lede">Discover &amp; join campaigns to earn more!</p></div>
     <div class="campaign-sticky-controls">
       <div class="campaign-mode-tabs" role="tablist" aria-label="Campaign workspace">
         <button class="chip-action active" id="campaignDiscoverTab" type="button" onclick="setCampaignMode('discover')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"></path></svg><span>Discover</span></button>
@@ -1926,7 +1927,7 @@ html:has(#tasks.active),body:has(#tasks.active){
       <div id="campaignDiscoverControls">
         <div class="campaign-toolbar">
           <div class="campaign-search-row">
-            <input id="campaignSearch" class="campaign-search-input" type="search" placeholder="Search campaigns…" oninput="filterCampaigns()" aria-label="Search campaigns">
+            <input id="campaignSearch" class="campaign-search-input" type="search" inputmode="search" enterkeyhint="search" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Search campaigns…" oninput="filterCampaigns()" onkeydown="if(event.key==='Enter'){this.blur();}" aria-label="Search campaigns">
             <button id="campaignFilterToggle" class="campaign-search-toggle campaign-filter-toggle" type="button" aria-label="Show sort options" aria-expanded="false" onclick="toggleCampaignFilters()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"></path><circle cx="9" cy="6" r="1.5"></circle><circle cx="15" cy="12" r="1.5"></circle></svg></button>
           </div>
           <div class="campaign-categories" id="campaignCategories">
@@ -4746,8 +4747,8 @@ async function loadCampaigns(){
       .filter(c=>!q||String(c.title||"").toLowerCase().includes(q.toLowerCase()))
       .map(c=>({id:c.id,title:c.title,description:"Join this public Telegram channel and verify membership to earn your reward.",platform:"Telegram",category:"telegram",task_type:"legacy_channel",task_label:"Telegram Channel Join",url:c.link,image_url:"",target:c.target,completed:c.joined,reward_usdt:c.reward,reward_points:Math.floor(Number(c.reward)*1000),status:c.status||"",legacy:true}));
     const previewCampaigns=isAdmin?[
-      {id:-901,title:"TEST 01 · Telegram Community",description:"UI preview only. Join the EarnWave community and explore the campaign card layout.",platform:"Telegram",category:"telegram",task_type:"telegram_channel",task_label:"Telegram Channel",url:"https://t.me/EarnWaveOfficial2026",image_url:"",target:100,completed:12,reward_usdt:0.01,reward_points:10,preview:true},
-      {id:-902,title:"TEST 02 · Channel Updates",description:"UI preview only. Follow the channel to see announcements and project updates.",platform:"Telegram",category:"telegram",task_type:"telegram_channel",task_label:"Telegram Channel",url:"https://t.me/EarnWaveOfficial2026",image_url:"",target:150,completed:38,reward_usdt:0.02,reward_points:20,preview:true},
+      {id:-901,title:"TEST 01 · Telegram Community",description:"UI preview only. Join the EarnWave community and explore the campaign card layout.",platform:"Telegram",category:"telegram",task_type:"telegram_channel",task_label:"Telegram Channel",url:"https://t.me/EarnWaveOfficial2026",image_url:"",target:100,completed:12,reward_usdt:0.01,reward_points:10,preview:true,featured:true},
+      {id:-902,title:"TEST 02 · Channel Updates",description:"UI preview only. Follow the channel to see announcements and project updates.",platform:"Telegram",category:"telegram",task_type:"telegram_channel",task_label:"Telegram Channel",url:"https://t.me/EarnWaveOfficial2026",image_url:"",target:150,completed:38,reward_usdt:0.02,reward_points:20,preview:true,featured:true},
       {id:-903,title:"TEST 03 · Join Our Community",description:"UI preview only. Become part of the community and stay connected with the latest news.",platform:"Telegram",category:"telegram",task_type:"telegram_group",task_label:"Telegram Group",url:"https://t.me/EarnWaveOfficial2026",image_url:"",target:200,completed:76,reward_usdt:0.03,reward_points:30,preview:true},
       {id:-904,title:"TEST 04 · Official News",description:"UI preview only. Visit the official Telegram destination for news and important notices.",platform:"Telegram",category:"telegram",task_type:"telegram_channel",task_label:"Telegram Channel",url:"https://t.me/EarnWaveOfficial2026",image_url:"",target:75,completed:9,reward_usdt:0.01,reward_points:10,preview:true},
       {id:-905,title:"TEST 05 · EarnWave Network",description:"UI preview only. Connect with the community and discover what is happening on EarnWave.",platform:"Telegram",category:"telegram",task_type:"telegram_group",task_label:"Telegram Group",url:"https://t.me/EarnWaveOfficial2026",image_url:"",target:300,completed:124,reward_usdt:0.05,reward_points:50,preview:true},
@@ -4769,7 +4770,7 @@ function campaignCardMarkup(c,featured){
   const action=c.preview?'<button class="campaign-start" type="button" disabled>Preview</button>':c.legacy?(c.status==="pending"?'<button class="campaign-start" type="button" onclick="verifyLegacyCampaign('+id+')">Verify</button>':c.status==="approved"?'<span class="campaign-complete-mark" aria-label="Completed">✓</span>':'<button class="campaign-start" type="button" onclick="openLegacyCampaign('+id+')">Start</button>'):c.status?(done?'<span class="campaign-complete-mark" aria-label="Completed">✓</span>':campaignStatusMarkup(c)):done?'<span class="campaign-complete-mark" aria-label="Completed">✓</span>':auto?'<button class="campaign-start" type="button" onclick="openDiscoveryTelegram('+id+')">Start</button>':'<button class="campaign-start" type="button" onclick="openDiscoveryProof('+id+')">Start</button>';
   if(featured){
     const cover=c.image_url?'<div class="campaign-featured-media"><img src="'+esc(c.image_url)+'" alt="">'+mark+'</div>':'<div class="campaign-featured-media campaign-featured-fallback">'+mark+'</div>';
-    return '<article class="campaign-featured-card">'+cover+'<div><span class="campaign-featured-platform">'+esc(c.platform||"Campaign")+'</span><h3>'+esc(c.title||"Featured campaign")+'</h3></div><div class="row"><strong class="campaign-featured-reward">$'+money(c.reward_usdt,3)+' USDT</strong>'+action+'</div></article>';
+    return '<article class="campaign-featured-card">'+cover+'<div><span class="campaign-featured-platform">'+esc(c.platform||"Campaign")+(c.preview?' · UI PREVIEW':'')+'</span><h3>'+esc(c.title||"Featured campaign")+'</h3></div><div class="row"><strong class="campaign-featured-reward">$'+money(c.reward_usdt,3)+' USDT</strong>'+action+'</div></article>';
   }
   const summary=String(c.description||c.task_label||"Complete this sponsored task to earn USDT.").replace(/\s+/g," ").trim();
   return '<article class="panel discovery-card"><div class="campaign-card-main">'+image+'<div class="campaign-title-wrap"><div class="campaign-title-line"><h3>'+esc(c.title||"Campaign")+'</h3>'+(done?'<span class="campaign-complete-mark">✓</span>':'')+'</div><p class="campaign-short-line">'+esc(summary)+'</p></div><div class="campaign-reward-wrap"><div class="campaign-reward">$'+money(c.reward_usdt,3)+'</div><small class="campaign-points">'+Number(c.reward_points||0).toLocaleString()+' Points</small></div></div><div class="campaign-card-bottom"><div class="campaign-progress-wrap"><div class="campaign-progress"><span style="width:'+width+'%"></span></div><small class="campaign-slots">'+slots.toLocaleString()+' slots left</small></div>'+action+'</div>'+(c.preview?'<span class="campaign-preview-disclosure">No real reward · Preview only</span>':'')+'</article>';
