@@ -1979,6 +1979,53 @@ body{padding-bottom:calc(136px + var(--sab))}
   #campaigns .campaign-card-reward small{font-size:8px!important}
 }
 
+
+/* Mobile viewport recovery: true 16:9 campaign thumbnails, full-width grid, no rubber-band overscroll. */
+html,body{
+  width:100%!important;max-width:100%!important;overflow-x:hidden!important;
+  overscroll-behavior-x:none!important;overscroll-behavior-y:none!important;
+}
+body{-webkit-overflow-scrolling:touch}
+@media(max-width:600px){
+  .app{width:100%!important;max-width:100%!important;margin:0!important;padding-left:16px!important;padding-right:16px!important}
+  #campaigns.section.active{
+    width:100%!important;max-width:none!important;margin:0!important;
+    padding-left:16px!important;padding-right:16px!important;
+    overflow-x:hidden!important;overscroll-behavior-y:none!important
+  }
+  #campaigns .campaign-sticky-controls{
+    width:auto!important;margin-left:-16px!important;margin-right:-16px!important;
+    padding-left:16px!important;padding-right:16px!important
+  }
+  #campaigns #campaignList.discovery-feed{
+    display:grid!important;width:100%!important;max-width:none!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:12px!important;justify-content:stretch!important;justify-items:stretch!important;
+    padding-left:0!important;padding-right:0!important
+  }
+  #campaigns .discovery-card{
+    width:100%!important;max-width:none!important;min-width:0!important;
+    aspect-ratio:4/5!important;height:auto!important;overflow:hidden!important
+  }
+  #campaigns .campaign-card-cover{
+    display:grid!important;position:relative!important;flex:0 0 auto!important;
+    width:100%!important;height:auto!important;min-height:0!important;
+    aspect-ratio:16/9!important;overflow:hidden!important
+  }
+  #campaigns .campaign-card-cover img{
+    display:block!important;width:100%!important;height:100%!important;
+    object-fit:cover!important;aspect-ratio:16/9!important
+  }
+  #campaigns .campaign-card-content{
+    display:flex!important;flex:1 1 auto!important;min-height:0!important;
+    overflow:hidden!important;justify-content:space-between!important
+  }
+  #campaigns .campaign-card-footer{margin-top:auto!important}
+}
+@media(min-width:601px){
+  #campaigns #campaignList.discovery-feed{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
 </style>
 </head>
 <body>
