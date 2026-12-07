@@ -195,7 +195,9 @@ class EarnPageRedesignTests(unittest.TestCase):
         self.assertNotIn("api(", body)
 
     def test_earn_styles_are_scoped_and_use_two_accents(self):
-        css = WEB[WEB.index("/* ===== EARN PAGE REDESIGN"):WEB.index("</style>")]
+        css_start = WEB.index("/* ===== EARN PAGE REDESIGN")
+        campaign_start = WEB.find("/* Campaigns Discover premium redesign", css_start)
+        css = WEB[css_start:campaign_start if campaign_start >= 0 else WEB.index("</style>")]
         rules = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
         selectors = [
             sel.strip() for block in re.findall(r"([^{}]+)\{", rules) for sel in block.split(",")
@@ -216,9 +218,11 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
     def test_campaign_redesign_markup_and_controls_exist(self):
         start = WEB.index('<section id="campaigns"')
         section = WEB[start:WEB.index('<div id="campaignAdvertisePane"', start)]
-        for marker in ('campaign-sticky-controls', 'campaignDiscoverControls', 'campaignSearchToggle',
-                       'campaignFeatured', 'campaignFeaturedTrack', 'campaign-sort-row',
-                       'Highest reward', 'Almost full', 'campaignList'):
+        for marker in ('campaign-sticky-controls', 'campaignDiscoverControls', 'campaignSearch',
+                       'campaignFilterToggle', 'toggleCampaignFilters()', 'campaignDiscoverTab',
+                       'campaignAdvertiseTab', 'campaignFeatured', 'campaignFeaturedTrack',
+                       'campaign-sort-row', 'Highest reward', 'Almost full', 'campaignList',
+                       'Featured Ads', 'campaign-promote-card'):
             self.assertIn(marker, section)
 
     def test_campaign_styles_are_scoped_and_use_requested_palette(self):
@@ -237,3 +241,8 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
         self.assertIn('c.featured===true||c.boosted===true', WEB)
         self.assertIn('campaignIsCompleted', WEB)
         self.assertIn('campaign-promote-card', WEB)
+        self.assertIn('function startFeaturedAutoScroll', WEB)
+        self.assertIn('},4500);', WEB)
+        self.assertIn('campaign-featured-fallback', WEB)
+        self.assertIn('campaign-media-fallback', WEB)
+        self.assertIn('ordered.map(c=>campaignCardMarkup(c,false)).join("")+', WEB)
