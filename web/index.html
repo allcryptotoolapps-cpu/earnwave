@@ -2553,6 +2553,8 @@ function bootTelegram(){
   try { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) {}
   try { tg.onEvent("themeChanged", applyChrome); } catch (e) {}
   try { tg.onEvent("viewportChanged", applyChrome); } catch (e) {}
+  try { tg.onEvent("safeAreaChanged", applyChrome); } catch (e) {}
+  try { tg.onEvent("contentSafeAreaChanged", applyChrome); } catch (e) {}
   try { tg.onEvent("fullscreenChanged", applyChrome); } catch (e) {}
   try { if(tg.BackButton&&tg.BackButton.onClick)tg.BackButton.onClick(handleTelegramBack); } catch (e) {}
   document.addEventListener("focusin",syncTelegramBackButton);
@@ -4724,7 +4726,7 @@ function startFeaturedAutoScroll(track){
     track.dataset.autoBound="1";
   }
   window.featuredAutoTimer=setInterval(()=>{
-    if(document.visibilityState!=="visible"||Date.now()<(window.featuredAutoPausedUntil||0)||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    if(document.visibilityState!=="visible"||!el("campaigns")?.classList.contains("active")||Date.now()<(window.featuredAutoPausedUntil||0)||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
     const first=track.querySelector(".campaign-featured-card");if(!first)return;
     const step=first.getBoundingClientRect().width+10,max=track.scrollWidth-track.clientWidth;
     if(track.scrollLeft>=max-step/2)track.scrollTo({left:0,behavior:"smooth"});
