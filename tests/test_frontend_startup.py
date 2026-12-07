@@ -73,7 +73,7 @@ class FrontendStartupTests(unittest.TestCase):
         self.assertIn("<span>VIP</span>", WEB)
         self.assertIn('id="topbarNotificationButton"', WEB)
         self.assertIn('id="topbarNotificationDot"', WEB)
-        self.assertIn('id="earningJourneyPanel"', WEB)
+        self.assertIn('id="dailyCheckinPanel"', WEB)
         self.assertIn('id="achievementPanel"', WEB)
         self.assertIn('class="achievement-track"', WEB)
         self.assertIn('class="achievement-card"', WEB)
