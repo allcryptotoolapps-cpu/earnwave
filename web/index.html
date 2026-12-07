@@ -1878,6 +1878,59 @@ body{background:#070B16!important;-webkit-overflow-scrolling:touch}
 @media(prefers-reduced-motion:no-preference){#campaigns .campaign-sticky-controls{transition:transform .2s ease}}
 @media(max-width:360px){#campaigns .campaign-card-content{padding:9px}#campaigns .campaign-card-content .campaign-title-line h3{font-size:14px}#campaigns .campaign-card-reward strong{font-size:17px}}
 
+
+/* EarnWave iOS polish — December 2026: complete portrait cards, compact filters, safe spacing. */
+body{padding-bottom:calc(136px + var(--sab))}
+.app{padding-top:calc(max(var(--tg-content-safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + 64px);padding-bottom:28px}
+.topbar{top:calc(max(var(--tg-content-safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + 12px);min-height:42px;height:42px}
+#campaigns .campaign-sticky-controls{position:sticky!important;top:calc(max(var(--tg-content-safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + 60px)!important;overflow:visible!important}
+#campaigns .campaign-toolbar{position:relative}
+#campaigns .campaign-sort-panel{position:absolute;top:calc(100% + 7px);left:0;right:0;z-index:55;display:grid;grid-template-columns:1fr;gap:11px;margin:0;padding:13px;border:1px solid rgba(148,163,184,.2);border-radius:17px;background:rgba(17,24,39,.98);box-shadow:0 18px 42px rgba(0,0,0,.58);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+#campaigns .campaign-sort-panel[hidden]{display:none!important}
+#campaigns .campaign-filter-group{display:grid;gap:7px;min-width:0}
+#campaigns .campaign-filter-group>span{color:#E8B54A;font-size:11px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
+#campaigns .campaign-categories{display:flex;flex-wrap:wrap;gap:6px;overflow:visible;padding:0}
+#campaigns .campaign-categories .chip-action{min-height:36px;padding:0 11px;font-size:11px}
+#campaigns .campaign-sort-row{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:6px}
+#campaigns .campaign-sort-chip{min-height:36px;padding:0 11px;font-size:11px}
+#campaigns #campaignList.discovery-feed{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:12px;padding-bottom:22px!important}
+#campaigns .discovery-card{display:flex!important;flex-direction:column!important;min-width:0;min-height:0!important;height:auto!important;aspect-ratio:4/5!important;overflow:hidden!important;border:1px solid rgba(148,163,184,.18);border-radius:17px;background:linear-gradient(180deg,#121c2d,#0d1421);box-shadow:0 8px 20px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.045)}
+#campaigns .campaign-card-cover{width:100%;aspect-ratio:16/10!important;flex:0 0 auto;overflow:hidden}
+#campaigns .campaign-card-cover img{width:100%;height:100%;object-fit:cover}
+#campaigns .campaign-card-content{display:flex;flex:1 1 auto;flex-direction:column;justify-content:flex-start;min-height:0;overflow:hidden;padding:10px!important;gap:7px!important}
+#campaigns .campaign-card-content .campaign-title-line{min-width:0;flex:0 0 auto}
+#campaigns .campaign-card-content .campaign-title-line h3{display:-webkit-box;overflow:hidden;margin:0;color:#F3F4F6;font-size:13px;font-weight:700;line-height:1.25;white-space:normal;overflow-wrap:anywhere;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#campaigns .campaign-card-reward{display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex:0 0 auto;margin:0}
+#campaigns .campaign-card-reward strong{color:#E8B54A;font-size:17px;font-weight:850;white-space:nowrap}
+#campaigns .campaign-card-reward small{color:#AAB4C4;font-size:10px;white-space:nowrap}
+#campaigns .campaign-card-footer{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px;margin-top:auto;flex:0 0 auto}
+#campaigns .campaign-card-footer .campaign-slots{color:#AAB4C4;font-size:10px;white-space:nowrap}
+#campaigns .campaign-card-footer .campaign-start{min-width:64px;min-height:40px;padding:0 11px;border-radius:11px;font-size:11px;font-weight:800}
+#campaigns .campaign-preview-disclosure{display:block;max-width:100%;margin:0;padding:4px 0 0;color:#CDB16D;font-size:9px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+#campaigns .campaign-promote-card{grid-column:1/-1;margin:4px 0 18px;padding:14px;min-height:82px}
+#campaigns .campaign-promote-card>div{min-width:0;flex:1}
+#campaigns .campaign-promote-card strong{font-size:13px}
+#campaigns .campaign-promote-card small{font-size:11px;line-height:1.35}
+#campaigns .campaign-promote-card button{min-height:44px;flex:0 0 auto;font-size:11px}
+#profile .intro{margin-top:0;margin-bottom:10px}
+#profile .vip{margin-top:10px;margin-bottom:12px}
+#profile .segment{margin:12px 0 8px}
+#profile .profile-pane.active{margin-top:0;padding-top:0}
+#profile .profile-pane.active>.section-head:first-child{margin-top:0!important;margin-bottom:9px!important}
+#profile #profilePaneMembership>.section-head{margin-top:10px;margin-bottom:9px}
+#profile .vip-top-buy{margin-top:8px}
+@media(max-width:390px){
+  .app{padding-left:15px;padding-right:15px}
+  .topbar{width:calc(100% - 28px);padding-left:9px;padding-right:9px}
+  #campaigns .campaign-sticky-controls{margin-left:-15px!important;margin-right:-15px!important;padding-left:15px!important;padding-right:15px!important}
+  #campaigns #campaignList.discovery-feed{gap:9px}
+  #campaigns .campaign-card-content{padding:9px!important;gap:6px!important}
+  #campaigns .campaign-card-content .campaign-title-line h3{font-size:12px}
+  #campaigns .campaign-card-reward strong{font-size:15px}
+  #campaigns .campaign-card-reward small{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){#campaigns .campaign-sort-panel{scroll-behavior:auto}}
+
 </style>
 </head>
 <body>
