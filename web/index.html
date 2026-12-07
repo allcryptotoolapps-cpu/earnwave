@@ -1750,7 +1750,7 @@ html:has(#tasks.active),body:has(#tasks.active){
 
 /* Campaigns portrait-grid redesign: two cards per row, 4:5 cards with 16:9 banners. */
 #campaigns #campaignList.discovery-feed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:10px}
-#campaigns .discovery-card{display:flex;flex-direction:column;min-width:0;aspect-ratio:4/5;min-height:0;padding:0!important;overflow:hidden;gap:0;border:1px solid rgba(148,163,184,.16);border-radius:15px;background:#111827}
+#campaigns .discovery-card{display:flex;flex-direction:column;min-width:0;aspect-ratio:auto;min-height:0;padding:0!important;overflow:hidden;gap:0;border:1px solid rgba(148,163,184,.16);border-radius:15px;background:#111827}
 #campaigns .campaign-card-cover{position:relative;display:grid;flex:0 0 auto;place-items:center;width:100%;aspect-ratio:16/9;overflow:hidden;background:#17243A}
 #campaigns .campaign-card-cover img{display:block;width:100%;height:100%;object-fit:cover}
 #campaigns .campaign-default-cover{align-content:center;gap:5px;background:linear-gradient(135deg,#17243A,#101827)}
@@ -1817,8 +1817,8 @@ body{overscroll-behavior-x:none;overscroll-behavior-y:auto;-webkit-overflow-scro
 #campaigns #campaignAdvertisePane{display:block;min-height:0!important;overflow:visible!important;padding-bottom:18px}
 #campaigns #campaignAdvertisePane[hidden],#campaigns #campaignDiscoverPane[hidden]{display:none!important}
 #campaigns #campaignList.discovery-feed{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;align-content:start;gap:10px;min-height:0;overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;padding:0 0 20px!important;overscroll-behavior:none}
-#campaigns .discovery-card{aspect-ratio:4/5!important;min-height:0!important;height:auto!important}
-#campaigns .campaign-card-cover{flex:0 0 auto;aspect-ratio:16/9!important}
+#campaigns .discovery-card{min-height:0!important;height:auto!important}
+#campaigns .campaign-card-cover{flex:0 0 auto}
 #campaigns .campaign-card-content{display:flex;flex:1 1 auto;flex-direction:column;justify-content:flex-start;min-height:0;overflow:hidden;padding:8px!important;gap:5px!important}
 #campaigns .campaign-card-content .campaign-title-line{min-width:0;flex:0 0 auto}
 #campaigns .campaign-card-content .campaign-title-line h3{display:-webkit-box;overflow:hidden;font-size:11px;line-height:1.2;white-space:normal;-webkit-line-clamp:2;-webkit-box-orient:vertical}
