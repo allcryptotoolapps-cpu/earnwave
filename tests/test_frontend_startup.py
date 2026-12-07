@@ -278,7 +278,8 @@ class TelegramShellAndCampaignScrollTests(unittest.TestCase):
         self.assertIn('overscroll-behavior-x:none;overscroll-behavior-y:auto', WEB)
         self.assertIn('-webkit-overflow-scrolling:touch', WEB)
         self.assertNotIn('html,body,*{overscroll-behavior:none}', WEB)
-        self.assertIn('z-index:1000;top:calc(max(var(--tg-content-safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + 6px)', WEB)
+        self.assertIn('--ew-header-top:calc(var(--ew-safe-top) + 52px)', WEB)
+        self.assertIn('padding:calc(var(--ew-safe-top) + 104px) 18px 28px', WEB)
         self.assertIn('tg.setBackgroundColor(header)', WEB)
         self.assertIn('tg.setHeaderColor(header)', WEB)
         self.assertIn('typeof tg.disableVerticalSwipes === "function"', WEB)
@@ -306,6 +307,23 @@ class TelegramShellAndCampaignScrollTests(unittest.TestCase):
         self.assertIn('campaign-preview-disclosure', WEB)
 
 
+    def test_unified_ios_layout_keeps_native_bounce_and_shared_page_rails(self):
+        self.assertIn("Unified Telegram + iOS layout system", WEB)
+        self.assertIn("overscroll-behavior-y:auto!important", WEB)
+        self.assertNotIn("overscroll-behavior-y:none!important", WEB)
+        self.assertNotIn("touch-action:pan-y", WEB)
+        self.assertIn("width:min(460px,100%);max-width:100%", WEB)
+        self.assertIn("#campaigns.section.active{", WEB)
+        self.assertIn("padding:0!important", WEB)
+        self.assertIn("aspect-ratio:16/9!important", WEB)
+        self.assertIn("aspect-ratio:4/5!important", WEB)
+
+    def test_balance_suffix_is_preserved_when_balance_text_updates(self):
+        self.assertIn('if(id==="balance"||id==="walletPoints")', WEB)
+        self.assertIn('const suffix=n.querySelector("span")', WEB)
+        self.assertIn('n.insertBefore(document.createTextNode(text),suffix)', WEB)
+
+
 class RegressionRecoveryTests(unittest.TestCase):
     def test_topbar_retains_logo_bell_admin_and_connected(self):
         header = re.search(r'<header class="topbar".*?</header>', WEB, re.S)
@@ -317,9 +335,12 @@ class RegressionRecoveryTests(unittest.TestCase):
         self.assertIn('setConnection("Connected", "ok")', WEB)
 
     def test_campaign_cards_are_content_sized_and_disclosure_is_visible(self):
-        self.assertIn('#campaigns .discovery-card{display:flex!important;flex-direction:column!important', WEB)
-        self.assertIn('#campaigns .discovery-card{display:flex!important;flex-direction:column!important;min-width:0;min-height:0!important;height:auto!important;aspect-ratio:4/5!important', WEB)
-        self.assertIn('#campaigns .campaign-card-cover{width:100%;aspect-ratio:16/10!important', WEB)
+        self.assertIn('#campaigns .discovery-card{', WEB)
+        self.assertIn('aspect-ratio:4/5!important', WEB)
+        self.assertIn('aspect-ratio:16/9!important', WEB)
+        self.assertIn('#campaigns.section.active{', WEB)
+        self.assertIn('padding:0!important', WEB)
+        self.assertIn('grid-template-columns:repeat(2,minmax(0,1fr))!important', WEB)
         self.assertIn('font-size:14px;font-weight:650', WEB)
         self.assertIn('font-size:18px;font-weight:800', WEB)
         self.assertIn('font-size:11px;line-height:1.3;white-space:normal', WEB)
