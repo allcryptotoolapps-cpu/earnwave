@@ -121,7 +121,7 @@ class TopbarStyleTests(unittest.TestCase):
         self.assertIn('id="topbarNotificationButton"', WEB)
         self.assertIn('id="connection" role="status"', WEB)
         self.assertIn('id="profileAdminButton"', WEB)
-        self.assertNotIn('id="topbarAdminButton"', WEB)
+        self.assertIn('id="topbarAdminButton"', WEB)
         self.assertIn('position:fixed;z-index:1000;top:calc(max(var(--tg-content-safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + 6px)', WEB)
         self.assertIn('background:linear-gradient(180deg,#111827,#070B16)', WEB)
         self.assertIn('EARNWAVE', WEB)
@@ -301,7 +301,7 @@ class TelegramShellAndCampaignScrollTests(unittest.TestCase):
 
     def test_campaign_cards_are_portrait_and_preview_disclosure_can_wrap(self):
         self.assertIn('aspect-ratio:auto', WEB)
-        self.assertIn('aspect-ratio:16/9', WEB)
+        self.assertIn('aspect-ratio:16/10', WEB)
         self.assertIn('white-space:normal;overflow-wrap:anywhere', WEB)
         self.assertIn('campaign-preview-disclosure', WEB)
 
