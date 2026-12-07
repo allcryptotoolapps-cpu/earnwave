@@ -1750,7 +1750,7 @@ html:has(#tasks.active),body:has(#tasks.active){
 
 /* Campaigns portrait-grid redesign: two cards per row, 4:5 cards with 16:9 banners. */
 #campaigns #campaignList.discovery-feed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:10px}
-#campaigns .discovery-card{display:flex;flex-direction:column;min-width:0;aspect-ratio:4/5;min-height:0;padding:0!important;overflow:hidden;gap:0;border:1px solid rgba(148,163,184,.16);border-radius:15px;background:#111827}
+#campaigns .discovery-card{display:flex;flex-direction:column;min-width:0;aspect-ratio:auto;min-height:0;padding:0!important;overflow:hidden;gap:0;border:1px solid rgba(148,163,184,.16);border-radius:15px;background:#111827}
 #campaigns .campaign-card-cover{position:relative;display:grid;flex:0 0 auto;place-items:center;width:100%;aspect-ratio:16/9;overflow:hidden;background:#17243A}
 #campaigns .campaign-card-cover img{display:block;width:100%;height:100%;object-fit:cover}
 #campaigns .campaign-default-cover{align-content:center;gap:5px;background:linear-gradient(135deg,#17243A,#101827)}
@@ -1817,7 +1817,7 @@ body{overscroll-behavior-x:none;overscroll-behavior-y:auto;-webkit-overflow-scro
 #campaigns #campaignAdvertisePane{display:block;min-height:0!important;overflow:visible!important;padding-bottom:18px}
 #campaigns #campaignAdvertisePane[hidden],#campaigns #campaignDiscoverPane[hidden]{display:none!important}
 #campaigns #campaignList.discovery-feed{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;align-content:start;gap:10px;min-height:0;overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;padding:0 0 20px!important;overscroll-behavior:none}
-#campaigns .discovery-card{aspect-ratio:4/5!important;min-height:0!important;height:auto!important}
+#campaigns .discovery-card{aspect-ratio:auto!important;min-height:0!important;height:auto!important}
 #campaigns .campaign-card-cover{flex:0 0 auto;aspect-ratio:16/9!important}
 #campaigns .campaign-card-content{display:flex;flex:1 1 auto;flex-direction:column;justify-content:flex-start;min-height:0;overflow:hidden;padding:8px!important;gap:5px!important}
 #campaigns .campaign-card-content .campaign-title-line{min-width:0;flex:0 0 auto}
@@ -1839,13 +1839,68 @@ body{overscroll-behavior-x:none;overscroll-behavior-y:auto;-webkit-overflow-scro
 @media(prefers-reduced-motion:reduce){
   #campaigns .campaign-sticky-controls{transition:none!important}
 }
+
+/* EarnWave regression recovery: consistent Telegram shell, campaign cards and profile spacing. */
+:root{--ew-native-header-bottom:max(var(--tg-content-safe-area-inset-top,0px),calc(max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + 42px));--ew-topbar-top:calc(var(--ew-native-header-bottom) + 7px);--ew-topbar-height:42px;--ew-content-start:calc(var(--ew-topbar-top) + var(--ew-topbar-height) + 10px);--ew-sticky-top:calc(var(--ew-topbar-top) + var(--ew-topbar-height) + 8px)}
+html,body{background:#070B16!important}
+body{background:#070B16!important;overscroll-behavior-x:none;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch}
+body::before{content:"";position:fixed;z-index:900;top:0;left:0;right:0;height:var(--ew-content-start);background:#070B16;pointer-events:none}
+.app{padding-top:var(--ew-content-start)!important;background:#070B16}
+.topbar{position:fixed!important;z-index:1000!important;top:var(--ew-topbar-top)!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(440px,calc(100% - 28px))!important;height:var(--ew-topbar-height)!important;min-height:var(--ew-topbar-height)!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;padding:5px 9px!important;border:1px solid rgba(232,181,74,.24)!important;border-radius:15px!important;background:#070B16!important;box-shadow:0 8px 22px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.055)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none;isolation:isolate}
+.topbar>*{pointer-events:auto}
+.topbar .brand{display:flex!important;align-items:center!important;gap:8px!important;min-width:0;color:#E8B54A!important;font-size:11px!important;font-weight:800!important;letter-spacing:.16em!important;white-space:nowrap}
+.topbar .brand b{display:grid!important;place-items:center!important;flex:0 0 29px!important;width:29px!important;height:29px!important;border-radius:9px!important;background:linear-gradient(145deg,#F3E6C4,#A8884E)!important;color:#1A160F!important;font-size:15px!important;box-shadow:0 4px 14px rgba(214,189,131,.24)!important}
+.topbar .brand-name{display:inline!important;font-size:11px!important;letter-spacing:.15em!important}
+.topbar-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;height:32px!important;min-width:0}
+.topbar .notification-bell{display:grid!important;place-items:center!important;flex:0 0 32px!important;width:32px!important;height:32px!important;border-radius:50%!important;background:#111827!important;border:1px solid rgba(148,163,184,.2)!important;color:#E8B54A!important}
+.topbar .notification-bell svg{width:17px!important;height:17px!important;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.topbar .topbar-admin{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:27px!important;padding:0 8px!important;border:1px solid rgba(232,181,74,.28)!important;border-radius:999px!important;background:rgba(232,181,74,.09)!important;color:#F2D38B!important;font-size:10px!important;font-weight:750!important;white-space:nowrap!important}
+.topbar .topbar-admin.hidden{display:none!important}
+.topbar #connection,.topbar .topbar-connected{display:inline-flex!important;align-items:center!important;gap:6px!important;width:auto!important;height:27px!important;min-width:0!important;padding:0 8px!important;border:1px solid rgba(46,196,166,.22)!important;border-radius:999px!important;background:rgba(46,196,166,.09)!important;color:#75DCC5!important;font-size:10px!important;font-weight:700!important;line-height:1!important;white-space:nowrap!important;box-shadow:none!important}
+.topbar #connection:before{display:block!important;content:""!important;width:7px!important;height:7px!important;flex:0 0 7px!important;border-radius:50%!important;background:#2EC4A6!important;box-shadow:0 0 8px rgba(46,196,166,.45)!important}
+.topbar #connection.bad{color:#F2A0A0!important;border-color:rgba(239,68,68,.25)!important;background:rgba(239,68,68,.08)!important}
+.topbar #connection.bad:before{background:#EF4444!important}
+@media(max-width:390px){.topbar{padding:5px 8px!important}.topbar .brand{gap:6px!important;font-size:10px!important;letter-spacing:.12em!important}.topbar .brand-name{font-size:10px!important;letter-spacing:.12em!important}.topbar-actions{gap:5px!important}.topbar .topbar-admin{padding:0 7px!important;font-size:9px!important}.topbar #connection,.topbar .topbar-connected{padding:0 7px!important;font-size:9px!important}}
+#campaigns.section.active{padding-left:16px!important;padding-right:16px!important}
+#campaigns .campaign-intro{margin:2px 0 9px!important}
+#campaigns .campaign-sticky-controls{position:sticky!important;top:var(--ew-sticky-top)!important;z-index:950!important;display:block!important;margin:0 -16px 10px!important;padding:8px 16px 10px!important;background:#070B16!important;border-bottom:1px solid rgba(148,163,184,.12)!important;box-shadow:0 6px 14px rgba(0,0,0,.18);backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:translateY(0);transition:transform .2s ease!important;will-change:transform}
+#campaigns .campaign-sticky-controls.is-hidden{transform:translateY(calc(-100% - 2px))!important;pointer-events:none!important}
+#campaigns #campaignList.discovery-feed{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:auto!important;align-content:start!important;gap:12px!important;min-height:0!important;overflow:visible!important;padding:0 0 20px!important}
+#campaigns .discovery-card{display:flex!important;flex-direction:column!important;align-self:start!important;min-width:0!important;width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:auto!important;overflow:visible!important;gap:0!important;padding:0!important;border:1px solid rgba(148,163,184,.16)!important;border-radius:15px!important;background:#111827!important}
+#campaigns .campaign-card-cover{display:grid!important;place-items:center!important;flex:0 0 auto!important;width:100%!important;aspect-ratio:16/10!important;overflow:hidden!important;border-radius:14px 14px 0 0!important;background:#17243A!important}
+#campaigns .campaign-card-cover img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
+#campaigns .campaign-card-content{display:flex!important;flex:0 0 auto!important;flex-direction:column!important;justify-content:flex-start!important;min-width:0!important;min-height:0!important;overflow:visible!important;padding:10px!important;gap:8px!important}
+#campaigns .campaign-card-content .campaign-title-line{display:flex!important;align-items:flex-start!important;min-width:0!important;overflow:visible!important}
+#campaigns .campaign-card-content .campaign-title-line h3{display:block!important;overflow:visible!important;margin:0!important;font-size:14.5px!important;font-weight:700!important;line-height:1.25!important;white-space:normal!important;overflow-wrap:anywhere!important}
+#campaigns .campaign-card-content .campaign-short-line{display:block!important;overflow:visible!important;margin:0!important;font-size:11px!important;line-height:1.35!important;white-space:normal!important;overflow-wrap:anywhere!important}
+#campaigns .campaign-card-reward{display:flex!important;align-items:baseline!important;justify-content:space-between!important;gap:5px!important;margin:0!important}
+#campaigns .campaign-card-reward strong{color:#E8B54A!important;font-size:18px!important;font-weight:850!important;line-height:1.2!important;white-space:nowrap!important}
+#campaigns .campaign-card-reward small{display:block!important;overflow:visible!important;color:#A7B0BF!important;font-size:12px!important;line-height:1.25!important;white-space:normal!important}
+#campaigns .campaign-card-footer{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;min-height:44px!important;margin:0!important}
+#campaigns .campaign-card-footer .campaign-slots{margin:0!important;font-size:12px!important;line-height:1.25!important;white-space:normal!important}
+#campaigns .campaign-card-footer .campaign-start{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:66px!important;min-height:44px!important;height:44px!important;padding:0 12px!important;border-radius:10px!important;font-size:11px!important;font-weight:750!important}
+#campaigns .campaign-preview-disclosure{display:block!important;align-self:stretch!important;width:100%!important;max-width:100%!important;margin:0!important;padding:5px 7px!important;border:1px solid rgba(232,181,74,.22)!important;border-radius:9px!important;color:#D8BD7B!important;font-size:11px!important;line-height:1.3!important;font-weight:600!important;white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important}
+#campaigns .campaign-card-content>.campaign-progress{flex:0 0 3px!important;margin:0!important}
+#campaigns .campaign-promote-card{grid-column:1/-1!important}
+#profile .intro{margin:10px 0 16px!important}
+#profile .vip,#profile .segment,#profile .profile-pane{margin-top:16px!important}
+#profile .profile-pane{padding-top:0!important}
+#profile .profile-pane>*+*{margin-top:16px!important}
+#profile .profile-pane .section-head{margin:0 0 10px!important}
+@media(max-width:390px){#campaigns.section.active{padding-left:16px!important;padding-right:16px!important}#campaigns .campaign-sticky-controls{margin-left:-16px!important;margin-right:-16px!important;padding-left:16px!important;padding-right:16px!important}}
+@media(prefers-reduced-motion:reduce){#campaigns .campaign-sticky-controls{transition:none!important}}
+
 </style>
 </head>
 <body>
 <div class="app">
   <header class="topbar" aria-label="EarnWave controls">
-    <div class="brand" aria-label="EarnWave"><b>E</b></div>
-    <div class="topbar-actions"><button class="notification-bell" id="topbarNotificationButton" type="button" onclick="navigate('notifications')" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="notification-dot" id="topbarNotificationDot" hidden></span></button><span class="pill ok" id="connection" role="status" aria-label="Connecting"></span></div>
+    <div class="brand" aria-label="EarnWave"><b>E</b><span class="brand-name">EARNWAVE</span></div>
+    <div class="topbar-actions">
+      <button class="notification-bell" id="topbarNotificationButton" type="button" onclick="navigate('notifications')" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="notification-dot" id="topbarNotificationDot" hidden></span></button>
+      <button class="topbar-admin pill hidden" id="topbarAdminButton" type="button" onclick="navigate('admin')">Admin</button>
+      <span class="pill ok topbar-connected" id="connection" role="status" aria-label="Connected">Connected</span>
+    </div>
   </header>
 
   <section id="home" class="section active" aria-label="Home">
@@ -3564,6 +3619,8 @@ async function loadMe(){
   setText("profileRole", isAdmin ? "Administrator" : "User");
   const adminButton = el("profileAdminButton");
   if (adminButton) adminButton.classList.toggle("hidden", !isAdmin);
+  const topbarAdminButton = el("topbarAdminButton");
+  if (topbarAdminButton) topbarAdminButton.classList.toggle("hidden", !isAdmin);
   setConnection("Connected", "ok");
   // Earning Journey was removed; do not call its deleted loader.
   paintEarnHero();
