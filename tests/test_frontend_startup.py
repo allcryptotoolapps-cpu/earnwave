@@ -400,3 +400,19 @@ class CampaignContentRailTests(unittest.TestCase):
         self.assertIn("grid-template-columns:repeat(2,minmax(0,1fr))!important", WEB)
         self.assertIn("aspect-ratio:16/9!important", WEB)
         self.assertIn("aspect-ratio:4/5!important", WEB)
+
+
+class SharedPageBottomSpacingTests(unittest.TestCase):
+    def test_fixed_tab_bar_clearance_is_reserved_once_across_pages(self):
+        self.assertIn("Shared page-bottom clearance: reserve the fixed tab bar once", WEB)
+        self.assertIn("padding-bottom:calc(72px + var(--sab))!important", WEB)
+        self.assertIn(".app{padding-bottom:0!important}", WEB)
+        self.assertIn(".section{padding-bottom:0!important}", WEB)
+        self.assertIn("#campaigns #campaignList.discovery-feed{padding-bottom:12px!important}", WEB)
+        for page_id in ("home", "tasks", "campaigns", "leaderboard", "wallet", "vip"):
+            self.assertIn('id="%s"' % page_id, WEB)
+
+    def test_ios_vertical_rubber_scroll_remains_enabled(self):
+        self.assertIn("overscroll-behavior-y:auto!important", WEB)
+        self.assertIn("-webkit-overflow-scrolling:touch", WEB)
+        self.assertNotIn("overscroll-behavior-y:none!important", WEB)
