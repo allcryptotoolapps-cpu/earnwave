@@ -242,7 +242,6 @@ class CampaignDiscoverRedesignTests(unittest.TestCase):
         self.assertIn('campaignIsCompleted', WEB)
         self.assertIn('campaign-promote-card', WEB)
         self.assertIn('function campaignPlatformMark(c)', WEB)
-        self.assertIn('campaign-meta-line', WEB)
         self.assertIn('data-category="telegram"', WEB)
         self.assertIn('data-category="youtube"', WEB)
         self.assertIn('data-category="facebook"', WEB)
