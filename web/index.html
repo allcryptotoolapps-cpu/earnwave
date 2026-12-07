@@ -56,7 +56,7 @@ body.sheet-open{overflow:hidden}
 button,input,textarea,select{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer}
 button:disabled{cursor:default;opacity:.42}
-.app{width:min(440px,100%);margin:0 auto;padding:calc(14px + var(--sat)) 20px 12px}
+.app{width:min(440px,100%);margin:0 auto;padding:calc(6px + var(--sat)) 20px 12px}
 .topbar{display:flex;align-items:center;justify-content:space-between;min-height:32px}
 .brand{display:flex;align-items:center;gap:8px;color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.22em}
 .brand b{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(145deg,#f3e6c4,#a8884e);color:#1a160f;font-size:13px;font-weight:700;letter-spacing:0;box-shadow:0 4px 14px rgba(214,189,131,.28)}
@@ -1601,7 +1601,7 @@ html:has(#tasks.active),body:has(#tasks.active){
 #campaigns{background:#070B16;--campaign-bg:#070B16;--campaign-card:#111827;--campaign-gold:#E8B54A;--campaign-teal:#2EC4A6}
 #campaigns .campaign-intro{margin:8px 0 16px;transition:opacity .18s ease,margin .18s ease}
 #campaigns.campaign-scrolled .campaign-intro{display:none}
-#campaigns .campaign-sticky-controls{position:sticky;top:calc(39px + var(--sat));z-index:16;margin:0 -20px 12px;padding:8px 20px 10px;background:linear-gradient(180deg,rgba(7,11,22,.98),rgba(7,11,22,.94));border-bottom:1px solid rgba(148,163,184,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+#campaigns .campaign-sticky-controls{position:sticky;top:var(--sat);z-index:16;margin:0 -20px 12px;padding:8px 20px 10px;background:linear-gradient(180deg,rgba(7,11,22,.98),rgba(7,11,22,.94));border-bottom:1px solid rgba(148,163,184,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 #campaigns .campaign-mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 0 9px;padding:4px;border:1px solid rgba(148,163,184,.16);border-radius:15px;background:#111827;box-shadow:none}
 #campaigns .campaign-mode-tabs .chip-action{min-height:44px;border:1px solid transparent;border-radius:11px;background:transparent;color:#9CA3AF;font-size:13px}
 #campaigns .campaign-mode-tabs .chip-action.active{background:rgba(232,181,74,.13);border-color:rgba(232,181,74,.3);color:#F5D58C;box-shadow:none}
@@ -1621,6 +1621,13 @@ html:has(#tasks.active),body:has(#tasks.active){
 #campaigns .campaign-sort-chip{min-height:44px;flex:0 0 auto;padding:0 11px;border:1px solid rgba(148,163,184,.13);border-radius:999px;background:transparent;color:#7F8A9D;font-size:11px;font-weight:650}
 #campaigns .campaign-sort-chip.active{border-color:rgba(46,196,166,.32);background:rgba(46,196,166,.09);color:#75DCC5}
 #campaigns .campaign-featured{margin:4px 0 15px}
+#campaigns .campaign-featured-media{position:relative;height:104px;overflow:hidden;margin:-13px -13px 11px;border-radius:16px 16px 10px 10px;background:linear-gradient(135deg,#26385A,#182235 58%,#26304B)}
+#campaigns .campaign-featured-media img{width:100%;height:100%;display:block;object-fit:cover}
+#campaigns .campaign-featured-media:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(7,11,22,.55))}
+#campaigns .campaign-featured-fallback{display:grid;place-items:center}
+#campaigns .campaign-featured-fallback .campaign-platform-mark{width:52px;height:52px;border-radius:16px;font-size:24px}
+#campaigns .campaign-featured-card{flex-basis:82%;min-height:228px;padding:13px;overflow:hidden}
+#campaigns .campaign-featured-card .campaign-featured-platform{display:block;margin-bottom:4px}
 #campaigns .campaign-featured-heading{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 9px;color:#F3F4F6;font-size:15px;font-weight:750}
 #campaigns .campaign-featured-heading small{color:#7D8798;font-size:10px;font-weight:500}
 #campaigns .campaign-featured-track{display:flex;gap:10px;overflow-x:auto;padding:1px 1px 8px;scroll-snap-type:x mandatory;scrollbar-width:none}
@@ -1639,7 +1646,7 @@ html:has(#tasks.active),body:has(#tasks.active){
 #campaigns .campaign-platform-mark.instagram{background:rgba(219,111,163,.12);color:#E69AC1}
 #campaigns .campaign-media{position:relative;display:flex;align-items:center;width:42px;height:40px}
 #campaigns .campaign-media .campaign-platform-mark{position:absolute;right:-5px;bottom:-4px;width:18px;height:18px;border:1px solid #111827;border-radius:6px;font-size:9px}
-#campaigns .campaign-thumb{width:42px;height:24px;object-fit:cover;border-radius:10px;border:1px solid rgba(255,255,255,.08)}
+#campaigns .campaign-thumb{width:42px;height:40px;object-fit:cover;border-radius:10px;border:1px solid rgba(255,255,255,.08)}
 #campaigns .campaign-platform-badge{flex:0 0 auto;padding:2px 5px;border:1px solid rgba(148,163,184,.13);border-radius:999px;color:#98A4B6;font-size:8px;font-weight:650;text-transform:capitalize}
 
 #campaigns .campaign-title-wrap{min-width:0}
@@ -1683,7 +1690,7 @@ html:has(#tasks.active),body:has(#tasks.active){
 #campaigns .campaign-advertiser-panel .btn{min-height:48px;background:#2EC4A6;color:#06251F;box-shadow:none}
 @keyframes campaign-shimmer{to{transform:translateX(100%)}}
 @media(prefers-reduced-motion:reduce){#campaigns .campaign-skeleton:after{animation:none}}
-@media(max-width:380px){#campaigns .campaign-card-main{grid-template-columns:36px minmax(0,1fr) auto;gap:7px}#campaigns .campaign-platform-mark,#campaigns .campaign-thumb{width:36px;height:20px}#campaigns .campaign-media{width:36px;height:36px}#campaigns .campaign-reward{font-size:15px}#campaigns .campaign-start{min-width:66px;min-height:44px;padding:0 10px}}
+@media(max-width:380px){#campaigns .campaign-card-main{grid-template-columns:36px minmax(0,1fr) auto;gap:7px}#campaigns .campaign-platform-mark{width:36px;height:36px}#campaigns .campaign-thumb{width:36px;height:36px}#campaigns .campaign-media{width:36px;height:36px}#campaigns .campaign-reward{font-size:15px}#campaigns .campaign-start{min-width:66px;min-height:44px;padding:0 10px}}
 
 </style>
 </head>
@@ -2510,14 +2517,15 @@ function applyChrome(){
   const root = document.documentElement;
   if (!tg) return;
   const themeParams = tg.themeParams || {};
-  const h = tg.viewportStableHeight || tg.viewportHeight;
+  const h = tg.viewportHeight || tg.viewportStableHeight;
   if (h) root.style.setProperty("--tg-vh", h + "px");
   const sa = tg.safeAreaInset || {};
   const csa = tg.contentSafeAreaInset || {};
-  const top = Math.max(Number(sa.top) || 0, Number(csa.top) || 0);
-  const bottom = Math.max(Number(sa.bottom) || 0, Number(csa.bottom) || 0);
-  if (top) root.style.setProperty("--sat", top + "px");
-  if (bottom) root.style.setProperty("--sab", bottom + "px");
+  // Prefer the content-safe insets; taking the maximum can reserve Telegram chrome twice.
+  const top = Number(csa.top ?? sa.top) || 0;
+  const bottom = Number(csa.bottom ?? sa.bottom) || 0;
+  root.style.setProperty("--sat", top + "px");
+  root.style.setProperty("--sab", bottom + "px");
   const header = "#000000";
   try { tg.setHeaderColor(header); } catch (e) {}
   try { tg.setBackgroundColor(themeParams.bg_color ? header : header); } catch (e) {}
@@ -2528,9 +2536,12 @@ function bootTelegram(){
   telegramBound = true;
   try { tg.ready(); } catch (e) {}
   try { tg.expand(); } catch (e) {}
+  // Use Telegram fullscreen when supported; expand() remains the fallback.
+  try { if (typeof tg.requestFullscreen === "function" && !tg.isFullscreen) tg.requestFullscreen(); } catch (e) {}
   try { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) {}
   try { tg.onEvent("themeChanged", applyChrome); } catch (e) {}
   try { tg.onEvent("viewportChanged", applyChrome); } catch (e) {}
+  try { tg.onEvent("fullscreenChanged", applyChrome); } catch (e) {}
   try { if(tg.BackButton&&tg.BackButton.onClick)tg.BackButton.onClick(handleTelegramBack); } catch (e) {}
   document.addEventListener("focusin",syncTelegramBackButton);
   document.addEventListener("focusout",()=>setTimeout(syncTelegramBackButton,0));
@@ -4681,21 +4692,42 @@ function campaignPlatformKey(c){const p=String(c.platform||c.category||"other").
 function campaignPlatformMark(c){const p=campaignPlatformKey(c),mark={telegram:"➤",youtube:"▶",facebook:"f",instagram:"◎",other:"•"}[p];return '<span class="campaign-platform-mark '+p+'" aria-label="'+esc(p)+'">'+mark+'</span>';}
 function campaignCardMarkup(c,featured){
   const id=Number(c.id),done=campaignIsCompleted(c),auto=(c.task_type==="telegram_channel"||c.task_type==="telegram_group"),slots=campaignSlotsLeft(c),target=Number(c.target||0),completed=Number(c.completed||0),width=target>0?Math.max(0,Math.min(100,completed/target*100)):0;
-  const image=c.image_url?'<span class="campaign-media"><img class="campaign-thumb" src="'+esc(c.image_url)+'" alt="">'+campaignPlatformMark(c)+'</span>':campaignPlatformMark(c);
+  const mark=campaignPlatformMark(c);
+  const image=c.image_url?'<span class="campaign-media"><img class="campaign-thumb" src="'+esc(c.image_url)+'" alt="">'+mark+'</span>':'<span class="campaign-media campaign-media-fallback">'+mark+'</span>';
   const action=c.preview?'<button class="campaign-start" type="button" disabled>Preview</button>':c.legacy?(c.status==="pending"?'<button class="campaign-start" type="button" onclick="verifyLegacyCampaign('+id+')">Verify</button>':c.status==="approved"?'<span class="campaign-complete-mark" aria-label="Completed">✓</span>':'<button class="campaign-start" type="button" onclick="openLegacyCampaign('+id+')">Start</button>'):c.status?(done?'<span class="campaign-complete-mark" aria-label="Completed">✓</span>':campaignStatusMarkup(c)):done?'<span class="campaign-complete-mark" aria-label="Completed">✓</span>':auto?'<button class="campaign-start" type="button" onclick="openDiscoveryTelegram('+id+')">Start</button>':'<button class="campaign-start" type="button" onclick="openDiscoveryProof('+id+')">Start</button>';
-  if(featured)return '<article class="campaign-featured-card"><div><span class="campaign-featured-platform">'+esc(c.platform||"Campaign")+'</span><h3>'+esc(c.title||"Featured campaign")+'</h3></div><div class="row"><strong class="campaign-featured-reward">$'+money(c.reward_usdt,3)+' USDT</strong>'+action+'</div></article>';
-  const summary=String(c.description||c.task_label||"Complete this sponsored task to earn USDT.").replace(/\s+/g," ").trim();
+  if(featured){
+    const cover=c.image_url?'<div class="campaign-featured-media"><img src="'+esc(c.image_url)+'" alt="">'+mark+'</div>':'<div class="campaign-featured-media campaign-featured-fallback">'+mark+'</div>';
+    return '<article class="campaign-featured-card">'+cover+'<div><span class="campaign-featured-platform">'+esc(c.platform||"Campaign")+'</span><h3>'+esc(c.title||"Featured campaign")+'</h3></div><div class="row"><strong class="campaign-featured-reward">$'+money(c.reward_usdt,3)+' USDT</strong>'+action+'</div></article>';
+  }
+  const summary=String(c.description||c.task_label||"Complete this sponsored task to earn USDT.").replace(/\\s+/g," ").trim();
   return '<article class="panel discovery-card"><div class="campaign-card-main">'+image+'<div class="campaign-title-wrap"><div class="campaign-title-line"><h3>'+esc(c.title||"Campaign")+'</h3>'+(done?'<span class="campaign-complete-mark">✓</span>':'')+'</div><p class="campaign-short-line">'+esc(summary)+'</p></div><div class="campaign-reward-wrap"><div class="campaign-reward">$'+money(c.reward_usdt,3)+'</div><small class="campaign-points">'+Number(c.reward_points||0).toLocaleString()+' Points</small></div></div><div class="campaign-card-bottom"><div class="campaign-progress-wrap"><div class="campaign-progress"><span style="width:'+width+'%"></span></div><small class="campaign-slots">'+slots.toLocaleString()+' slots left</small></div>'+action+'</div>'+(c.preview?'<span class="campaign-preview-disclosure">No real reward · Preview only</span>':'')+'</article>';
+}
+function startFeaturedAutoScroll(track){
+  if(window.featuredAutoTimer){clearInterval(window.featuredAutoTimer);window.featuredAutoTimer=null;}
+  if(!track||track.children.length<2)return;
+  if(!track.dataset.autoBound){
+    const pause=()=>{window.featuredAutoPausedUntil=Date.now()+9000;};
+    track.addEventListener("pointerdown",pause,{passive:true});
+    track.addEventListener("touchstart",pause,{passive:true});
+    track.dataset.autoBound="1";
+  }
+  window.featuredAutoTimer=setInterval(()=>{
+    if(document.visibilityState!=="visible"||Date.now()<(window.featuredAutoPausedUntil||0)||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const first=track.querySelector(".campaign-featured-card");if(!first)return;
+    const step=first.getBoundingClientRect().width+10,max=track.scrollWidth-track.clientWidth;
+    if(track.scrollLeft>=max-step/2)track.scrollTo({left:0,behavior:"smooth"});
+    else track.scrollTo({left:Math.min(max,track.scrollLeft+step),behavior:"smooth"});
+  },4500);
 }
 function renderDiscoveryCampaigns(campaigns){
   const box=el("campaignList");if(!box)return;
   const featured=campaigns.filter(c=>c.featured===true||c.boosted===true),featuredBox=el("campaignFeatured"),featuredTrack=el("campaignFeaturedTrack");
-  if(featuredBox&&featuredTrack){featuredBox.hidden=!featured.length;featuredTrack.innerHTML=featured.slice(0,4).map(c=>campaignCardMarkup(c,true)).join("");}
+  if(featuredBox&&featuredTrack){featuredBox.hidden=!featured.length;featuredTrack.innerHTML=featured.slice(0,4).map(c=>campaignCardMarkup(c,true)).join("");startFeaturedAutoScroll(featuredTrack);}
   const normal=campaigns.filter(c=>!featured.includes(c)),completed=normal.filter(campaignIsCompleted),active=normal.filter(c=>!campaignIsCompleted(c)),sort=window.discoverySort||"highest";
   const byReward=(a,b)=>Number(b.reward_usdt||0)-Number(a.reward_usdt||0),byNew=(a,b)=>new Date(b.created_at||b.createdAt||b.created||0).getTime()-new Date(a.created_at||a.createdAt||a.created||0).getTime(),bySlots=(a,b)=>campaignSlotsLeft(a)-campaignSlotsLeft(b),sorter=sort==="new"?byNew:sort==="almost"?bySlots:byReward;
   active.sort(sorter);completed.sort(sorter);const ordered=active.concat(completed);
-  if(!ordered.length){box.innerHTML='<div class="campaign-empty"><div class="campaign-empty-mark">✦</div><strong>No campaigns here yet</strong><p>New opportunities will appear here as soon as they are available.</p><button type="button" onclick="setCampaignCategory(\'\')">Show all campaigns</button></div>';return;}
-  box.innerHTML=ordered.map((c,i)=>campaignCardMarkup(c,false)+(i<ordered.length-1&&(i+1)%8===0?'<aside class="campaign-promote-card"><div><strong>Promote your channel</strong><small>Reach EarnWave users with a sponsored campaign</small></div><button type="button" onclick="setCampaignMode(\'advertise\')">Advertise</button></aside>':'')).join("");
+  if(!ordered.length){box.innerHTML='<div class="campaign-empty"><div class="campaign-empty-mark">✦</div><strong>No campaigns here yet</strong><p>New opportunities will appear here as soon as they are available.</p><button type="button" onclick="setCampaignCategory(\\'\\')">Show all campaigns</button></div>';return;}
+  box.innerHTML=ordered.map(c=>campaignCardMarkup(c,false)).join("")+'<aside class="campaign-promote-card"><div><strong>Promote your channel</strong><small>Reach EarnWave users with a sponsored campaign</small></div><button type="button" onclick="setCampaignMode(\\'advertise\\')">Advertise</button></aside>';
 }
 window.discoverySort=window.discoverySort||"highest";
 function setDiscoverySort(sort){window.discoverySort=sort;document.querySelectorAll("#campaigns .campaign-sort-chip").forEach(b=>b.classList.toggle("active",b.dataset.sort===sort));renderDiscoveryCampaigns(window.discoveryCampaignCache||[]);}
