@@ -438,3 +438,31 @@ class CampaignsHeaderMatchesEarnTests(unittest.TestCase):
         self.assertNotIn(".topbar", scoped)
         self.assertNotIn("overscroll", scoped)
         self.assertNotIn("campaign-sticky-controls", scoped)
+
+
+class AudienceInsightsFeatureLocksAndCampaignDemosTests(unittest.TestCase):
+    def test_country_insights_are_aggregate_read_only_and_privacy_thresholded(self):
+        self.assertIn('api_campaign_audience_insights', APP)
+        self.assertIn('"/api/campaigns/audience-insights"', APP)
+        self.assertIn('privacy_threshold": 5', APP)
+        self.assertIn('targeting_enabled": False', APP)
+        self.assertIn('country_code CHAR(2)', (ROOT / "main.py").read_text(encoding="utf-8"))
+        self.assertIn('country code, not the IP address', (ROOT / "web" / "privacy.html").read_text(encoding="utf-8"))
+
+    def test_leaderboard_lock_is_enforced_by_api_and_admin_controlled(self):
+        self.assertIn('feature_lock_leaderboard', APP)
+        self.assertIn('admin_feature_locks_save', APP)
+        self.assertIn('return json_response({"locked": True, "error": str(message)}, 423)', APP)
+        self.assertIn('id="adminLeaderboardLocked"', WEB)
+        self.assertIn('function saveFeatureLockAdmin()', WEB)
+        self.assertIn('if(page==="leaderboard"&&leaderboardLocked)', WEB)
+        self.assertIn('nav-lock-mark', WEB)
+
+    def test_campaign_demo_examples_are_non_rewarding_previews_for_empty_feeds(self):
+        for title in ("Aether Pay Official", "Kova Labs on X", "Explore Pulse Cloud"):
+            self.assertIn(title, WEB)
+        self.assertIn('const previewCampaigns=realCampaigns.length?[]:demoExamples.filter', WEB)
+        self.assertIn('disabled>Demo</button>', WEB)
+        self.assertIn('Preview only · No real reward', WEB)
+        self.assertIn('function loadCampaignAudienceInsights()', WEB)
+        self.assertIn('id="campaignAudienceInsights"', WEB)
