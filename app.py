@@ -7,6 +7,8 @@ import gzip
 import hmac
 import json
 import os
+import ipaddress
+import aiohttp
 import re
 import time
 from datetime import date
@@ -132,7 +134,53 @@ async def auth_middleware(request, handler):
                 existing = await core.get_user(user["id"])
             if existing and existing["is_banned"]:
                 return json_response({"error": "Your account is banned."}, 403)
+            if existing:
+                await record_user_activity(request, user["id"])
     return await handler(request)
+
+
+async def _country_code_for_request(request):
+    """Resolve only a coarse ISO country code; never persist the source IP."""
+    hinted = str(request.headers.get("CF-IPCountry", "")).strip().upper()
+    if re.fullmatch(r"[A-Z]{2}", hinted) and hinted not in {"XX", "T1"}:
+        return hinted
+    forwarded = str(request.headers.get("X-Forwarded-For", "")).split(",", 1)[0].strip()
+    candidate = forwarded or str(request.remote or "").strip()
+    try:
+        address = ipaddress.ip_address(candidate)
+        if not address.is_global:
+            return "ZZ"
+    except ValueError:
+        return "ZZ"
+    try:
+        timeout = aiohttp.ClientTimeout(total=1.8)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.get(
+                f"https://ipapi.co/{address.compressed}/country/",
+                headers={"User-Agent": "EarnWave/1.0"},
+            ) as response:
+                if response.status == 200:
+                    code = (await response.text()).strip().upper()
+                    if re.fullmatch(r"[A-Z]{2}", code):
+                        return code
+    except Exception as exc:
+        print("Country lookup unavailable:", repr(exc))
+    return "ZZ"
+
+
+async def record_user_activity(request, user_id):
+    """Update last-seen and save a country code once; raw IPs are never stored."""
+    async with core.db_pool.acquire() as c:
+        country = await c.fetchval("SELECT country_code FROM users WHERE user_id=$1", user_id)
+        if country:
+            await c.execute("UPDATE users SET last_seen_at=NOW() WHERE user_id=$1", user_id)
+            return
+    country_code = await _country_code_for_request(request)
+    async with core.db_pool.acquire() as c:
+        await c.execute(
+            "UPDATE users SET country_code=COALESCE(country_code,$1),last_seen_at=NOW() WHERE user_id=$2",
+            country_code, user_id,
+        )
 
 
 async def body_json(request):
@@ -1023,6 +1071,9 @@ async def api_me(request):
 
 
 async def api_leaderboard(request):
+    if await _feature_lock_enabled("leaderboard"):
+        message = await core.get_setting("feature_lock_leaderboard_message", "Leaderboard is temporarily locked.")
+        return json_response({"locked": True, "error": str(message)}, 423)
     uid = request["tg_user"]["id"]
     period = request.query.get("period", "weekly").strip().lower()
     category = request.query.get("category", "earnings").strip().lower()
@@ -1141,6 +1192,50 @@ async def api_leaderboard(request):
         "my_points":int(my_row["score"]) if my_row else 0,
         "leaderboard":leaderboard,
     })
+
+
+async def _feature_lock_enabled(feature):
+    value = await core.get_setting(f"feature_lock_{feature}", "true")
+    return str(value).strip().lower() in {"1", "true", "yes", "on"}
+
+
+async def api_feature_status(request):
+    locked = await _feature_lock_enabled("leaderboard")
+    message = await core.get_setting(
+        "feature_lock_leaderboard_message",
+        "Leaderboard will unlock when the EarnWave community grows.",
+    )
+    return json_response({"leaderboard_locked": locked, "leaderboard_message": str(message)})
+
+
+async def admin_feature_locks_get(request):
+    await require_admin(request)
+    locked = await _feature_lock_enabled("leaderboard")
+    message = await core.get_setting(
+        "feature_lock_leaderboard_message",
+        "Leaderboard will unlock when the EarnWave community grows.",
+    )
+    return json_response({"leaderboard_locked": locked, "leaderboard_message": str(message)})
+
+
+async def admin_feature_locks_save(request):
+    await require_admin(request)
+    data = await body_json(request)
+    if data.get("feature") != "leaderboard" or not isinstance(data.get("locked"), bool):
+        raise web.HTTPBadRequest(text="Choose a feature and a valid lock state.")
+    message = " ".join(str(data.get("message", "")).split())[:240]
+    if not message:
+        message = "This feature is temporarily locked. Please check back later."
+    locked = data["locked"]
+    await core.set_setting("feature_lock_leaderboard", "true" if locked else "false")
+    await core.set_setting("feature_lock_leaderboard_message", message)
+    async with core.db_pool.acquire() as c:
+        await c.execute(
+            """INSERT INTO admin_audit_log(admin_id,action,target_type,target_id,detail)
+               VALUES($1,'update_feature_lock','feature','leaderboard',$2::jsonb)""",
+            request["tg_user"]["id"], json.dumps({"locked": locked, "message": message}),
+        )
+    return json_response({"ok": True, "leaderboard_locked": locked, "leaderboard_message": message})
 
 
 VIP_ENTITLEMENT_COLUMNS = {
@@ -2008,6 +2103,59 @@ async def api_campaigns(request):
             "reward_points":points,"reward_points_exact":points is not None,
             "is_test":r["is_test"],"status":r["my_status"]})
     return json_response({"campaigns":campaigns})
+
+
+async def api_campaign_audience_insights(request):
+    """Read-only, privacy-thresholded country aggregates for advertisers."""
+    excluded_admins = list(core.ADMIN_IDS)
+    rows = await core.db_pool.fetch("""
+      WITH base_users AS (
+        SELECT user_id,COALESCE(NULLIF(BTRIM(country_code),''),'ZZ') AS country_code,created_at,last_seen_at
+        FROM users WHERE is_banned=FALSE AND NOT (user_id=ANY($1::bigint[]))
+      ), user_rollup AS (
+        SELECT country_code,COUNT(*)::bigint AS total_users,
+          (COUNT(*) FILTER (WHERE last_seen_at>=NOW()-INTERVAL '30 days'))::bigint AS active_users_30d,
+          (COUNT(*) FILTER (WHERE created_at>=NOW()-INTERVAL '30 days'))::bigint AS new_users_30d
+        FROM base_users GROUP BY country_code
+      ), completed AS (
+        SELECT b.country_code,COUNT(*)::bigint AS campaign_completions
+        FROM (
+          SELECT user_id FROM discovery_campaign_submissions WHERE status='approved'
+          UNION ALL
+          SELECT user_id FROM campaign_joins WHERE status='approved'
+        ) s JOIN base_users b USING(user_id)
+        GROUP BY b.country_code
+      ), paid AS (
+        SELECT b.country_code,COUNT(*)::bigint AS paid_withdrawals
+        FROM withdrawals w JOIN base_users b USING(user_id)
+        WHERE w.status='paid' GROUP BY b.country_code
+      )
+      SELECT u.country_code,u.total_users,u.active_users_30d,u.new_users_30d,
+        COALESCE(c.campaign_completions,0)::bigint AS campaign_completions,
+        COALESCE(p.paid_withdrawals,0)::bigint AS paid_withdrawals
+      FROM user_rollup u LEFT JOIN completed c USING(country_code)
+      LEFT JOIN paid p USING(country_code)
+      ORDER BY u.total_users DESC,u.country_code ASC
+    """, excluded_admins)
+    fields = ("total_users", "active_users_30d", "new_users_30d", "campaign_completions", "paid_withdrawals")
+    total_users = sum(int(row["total_users"] or 0) for row in rows)
+    countries = []
+    hidden = {key: 0 for key in fields}
+    for row in rows:
+        item = {key: int(row[key] or 0) for key in fields}
+        if item["total_users"] < 5:
+            for key in fields:
+                hidden[key] += item[key]
+            continue
+        countries.append({"country_code": str(row["country_code"] or "ZZ").strip(), **item})
+    if hidden["total_users"]:
+        countries.append({"country_code": "OTHER", **hidden})
+    countries.sort(key=lambda item: (-item["total_users"], item["country_code"]))
+    for item in countries:
+        item["percentage"] = round(item["total_users"] * 100 / total_users, 1) if total_users else 0
+    totals = {key: sum(item[key] for item in countries) for key in fields}
+    return json_response({"totals": totals, "countries": countries, "privacy_threshold": 5,
+        "active_window_days": 30, "targeting_enabled": False})
 
 
 async def api_submit_task(request):
@@ -3181,6 +3329,9 @@ async def create_web_app():
     app.router.add_get("/api/notifications", api_notifications)
     app.router.add_post("/api/notifications/read", api_notifications_read)
     app.router.add_get("/api/me", api_me)
+    app.router.add_get("/api/features/status", api_feature_status)
+    app.router.add_get("/api/admin/feature-locks", admin_feature_locks_get)
+    app.router.add_post("/api/admin/feature-locks", admin_feature_locks_save)
     app.router.add_get("/api/membership", api_membership)
     app.router.add_get("/api/vip/visual-settings", api_vip_visual_settings_get)
     app.router.add_post("/api/vip/visual-settings", api_vip_visual_settings_save)
@@ -3210,6 +3361,7 @@ async def create_web_app():
     app.router.add_get("/api/leaderboard", api_leaderboard)
     app.router.add_post("/api/tasks/submit", api_submit_task)
     app.router.add_get("/api/campaigns", api_campaigns)
+    app.router.add_get("/api/campaigns/audience-insights", api_campaign_audience_insights)
     app.router.add_get("/api/campaigns/pricing", api_campaign_pricing)
     app.router.add_get("/api/my-campaigns", api_my_campaigns)
     app.router.add_post("/api/campaigns/create", api_create_campaign)
