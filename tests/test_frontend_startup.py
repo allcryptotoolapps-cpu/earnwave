@@ -440,6 +440,27 @@ class CampaignsHeaderMatchesEarnTests(unittest.TestCase):
         self.assertNotIn("campaign-sticky-controls", scoped)
 
 
+class UnifiedPageHeaderTests(unittest.TestCase):
+    def test_campaigns_eyebrow_uses_earn_inherited_line_height(self):
+        # The Earn eyebrow sets no line-height, so it inherits body's 1.48.
+        self.assertIn("body{\n  font-size:var(--type-body);\n  line-height:1.48;", WEB)
+        start = WEB.index("/* Campaigns header: match the Earn page intro exactly.")
+        end = WEB.index("/* Country insights and feature lock UI", start)
+        scoped = WEB[start:end]
+        eyebrow = scoped[scoped.index("#campaigns .campaign-intro .eyebrow{"):]
+        eyebrow = eyebrow[:eyebrow.index("}")]
+        self.assertIn("line-height:1.48!important;", eyebrow)
+        self.assertNotIn("line-height:1.35", eyebrow)
+
+    def test_all_page_header_subtitles_use_earn_subtitle_color(self):
+        self.assertIn("#tasks .intro .lede{margin:6px 0 0;font-size:13px;line-height:1.4;color:var(--em-sec)}", WEB)
+        self.assertIn("--em-sec:#A9B3C7", WEB)
+        rule = ".section .intro .lede{color:#A9B3C7}"
+        self.assertIn(rule, WEB)
+        # Placed after the generic muted .lede color so it wins on source order.
+        self.assertGreater(WEB.index(rule), WEB.index(".lede,.note,.panel p,.stat em,.wallet-action small{color:var(--muted)}"))
+
+
 class AudienceInsightsFeatureLocksAndCampaignDemosTests(unittest.TestCase):
     def test_country_insights_are_aggregate_read_only_and_privacy_thresholded(self):
         self.assertIn('api_campaign_audience_insights', APP)

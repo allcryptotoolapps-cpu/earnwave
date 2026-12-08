@@ -2232,7 +2232,7 @@ body{
   font-weight:700!important;
   letter-spacing:.16em!important;
   color:#E8B54A!important;
-  line-height:1.35!important;
+  line-height:1.48!important; /* same as body, which the Earn eyebrow inherits */
 }
 #campaigns .campaign-intro h1{
   margin:5px 0 0!important;
@@ -2249,6 +2249,9 @@ body{
   line-height:1.4!important;
   color:#A9B3C7!important;
 }
+
+/* Page header subtitles: use the Earn subtitle color on every page (VIP profile themes still tint their own). */
+.section .intro .lede{color:#A9B3C7}
 
 /* Country insights and feature lock UI — scoped to the relevant surfaces. */
 #campaigns .audience-insights{margin:0 0 14px;padding:14px;background:linear-gradient(145deg,#182235,#111827);border-color:rgba(148,163,184,.18)}
